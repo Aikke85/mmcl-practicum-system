@@ -15,7 +15,7 @@ const config: Config = {
           DEFAULT: "#C8102E",
           soft: "#FBE7EA",
         },
-        surface: "#FAFAFB",
+        surface: "#F3F5F7",
         border: "#E7E9EE",
         ink: "#171B24",
         muted: "#6B7280",

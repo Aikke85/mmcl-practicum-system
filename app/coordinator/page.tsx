@@ -1,203 +1,225 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import {
   LayoutDashboard,
   Users,
   UserCog,
   Bell,
+  ClipboardCheck,
   ShieldCheck,
-  User,
-  ChevronDown,
-  Plus,
-  Download,
-  CheckCircle2,
-  Send,
-  Eye,
+  FileText,
+  BadgeCheck,
+  MapPin,
+  Briefcase,
+  Activity,
+  BarChart3,
+  Award,
+  Search,
 } from "lucide-react";
 import { AppShell, type NavItem } from "@/components/layout/AppShell";
 import { Card, StatCard } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
 import { Bar } from "@/components/ui/Bar";
-import { MapPanel } from "@/components/ui/MapPanel";
-import { COORDINATOR, STATUS_TONE } from "@/lib/data";
+import { COORDINATOR } from "@/lib/data";
+import {
+  COORDINATOR_MOCK_FACULTY_ADVISERS,
+  COORDINATOR_MOCK_COMPANY_LOCATIONS,
+  COORDINATOR_MOCK_STAGES,
+  COORDINATOR_MOCK_STUDENTS,
+} from "@/lib/coordinator-mock-data";
 
 const NAV: NavItem[] = [
   { label: "Dashboard", href: "/coordinator", icon: LayoutDashboard, mobile: true },
   { label: "Students", href: "/coordinator/students", icon: Users, mobile: true },
+  { label: "Requirements", href: "/coordinator/requirements", icon: ClipboardCheck },
   { label: "Faculty Assignment", href: "/coordinator/faculty", icon: UserCog, mobile: true },
   { label: "Notifications", href: "/coordinator/notifications", icon: Bell },
   { label: "Export Eligibility", href: "/coordinator/export", icon: ShieldCheck, mobile: true },
-  { label: "Profile", href: "/coordinator/profile", icon: User },
 ];
 
-const RECENT_NOTIFS = [
-  {
-    to: "All Faculty Advisers",
-    msg: "Submit Q3 supervision reports by Jul 10.",
-    time: "Yesterday",
-  },
-  {
-    to: "BSIT-4A Students",
-    msg: "Company alignment results are now available.",
-    time: "2 days ago",
-  },
+const WORKFLOW = [
+  { label: "Application", tone: "navy" as const, iconTone: "bg-navy-soft text-navy", icon: FileText },
+  { label: "Requirements", tone: "amber" as const, iconTone: "bg-warn-soft text-warn", icon: ClipboardCheck },
+  { label: "Endorsement", tone: "navy" as const, iconTone: "bg-navy-soft text-navy", icon: BadgeCheck },
+  { label: "Placement", tone: "red" as const, iconTone: "bg-brand-soft text-brand", icon: MapPin },
+  { label: "Deployment", tone: "green" as const, iconTone: "bg-success-soft text-success", icon: Briefcase },
+  { label: "Monitoring", tone: "navy" as const, iconTone: "bg-info-soft text-info", icon: Activity },
+  { label: "Evaluation", tone: "amber" as const, iconTone: "bg-warn-soft text-warn", icon: BarChart3 },
+  { label: "Completion", tone: "green" as const, iconTone: "bg-success-soft text-success", icon: Award },
 ];
 
 export default function CoordinatorDashboard() {
+  const [companyQuery, setCompanyQuery] = useState("");
+  const [selectedCompany, setSelectedCompany] = useState(COORDINATOR_MOCK_STUDENTS[0].company);
+  const totalStudents = COORDINATOR_MOCK_STUDENTS.length;
+  const workflowCounts = COORDINATOR_MOCK_STAGES.map((stage) => ({
+    stage,
+    count: COORDINATOR_MOCK_STUDENTS.filter((student) => student.stage === stage).length,
+  }));
+  const activeApplications = COORDINATOR_MOCK_STUDENTS.filter((student) =>
+    ["Application", "Requirements", "Endorsement", "Placement"].includes(student.stage),
+  ).length;
+  const deployedStudents = COORDINATOR_MOCK_STUDENTS.filter((student) =>
+    ["Deployment", "Monitoring", "Evaluation", "Completion"].includes(student.stage),
+  ).length;
+  const companies = useMemo(() => Array.from(new Set(COORDINATOR_MOCK_STUDENTS.map((student) => student.company))), []);
+  const filteredCompanies = companies.filter((company) => company.toLowerCase().includes(companyQuery.toLowerCase()));
+  const companyStudents = COORDINATOR_MOCK_STUDENTS.filter((student) => student.company === selectedCompany);
+  const selectedCompanyLocation = COORDINATOR_MOCK_COMPANY_LOCATIONS[selectedCompany] ?? "Location not recorded";
+  const placementSummary = ["Deployment", "Monitoring", "Evaluation", "Completion"].map((stage) => ({
+    stage,
+    count: companyStudents.filter((student) => student.stage === stage).length,
+  }));
+  const adviserRows = COORDINATOR_MOCK_FACULTY_ADVISERS.map((adviser) => {
+    const assigned = COORDINATOR_MOCK_STUDENTS.filter((student) => student.adviser === adviser);
+    const completedSupervision = assigned.filter((student) => student.monitoringStatus === "Complete").length;
+    const pendingReports = assigned.filter((student) => ["Monitoring", "Evaluation"].includes(student.stage)).length;
+    return { adviser, assigned: assigned.length, completedSupervision, pendingReports };
+  });
+
   return (
     <AppShell
       items={NAV}
       roleTag="Coordinator Portal"
-      title="Coordinator Dashboard"
+      title="Student and Faculty Monitoring"
       name={COORDINATOR.name}
       sub={COORDINATOR.sub}
     >
+      <p className="text-sm font-semibold text-ink">Program Overview</p>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-5">
-        <StatCard label="Total Students" value="164" />
-        <StatCard label="Active Applications" value="41" hint="12 pending review" />
-        <StatCard label="Deployed" value="98" hint="60% of cohort" />
-        <StatCard label="Faculty Advisers" value="7" />
+        <StatCard label="Total Students" value={String(totalStudents)} />
+        <StatCard label="Active Applications" value={String(activeApplications)} hint="Application through placement" />
+        <StatCard label="Currently Deployed" value={String(deployedStudents)} hint={`${Math.round((deployedStudents / totalStudents) * 100)}% of cohort`} />
+        <StatCard label="Faculty Advisers" value={String(COORDINATOR_MOCK_FACULTY_ADVISERS.length)} />
       </div>
 
-      <Card
-        title="Admin Dashboard & Student Monitoring"
-        action={
-          <div className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium border border-border">
-            All Programs <ChevronDown size={13} className="text-muted-light" />
-          </div>
-        }
-      >
-        <div className="hidden md:grid grid-cols-12 text-xs font-medium px-3 pb-3 border-b border-border text-muted-light">
-          <span className="col-span-3">Student</span>
-          <span className="col-span-2">Status</span>
-          <span className="col-span-3">Company</span>
-          <span className="col-span-3">Adviser</span>
-          <span className="col-span-1 text-right">Action</span>
-        </div>
-        {COORDINATOR.students.map((s) => (
-          <div
-            key={s.name}
-            className="grid grid-cols-2 md:grid-cols-12 items-center gap-y-2 px-3 py-3.5 text-sm border-b border-border"
-          >
-            <span className="col-span-2 md:col-span-3 font-medium text-ink">
-              {s.name}
-            </span>
-            <span className="md:col-span-2">
-              <Pill tone={STATUS_TONE[s.status]}>{s.status}</Pill>
-            </span>
-            <span className="col-span-2 md:col-span-3 text-xs text-muted">
-              {s.company}
-            </span>
-            <span className="hidden md:block md:col-span-3 text-xs text-muted">
-              {s.adviser}
-            </span>
-            <span className="hidden md:flex md:col-span-1 justify-end">
-              <Eye size={16} className="text-muted-light" />
-            </span>
-          </div>
-        ))}
-      </Card>
-
-      <Card title="Embedded Company Location Map">
-        <MapPanel />
-      </Card>
-
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
-        <Card
-          title="Faculty Assignment Management"
-          className="lg:col-span-3"
-          action={
-            <button className="text-xs font-semibold text-brand flex items-center gap-1">
-              <Plus size={13} /> Assign
-            </button>
-          }
-        >
-          <div className="space-y-4">
-            {COORDINATOR.faculty.map((f) => (
-              <div key={f.name}>
-                <div className="flex justify-between text-xs mb-1.5">
-                  <span className="font-medium text-ink">{f.name}</span>
-                  <span className="text-muted-light">
-                    {f.load} / {f.cap} students
-                  </span>
+      <Card title="Practicum lifecycle" action={<Pill tone="navy">AY 2026-2027</Pill>}>
+        <div className="space-y-4">
+          {WORKFLOW.map((step, index) => {
+            const count = workflowCounts[index].count;
+            const percentage = Math.round((count / totalStudents) * 100);
+            return (
+              <div key={step.label} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
+                <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${step.iconTone}`}>
+                  <step.icon size={17} aria-hidden="true" />
                 </div>
-                <Bar value={(f.load / f.cap) * 100} tone="navy" />
-              </div>
-            ))}
-          </div>
-        </Card>
-
-        <Card
-          title="Export Eligibility Management"
-          className="lg:col-span-2"
-          action={
-            <button className="text-xs font-semibold text-brand flex items-center gap-1">
-              <Download size={13} /> Export
-            </button>
-          }
-        >
-          <div className="space-y-3">
-            {COORDINATOR.eligible.map((e) => (
-              <div key={e.name} className="flex items-start gap-3">
-                <CheckCircle2
-                  size={16}
-                  className={`mt-0.5 shrink-0 ${
-                    e.req.startsWith("Pending")
-                      ? "text-muted-light"
-                      : "text-success"
-                  }`}
-                />
-                <div>
-                  <p className="text-xs font-medium text-ink">{e.name}</p>
-                  <p
-                    className={`text-[11px] ${
-                      e.req.startsWith("Pending")
-                        ? "text-warn"
-                        : "text-muted-light"
-                    }`}
-                  >
-                    {e.req}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </Card>
-      </div>
-
-      <Card title="Notification Management">
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-          <div className="lg:col-span-2">
-            <label className="text-xs font-medium text-ink">
-              Recipient group
-            </label>
-            <div className="flex items-center justify-between rounded-lg px-3 py-2.5 mt-1.5 mb-4 text-sm border border-border">
-              <span className="text-ink">All practicum students</span>
-              <ChevronDown size={14} className="text-muted-light" />
-            </div>
-            <label className="text-xs font-medium text-ink">Message</label>
-            <textarea
-              placeholder="Write a notification…"
-              className="w-full rounded-lg px-3 py-2.5 mt-1.5 mb-4 text-sm outline-none h-24 resize-none border border-border"
-            />
-            <button className="text-white text-xs font-semibold px-4 py-2.5 rounded-full flex items-center gap-1.5 bg-brand">
-              <Send size={13} /> Send Notification
-            </button>
-          </div>
-          <div className="lg:col-span-3">
-            <p className="text-xs font-medium text-muted-light mb-3">
-              RECENTLY SENT
-            </p>
-            <div className="space-y-3">
-              {RECENT_NOTIFS.map((n, i) => (
-                <div key={i} className="rounded-lg p-3.5 bg-surface">
-                  <div className="flex justify-between text-xs mb-1">
-                    <span className="font-semibold text-ink">{n.to}</span>
-                    <span className="text-muted-light">{n.time}</span>
+                <div className="min-w-0">
+                  <div className="mb-1.5 flex items-center justify-between gap-3">
+                    <span className="text-sm font-medium text-ink">{step.label}</span>
+                    <span className="shrink-0 text-xs text-muted">{count} / {totalStudents}</span>
                   </div>
-                  <p className="text-xs text-muted">{n.msg}</p>
+                  <Bar value={percentage} tone={step.tone} />
                 </div>
+                <span className="w-10 text-right text-xs font-semibold text-muted">{percentage}%</span>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+
+      <Card title="Faculty Adviser supervision">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[520px] text-left text-sm">
+            <thead className="border-b border-border text-xs font-medium text-muted-light">
+              <tr>
+                <th className="px-3 pb-3 font-medium">Faculty Adviser</th>
+                <th className="px-3 pb-3 font-medium">Students Assigned</th>
+                <th className="px-3 pb-3 font-medium">Pending Reports</th>
+              </tr>
+            </thead>
+            <tbody>
+              {adviserRows.map((row) => (
+                <tr key={row.adviser} className="border-b border-border last:border-b-0">
+                  <td className="px-3 py-4 font-medium text-ink">{row.adviser}</td>
+                  <td className="px-3 py-4 text-muted" title="Completed supervision records / total assigned students">
+                    {row.completedSupervision}/{row.assigned}
+                  </td>
+                  <td className="px-3 py-4 text-muted">{row.pendingReports}</td>
+                </tr>
               ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      <Card title="Host Training Establishments">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(220px,0.8fr)_minmax(0,1.2fr)]">
+          <div>
+            <label className="relative block">
+              <span className="sr-only">Search host training establishments</span>
+              <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-light" />
+              <input
+                value={companyQuery}
+                onChange={(event) => setCompanyQuery(event.target.value)}
+                placeholder="Search companies"
+                className="h-10 w-full rounded-[10px] border border-border bg-white pl-9 pr-3 text-sm text-ink outline-none focus:border-brand"
+              />
+            </label>
+            <div className="mt-3 space-y-2">
+              {filteredCompanies.map((company) => {
+                const count = COORDINATOR_MOCK_STUDENTS.filter((student) => student.company === company).length;
+                return (
+                  <button
+                    key={company}
+                    type="button"
+                    onClick={() => setSelectedCompany(company)}
+                    className={`w-full rounded-xl border p-3 text-left ${selectedCompany === company ? "border-brand bg-brand-soft" : "border-border bg-white hover:border-brand/40"}`}
+                  >
+                    <p className="text-sm font-semibold text-ink">{company}</p>
+                    <p className="mt-1 text-xs text-muted">{COORDINATOR_MOCK_COMPANY_LOCATIONS[company] ?? "Location not recorded"}</p>
+                    <p className="mt-1 text-xs text-muted">{count} assigned students</p>
+                  </button>
+                );
+              })}
+              {filteredCompanies.length === 0 && <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted">No host establishments found.</p>}
+            </div>
+          </div>
+          <div className="rounded-xl border border-border bg-surface p-4 sm:p-5">
+            <div className="border-b border-border pb-4">
+              <p className="text-sm font-semibold text-ink">Company Information</p>
+              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <p className="text-xs font-medium text-muted-light">Company name</p>
+                  <p className="mt-1 text-sm font-semibold text-ink">{selectedCompany}</p>
+                </div>
+                <div>
+                  <p className="text-xs font-medium text-muted-light">Location</p>
+                  <p className="mt-1 text-sm text-muted">{selectedCompanyLocation}</p>
+                </div>
+              </div>
+            </div>
+            <div className="mt-5 border-b border-border pb-5">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-sm font-semibold text-ink">Placement Summary</p>
+                <span className="text-xs text-muted">{companyStudents.length} total assigned</span>
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {placementSummary.map((item) => (
+                  <div key={item.stage} className="rounded-lg border border-border bg-white px-3 py-2.5">
+                    <p className="text-[11px] text-muted">{item.stage}</p>
+                    <p className="mt-1 text-lg font-semibold text-ink">{item.count}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="mt-5">
+              <div className="flex items-center justify-between gap-3">
+                <h4 className="text-sm font-semibold text-ink">Students Assigned</h4>
+                <span className="text-xs text-muted">{companyStudents.length} students</span>
+              </div>
+              {companyStudents.length > 0 ? (
+                <div className="mt-3 space-y-2">
+                  {companyStudents.map((student) => (
+                    <div key={student.id} className="flex items-center justify-between gap-3 rounded-lg border border-border bg-white px-3 py-2.5">
+                      <span className="text-sm font-medium text-ink">{student.name}</span>
+                      <span className="shrink-0 text-xs text-muted">{student.stage}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-3 rounded-lg border border-dashed border-border px-3 py-5 text-sm text-muted">No students are assigned to this establishment.</p>
+              )}
             </div>
           </div>
         </div>

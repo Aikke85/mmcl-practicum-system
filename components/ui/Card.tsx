@@ -11,7 +11,7 @@ export function Card({
 }) {
   return (
     <div
-      className={`bg-white border border-border rounded-2xl p-5 sm:p-6 ${className}`}
+      className={`bg-white border border-border rounded-xl p-5 sm:p-6 ${className}`}
     >
       {(title || action) && (
         <div className="flex items-center justify-between mb-4 sm:mb-5">
@@ -36,7 +36,7 @@ export function StatCard({
   hint?: string;
 }) {
   return (
-    <div className="bg-white border border-border rounded-2xl p-4 sm:p-5">
+    <div className="bg-white border border-border rounded-xl p-4 sm:p-5">
       <p className="text-xs font-medium text-muted mb-2">{label}</p>
       <p className="text-xl sm:text-2xl font-semibold text-ink mb-1">
         {value}

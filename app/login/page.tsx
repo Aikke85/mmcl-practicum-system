@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Mail, Lock } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
+import { clearDemoRole, setDemoRole } from "@/lib/demo-auth";
 
 type Role = "student" | "faculty" | "coordinator";
 
@@ -15,11 +16,41 @@ const ROLES: { id: Role; label: string }[] = [
 
 export default function LoginPage() {
   const [role, setRole] = useState<Role>("student");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const router = useRouter();
 
-  function handleLogin(e: React.FormEvent) {
+  async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
-    router.push(`/${role}`);
+    setErrorMessage("");
+
+    const trimmedEmail = email.trim();
+    const trimmedPassword = password.trim();
+
+    if (!trimmedEmail || !trimmedPassword) {
+      setErrorMessage("Please enter a non-empty email and password to continue the demo login.");
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      // Temporary local demo authentication for UI testing only.
+      // This is not production authentication and should be replaced later by the
+      // real Supabase auth flow without removing the existing client setup.
+      clearDemoRole();
+      setDemoRole(role);
+      router.replace(`/${role}`);
+      router.refresh();
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Unable to continue with demo login.";
+      setErrorMessage(message);
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -62,12 +93,19 @@ export default function LoginPage() {
           ))}
         </div>
 
+        <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
+          Temporary local demo login for UI testing only. This is not real authentication.
+        </div>
+
         <label className="text-xs font-medium text-ink">
           {role === "student" ? "Student number / Email" : "Email address"}
         </label>
         <div className="flex items-center gap-2 rounded-lg px-3 py-2.5 mt-1.5 mb-4 border border-border">
           <Mail size={15} className="text-muted-light" />
           <input
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
             placeholder={
               role === "student" ? "2023-100234" : "name@mmcl.edu.ph"
             }
@@ -85,16 +123,29 @@ export default function LoginPage() {
           <Lock size={15} className="text-muted-light" />
           <input
             type="password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
             placeholder="••••••••"
             className="w-full text-sm outline-none"
           />
         </div>
 
+        {errorMessage && (
+          <p
+            role="alert"
+            aria-live="polite"
+            className="mb-4 rounded-lg border border-brand/20 bg-brand-soft px-3 py-2 text-xs text-brand"
+          >
+            {errorMessage}
+          </p>
+        )}
+
         <button
           type="submit"
+          disabled={isSubmitting}
           className="w-full py-3 rounded-full text-white text-sm font-semibold bg-brand hover:opacity-90 transition-opacity"
         >
-          Log in
+          {isSubmitting ? "Opening dashboard..." : `Continue as ${role === "coordinator" ? "Coordinator" : role === "faculty" ? "Faculty Adviser" : "Student"}`}
         </button>
       </form>
 
