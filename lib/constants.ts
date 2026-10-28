@@ -1,0 +1,97 @@
+import type { Phase, PlacementStatus, Role } from "@/lib/types";
+
+export const ROLE_LABEL: Record<Role, string> = {
+  student: "Student",
+  faculty: "Faculty Adviser",
+  coordinator: "Practicum Coordinator / Program Chair",
+  hte: "HTE Supervisor",
+  admin: "Administrator",
+};
+
+export const ROLE_HOME: Record<Role, string> = {
+  student: "/student",
+  faculty: "/faculty",
+  coordinator: "/coordinator",
+  hte: "/hte",
+  admin: "/coordinator",
+};
+
+export const PHASE_LABEL: Record<Phase, string> = {
+  pre: "Pre-practicum",
+  deployment: "Deployment",
+  monitoring: "Monitoring",
+  evaluation: "Evaluation and completion",
+};
+export const PHASES: Phase[] = ["pre", "deployment", "monitoring", "evaluation"];
+
+// Project default status list. The institution's official stage names are
+// still pending (decision A3), so these are broad buckets the coordinator
+// sets by hand; nothing moves a student automatically.
+export const STATUS_LABEL: Record<PlacementStatus, string> = {
+  pending: "Pre-practicum",
+  endorsed: "Endorsed",
+  deployed: "Deployed",
+  completed: "Completed",
+  not_completed: "Not completed",
+  withdrawn: "Withdrawn",
+};
+export const STATUSES = Object.keys(STATUS_LABEL) as PlacementStatus[];
+
+export const STATUS_TONE: Record<PlacementStatus, "neutral" | "blue" | "green" | "amber" | "red" | "navy"> = {
+  pending: "neutral",
+  endorsed: "blue",
+  deployed: "amber",
+  completed: "green",
+  not_completed: "red",
+  withdrawn: "neutral",
+};
+
+// Skill clusters for the assessment and recommendation. Named after the
+// TOPCIT competency areas the manuscript proposes as the anchor instrument.
+// The instrument itself is not yet approved, so the seeded items are
+// placeholders the coordinator replaces.
+export const CLUSTERS: { key: string; label: string }[] = [
+  { key: "software", label: "Software Development" },
+  { key: "data", label: "Data Management" },
+  { key: "network", label: "Network and Security" },
+  { key: "business", label: "IT Business and Ethics" },
+  { key: "communication", label: "Technical Communication" },
+  { key: "project", label: "Project Management" },
+];
+export const CLUSTER_LABEL: Record<string, string> = Object.fromEntries(CLUSTERS.map((c) => [c.key, c.label]));
+
+export const MOA_TONE = { active: "green", pending: "amber", expired: "red", none: "neutral" } as const;
+
+export const ENDORSEMENT_LABEL = {
+  requested: ["Requested", "amber"],
+  issued: ["Letter issued", "blue"],
+  declined_by_school: ["Not approved", "red"],
+  accepted: ["Accepted by company", "green"],
+  not_accepted: ["Not accepted by company", "neutral"],
+} as const;
+
+export const JOURNAL_STATUS = {
+  submitted: ["Waiting for adviser", "amber"],
+  acknowledged: ["Acknowledged", "green"],
+  returned: ["Returned", "red"],
+} as const;
+
+export const VISIT_MODE_LABEL: Record<string, string> = { "on-site": "On-site", online: "Online", phone: "Phone" };
+export const OJT_TYPE_LABEL: Record<string, string> = { "on-site": "On-site", remote: "Remote", hybrid: "Hybrid" };
+
+export const ENDORSE_NEXT_BATCH = {
+  yes: ["Endorse for next batch", "green"],
+  no: ["Do not endorse", "red"],
+  undecided: ["Undecided", "neutral"],
+} as const;
+
+// HTE supervisor decision on a DTR day or a weekly journal.
+export const REVIEW_STATUS = {
+  pending: ["Waiting for supervisor", "amber"],
+  approved: ["Approved", "green"],
+  rejected: ["Rejected", "red"],
+} as const;
+
+export const ATTENDANCE_LABEL = { present: "Present", late: "Late", absent: "Absent" } as const;
+
+export const POSTING_STATUS = { open: ["Open", "green"], closed: ["Closed", "neutral"] } as const;

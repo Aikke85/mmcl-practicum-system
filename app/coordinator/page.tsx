@@ -1,229 +1,155 @@
-"use client";
-
-import { useMemo, useState } from "react";
-import {
-  LayoutDashboard,
-  Users,
-  UserCog,
-  Bell,
-  ClipboardCheck,
-  ShieldCheck,
-  FileText,
-  BadgeCheck,
-  MapPin,
-  Briefcase,
-  Activity,
-  BarChart3,
-  Award,
-  Search,
-} from "lucide-react";
-import { AppShell, type NavItem } from "@/components/layout/AppShell";
+import Link from "next/link";
 import { Card, StatCard } from "@/components/ui/Card";
-import { Pill } from "@/components/ui/Pill";
 import { Bar } from "@/components/ui/Bar";
-import { COORDINATOR } from "@/lib/data";
-import {
-  COORDINATOR_MOCK_FACULTY_ADVISERS,
-  COORDINATOR_MOCK_COMPANY_LOCATIONS,
-  COORDINATOR_MOCK_STAGES,
-  COORDINATOR_MOCK_STUDENTS,
-} from "@/lib/coordinator-mock-data";
+import { Empty, Flash, Table, Td } from "@/components/ui/Form";
+import { Notifications } from "@/components/practicum/Notifications";
+import { StatusPill } from "@/components/practicum/Tracker";
+import { db } from "@/lib/db";
+import { coordinatorRows } from "@/lib/coordinator";
+import { OJT_TYPE_LABEL, STATUSES, STATUS_LABEL } from "@/lib/constants";
+import { companyStats } from "@/lib/reports";
+import type { PageProps } from "@/lib/flash";
 
-const NAV: NavItem[] = [
-  { label: "Dashboard", href: "/coordinator", icon: LayoutDashboard, mobile: true },
-  { label: "Students", href: "/coordinator/students", icon: Users, mobile: true },
-  { label: "Requirements", href: "/coordinator/requirements", icon: ClipboardCheck },
-  { label: "Faculty Assignment", href: "/coordinator/faculty", icon: UserCog, mobile: true },
-  { label: "Notifications", href: "/coordinator/notifications", icon: Bell },
-  { label: "Export Eligibility", href: "/coordinator/export", icon: ShieldCheck, mobile: true },
-];
+export const dynamic = "force-dynamic";
 
-const WORKFLOW = [
-  { label: "Application", tone: "navy" as const, iconTone: "bg-navy-soft text-navy", icon: FileText },
-  { label: "Requirements", tone: "amber" as const, iconTone: "bg-warn-soft text-warn", icon: ClipboardCheck },
-  { label: "Endorsement", tone: "navy" as const, iconTone: "bg-navy-soft text-navy", icon: BadgeCheck },
-  { label: "Placement", tone: "red" as const, iconTone: "bg-brand-soft text-brand", icon: MapPin },
-  { label: "Deployment", tone: "green" as const, iconTone: "bg-success-soft text-success", icon: Briefcase },
-  { label: "Monitoring", tone: "navy" as const, iconTone: "bg-info-soft text-info", icon: Activity },
-  { label: "Evaluation", tone: "amber" as const, iconTone: "bg-warn-soft text-warn", icon: BarChart3 },
-  { label: "Completion", tone: "green" as const, iconTone: "bg-success-soft text-success", icon: Award },
-];
+export default async function CoordinatorDashboard({ searchParams }: PageProps) {
+  const { me, term, rows } = await coordinatorRows();
+  if (!term) {
+    return (
+      <Empty>
+        No practicum term exists yet.{" "}
+        <Link href="/coordinator/settings" className="font-semibold text-brand">
+          Create one in Settings
+        </Link>
+        .
+      </Empty>
+    );
+  }
 
-export default function CoordinatorDashboard() {
-  const [companyQuery, setCompanyQuery] = useState("");
-  const [selectedCompany, setSelectedCompany] = useState(COORDINATOR_MOCK_STUDENTS[0].company);
-  const totalStudents = COORDINATOR_MOCK_STUDENTS.length;
-  const workflowCounts = COORDINATOR_MOCK_STAGES.map((stage) => ({
-    stage,
-    count: COORDINATOR_MOCK_STUDENTS.filter((student) => student.stage === stage).length,
-  }));
-  const activeApplications = COORDINATOR_MOCK_STUDENTS.filter((student) =>
-    ["Application", "Requirements", "Endorsement", "Placement"].includes(student.stage),
-  ).length;
-  const deployedStudents = COORDINATOR_MOCK_STUDENTS.filter((student) =>
-    ["Deployment", "Monitoring", "Evaluation", "Completion"].includes(student.stage),
-  ).length;
-  const companies = useMemo(() => Array.from(new Set(COORDINATOR_MOCK_STUDENTS.map((student) => student.company))), []);
-  const filteredCompanies = companies.filter((company) => company.toLowerCase().includes(companyQuery.toLowerCase()));
-  const companyStudents = COORDINATOR_MOCK_STUDENTS.filter((student) => student.company === selectedCompany);
-  const selectedCompanyLocation = COORDINATOR_MOCK_COMPANY_LOCATIONS[selectedCompany] ?? "Location not recorded";
-  const placementSummary = ["Deployment", "Monitoring", "Evaluation", "Completion"].map((stage) => ({
-    stage,
-    count: companyStudents.filter((student) => student.stage === stage).length,
-  }));
-  const adviserRows = COORDINATOR_MOCK_FACULTY_ADVISERS.map((adviser) => {
-    const assigned = COORDINATOR_MOCK_STUDENTS.filter((student) => student.adviser === adviser);
-    const completedSupervision = assigned.filter((student) => student.monitoringStatus === "Complete").length;
-    const pendingReports = assigned.filter((student) => ["Monitoring", "Evaluation"].includes(student.stage)).length;
-    return { adviser, assigned: assigned.length, completedSupervision, pendingReports };
-  });
+  const ids = rows.map((r) => r.id);
+  const [{ data: subs }, { count: endorsementRequests }] = await Promise.all([
+    ids.length ? db().from("student_stage_submission").select("placement_id, stage_id, version, status").in("placement_id", ids) : Promise.resolve({ data: [] }),
+    ids.length
+      ? db().from("student_hte_preference").select("preference_id", { count: "exact", head: true }).in("placement_id", ids).eq("status", "requested")
+      : Promise.resolve({ count: 0 }),
+  ]);
+  const latest = new Map<string, { version: number; status: string }>();
+  for (const s of subs ?? []) {
+    const key = `${s.placement_id}:${s.stage_id}`;
+    if (!latest.has(key) || latest.get(key)!.version < (s.version as number)) latest.set(key, { version: s.version as number, status: s.status as string });
+  }
+  const toReview = Array.from(latest.values()).filter((s) => s.status === "pending").length;
+
+  const placed = rows.filter((r) => r.company);
+  const unplaced = rows.filter((r) => !r.company && r.status !== "withdrawn");
+  const unfinished = placed.filter((r) => r.required_hours && r.hours < r.required_hours && r.status !== "completed" && r.status !== "withdrawn");
+  const byStatus = STATUSES.map((s) => ({ s, n: rows.filter((r) => r.status === s).length }));
+  const byType = ["on-site", "remote", "hybrid"].map((t) => ({ t, n: placed.filter((r) => r.ojt_type === t).length }));
+  const stats = (await companyStats()).filter((c) => c.hostCount > 0).sort((a, b) => (b.hostAverage ?? 0) - (a.hostAverage ?? 0));
 
   return (
-    <AppShell
-      items={NAV}
-      roleTag="Coordinator Portal"
-      title="Student and Faculty Monitoring"
-      name={COORDINATOR.name}
-      sub={COORDINATOR.sub}
-    >
-      <p className="text-sm font-semibold text-ink">Program Overview</p>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-5">
-        <StatCard label="Total Students" value={String(totalStudents)} />
-        <StatCard label="Active Applications" value={String(activeApplications)} hint="Application through placement" />
-        <StatCard label="Currently Deployed" value={String(deployedStudents)} hint={`${Math.round((deployedStudents / totalStudents) * 100)}% of cohort`} />
-        <StatCard label="Faculty Advisers" value={String(COORDINATOR_MOCK_FACULTY_ADVISERS.length)} />
+    <>
+      <Flash searchParams={searchParams} />
+      <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-4">
+        <StatCard label="Students this term" value={String(rows.length)} hint={term.name} />
+        <StatCard label="With a company" value={String(placed.length)} hint={`${unplaced.length} still without a company`} />
+        <StatCard label="Documents to review" value={String(toReview)} hint={`${endorsementRequests ?? 0} endorsement requests`} />
+        <StatCard label="Completed" value={String(rows.filter((r) => r.status === "completed").length)} hint={`${unfinished.length} placed but short on hours`} />
       </div>
 
-      <Card title="Practicum lifecycle" action={<Pill tone="navy">AY 2026-2027</Pill>}>
-        <div className="space-y-4">
-          {WORKFLOW.map((step, index) => {
-            const count = workflowCounts[index].count;
-            const percentage = Math.round((count / totalStudents) * 100);
-            return (
-              <div key={step.label} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
-                <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${step.iconTone}`}>
-                  <step.icon size={17} aria-hidden="true" />
-                </div>
-                <div className="min-w-0">
-                  <div className="mb-1.5 flex items-center justify-between gap-3">
-                    <span className="text-sm font-medium text-ink">{step.label}</span>
-                    <span className="shrink-0 text-xs text-muted">{count} / {totalStudents}</span>
+      <div className="grid gap-5 lg:grid-cols-3">
+        <Card title="Status overview" className="lg:col-span-2">
+          <div className="grid gap-6 sm:grid-cols-2">
+            <div className="space-y-3">
+              {byStatus.map(({ s, n }) => (
+                <div key={s}>
+                  <div className="mb-1 flex justify-between text-xs">
+                    <span className="text-ink">{STATUS_LABEL[s]}</span>
+                    <span className="text-muted-light">{n}</span>
                   </div>
-                  <Bar value={percentage} tone={step.tone} />
+                  <Bar value={rows.length ? (n / rows.length) * 100 : 0} tone="navy" />
                 </div>
-                <span className="w-10 text-right text-xs font-semibold text-muted">{percentage}%</span>
-              </div>
-            );
-          })}
-        </div>
-      </Card>
+              ))}
+            </div>
+            <div className="space-y-3">
+              <p className="text-xs font-medium text-muted">Type of OJT (placed students)</p>
+              {byType.map(({ t, n }) => (
+                <div key={t}>
+                  <div className="mb-1 flex justify-between text-xs">
+                    <span className="text-ink">{OJT_TYPE_LABEL[t]}</span>
+                    <span className="text-muted-light">{n}</span>
+                  </div>
+                  <Bar value={placed.length ? (n / placed.length) * 100 : 0} tone="amber" />
+                </div>
+              ))}
+              <p className="text-[11px] text-muted-light">{placed.filter((r) => !r.ojt_type).length} placed students have no OJT type recorded.</p>
+            </div>
+          </div>
+        </Card>
+        <Notifications userId={me.id} back="/coordinator" />
+      </div>
 
-      <Card title="Faculty Adviser supervision">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[520px] text-left text-sm">
-            <thead className="border-b border-border text-xs font-medium text-muted-light">
-              <tr>
-                <th className="px-3 pb-3 font-medium">Faculty Adviser</th>
-                <th className="px-3 pb-3 font-medium">Students Assigned</th>
-                <th className="px-3 pb-3 font-medium">Pending Reports</th>
-              </tr>
-            </thead>
-            <tbody>
-              {adviserRows.map((row) => (
-                <tr key={row.adviser} className="border-b border-border last:border-b-0">
-                  <td className="px-3 py-4 font-medium text-ink">{row.adviser}</td>
-                  <td className="px-3 py-4 text-muted" title="Completed supervision records / total assigned students">
-                    {row.completedSupervision}/{row.assigned}
-                  </td>
-                  <td className="px-3 py-4 text-muted">{row.pendingReports}</td>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card title="Students without a company">
+          {unplaced.length === 0 ? (
+            <Empty>Every student has a company.</Empty>
+          ) : (
+            <ul className="divide-y divide-border text-sm">
+              {unplaced.map((r) => (
+                <li key={r.id} className="flex items-center justify-between py-2">
+                  <Link href={`/coordinator/students/${r.id}`} className="font-medium text-ink hover:text-brand">
+                    {r.student.full_name}
+                  </Link>
+                  <span className="flex items-center gap-2 text-xs text-muted">
+                    {r.program?.code} <StatusPill status={r.status} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+        <Card title="Placed students not yet done with their hours">
+          {unfinished.length === 0 ? (
+            <Empty>Nobody is short on hours, or required hours are not set.</Empty>
+          ) : (
+            <Table head={["Student", "Company", "Hours left"]}>
+              {unfinished.map((r) => (
+                <tr key={r.id}>
+                  <Td>
+                    <Link href={`/coordinator/students/${r.id}`} className="font-medium text-ink hover:text-brand">
+                      {r.student.full_name}
+                    </Link>
+                  </Td>
+                  <Td>{r.company?.name}</Td>
+                  <Td>
+                    {(r.required_hours! - r.hours).toFixed(1)} of {r.required_hours}
+                  </Td>
                 </tr>
               ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+            </Table>
+          )}
+        </Card>
+      </div>
 
-      <Card title="Host Training Establishments">
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(220px,0.8fr)_minmax(0,1.2fr)]">
-          <div>
-            <label className="relative block">
-              <span className="sr-only">Search host training establishments</span>
-              <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-light" />
-              <input
-                value={companyQuery}
-                onChange={(event) => setCompanyQuery(event.target.value)}
-                placeholder="Search companies"
-                className="h-10 w-full rounded-[10px] border border-border bg-white pl-9 pr-3 text-sm text-ink outline-none focus:border-brand"
-              />
-            </label>
-            <div className="mt-3 space-y-2">
-              {filteredCompanies.map((company) => {
-                const count = COORDINATOR_MOCK_STUDENTS.filter((student) => student.company === company).length;
-                return (
-                  <button
-                    key={company}
-                    type="button"
-                    onClick={() => setSelectedCompany(company)}
-                    className={`w-full rounded-xl border p-3 text-left ${selectedCompany === company ? "border-brand bg-brand-soft" : "border-border bg-white hover:border-brand/40"}`}
-                  >
-                    <p className="text-sm font-semibold text-ink">{company}</p>
-                    <p className="mt-1 text-xs text-muted">{COORDINATOR_MOCK_COMPANY_LOCATIONS[company] ?? "Location not recorded"}</p>
-                    <p className="mt-1 text-xs text-muted">{count} assigned students</p>
-                  </button>
-                );
-              })}
-              {filteredCompanies.length === 0 && <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted">No host establishments found.</p>}
-            </div>
-          </div>
-          <div className="rounded-xl border border-border bg-surface p-4 sm:p-5">
-            <div className="border-b border-border pb-4">
-              <p className="text-sm font-semibold text-ink">Company Information</p>
-              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <p className="text-xs font-medium text-muted-light">Company name</p>
-                  <p className="mt-1 text-sm font-semibold text-ink">{selectedCompany}</p>
-                </div>
-                <div>
-                  <p className="text-xs font-medium text-muted-light">Location</p>
-                  <p className="mt-1 text-sm text-muted">{selectedCompanyLocation}</p>
-                </div>
-              </div>
-            </div>
-            <div className="mt-5 border-b border-border pb-5">
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-sm font-semibold text-ink">Placement Summary</p>
-                <span className="text-xs text-muted">{companyStudents.length} total assigned</span>
-              </div>
-              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {placementSummary.map((item) => (
-                  <div key={item.stage} className="rounded-lg border border-border bg-white px-3 py-2.5">
-                    <p className="text-[11px] text-muted">{item.stage}</p>
-                    <p className="mt-1 text-lg font-semibold text-ink">{item.count}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="mt-5">
-              <div className="flex items-center justify-between gap-3">
-                <h4 className="text-sm font-semibold text-ink">Students Assigned</h4>
-                <span className="text-xs text-muted">{companyStudents.length} students</span>
-              </div>
-              {companyStudents.length > 0 ? (
-                <div className="mt-3 space-y-2">
-                  {companyStudents.map((student) => (
-                    <div key={student.id} className="flex items-center justify-between gap-3 rounded-lg border border-border bg-white px-3 py-2.5">
-                      <span className="text-sm font-medium text-ink">{student.name}</span>
-                      <span className="shrink-0 text-xs text-muted">{student.stage}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="mt-3 rounded-lg border border-dashed border-border px-3 py-5 text-sm text-muted">No students are assigned to this establishment.</p>
-              )}
-            </div>
-          </div>
-        </div>
+      <Card title="Host ratings by company">
+        {stats.length === 0 ? (
+          <Empty>No host evaluations yet.</Empty>
+        ) : (
+          <Table head={["Company", "Average host rating", "Evaluations", "Supervisor rating of students", "Adviser endorsement"]}>
+            {stats.map((s) => (
+              <tr key={s.company.id}>
+                <Td className="font-medium text-ink">{s.company.name}</Td>
+                <Td>{s.hostAverage?.toFixed(2)} / 5</Td>
+                <Td>{s.hostCount}</Td>
+                <Td>{s.performanceAverage === null ? "—" : s.performanceAverage.toFixed(2)}</Td>
+                <Td>
+                  {s.endorseYes} yes · {s.endorseNo} no
+                </Td>
+              </tr>
+            ))}
+          </Table>
+        )}
       </Card>
-    </AppShell>
+    </>
   );
 }

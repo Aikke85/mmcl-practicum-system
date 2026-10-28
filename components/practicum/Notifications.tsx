@@ -1,0 +1,65 @@
+import { Bell } from "lucide-react";
+import Link from "next/link";
+import { Card } from "@/components/ui/Card";
+import { Empty } from "@/components/ui/Form";
+import { createAdminClient } from "@/utils/supabase/admin";
+import { markNotificationsRead } from "@/app/actions";
+import { formatDateTime } from "@/lib/flash";
+import type { Notification } from "@/lib/types";
+
+export async function Notifications({ userId, back, className = "" }: { userId: string; back: string; className?: string }) {
+  const { data } = await createAdminClient()
+    .from("notification")
+    .select("*")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(8);
+  const items: Notification[] = (data ?? []).map((n) => ({ ...n, id: n.notification_id }));
+  const unread = items.some((n) => !n.read_at);
+
+  return (
+    <Card
+      title="Notifications"
+      className={className}
+      action={
+        unread ? (
+          <form action={markNotificationsRead}>
+            <input type="hidden" name="back" value={back} />
+            <button className="text-xs font-semibold text-brand">Mark all read</button>
+          </form>
+        ) : undefined
+      }
+    >
+      {items.length === 0 ? (
+        <Empty>No notifications yet.</Empty>
+      ) : (
+        <ul className="space-y-3">
+          {items.map((n) => (
+            <li key={n.id} className="flex items-start gap-3">
+              <div
+                className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                  n.read_at ? "bg-surface text-muted-light" : "bg-brand-soft text-brand"
+                }`}
+              >
+                <Bell size={14} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-medium leading-snug text-ink">
+                  {n.link ? (
+                    <Link href={n.link} className="hover:underline">
+                      {n.title}
+                    </Link>
+                  ) : (
+                    n.title
+                  )}
+                </p>
+                {n.body && <p className="mt-0.5 line-clamp-2 text-[11px] text-muted">{n.body}</p>}
+                <p className="mt-0.5 text-[11px] text-muted-light">{formatDateTime(n.created_at)}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}

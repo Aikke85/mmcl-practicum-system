@@ -1,242 +1,269 @@
-"use client";
-
 import Link from "next/link";
-import {
-  ArrowLeft,
-  Bell,
-  Check,
-  ClipboardCheck,
-  Download,
-  Eye,
-  FileCheck2,
-  Flag,
-  LayoutDashboard,
-  MoreHorizontal,
-  UserCog,
-  Users,
-} from "lucide-react";
-import { AppShell, type NavItem } from "@/components/layout/AppShell";
+import { notFound } from "next/navigation";
 import { Card } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
-import { COORDINATOR } from "@/lib/data";
-import { getStudentRecord, type StudentRecord, type WorkflowState } from "../student-data";
+import { Button, Field, Flash, Input, Select, Textarea } from "@/components/ui/Form";
+import { HoursProgress, StatusPill, StepTracker } from "@/components/practicum/Tracker";
+import { RequirementList } from "@/components/practicum/Requirements";
+import { EvaluationView, VisitList } from "@/components/practicum/Evaluations";
+import { listCompanies, listCriteria, listProfiles } from "@/lib/db";
+import { requireStaff } from "@/lib/auth";
+import { staffCovers } from "@/lib/access";
+import { ENDORSEMENT_LABEL, JOURNAL_STATUS, STATUSES, STATUS_LABEL } from "@/lib/constants";
+import { openForDisplay } from "@/lib/crypto";
+import { loadPlacementBundle } from "@/lib/practicum";
+import { getLatestAssessment } from "@/lib/recommend";
+import { formatDate, type PageProps } from "@/lib/flash";
+import { encodeGrade, reviewSubmission, toggleStep, updatePlacement } from "@/app/coordinator/actions";
 
-const NAV: NavItem[] = [
-  { label: "Dashboard", href: "/coordinator", icon: LayoutDashboard, mobile: true },
-  { label: "Students", href: "/coordinator/students", icon: Users, mobile: true },
-  { label: "Requirements", href: "/coordinator/requirements", icon: ClipboardCheck },
-  { label: "Faculty Assignment", href: "/coordinator/faculty", icon: UserCog, mobile: true },
-  { label: "Notifications", href: "/coordinator/notifications", icon: Bell },
-  { label: "Export Eligibility", href: "/coordinator/export", icon: FileCheck2, mobile: true },
-];
+export const dynamic = "force-dynamic";
 
-const STATE_STYLES: Record<WorkflowState, string> = {
-  completed: "bg-success text-white border-success",
-  current: "bg-brand text-white border-brand",
-  upcoming: "bg-white text-muted-light border-border",
-};
+export default async function CoordinatorStudentPage({ params, searchParams }: PageProps & { params: { id: string } }) {
+  const me = await requireStaff();
+  const b = await loadPlacementBundle(params.id);
+  if (!b || !(await staffCovers(me, b.placement.student_id))) notFound();
 
-function WorkflowIcon({ state }: { state: WorkflowState }) {
-  if (state === "completed") return <Check size={14} />;
-  if (state === "current") return <span className="h-2 w-2 rounded-full bg-white" />;
-  return <span className="h-2 w-2 rounded-full bg-border" />;
-}
+  const [companies, advisers, supervisors, criteria, assessment] = await Promise.all([
+    listCompanies(),
+    listProfiles({ role: "faculty", activeOnly: true }),
+    listProfiles({ role: "hte", activeOnly: true }),
+    listCriteria(),
+    getLatestAssessment(b.student.student_id),
+  ]);
+  const p = b.placement;
+  const back = `/coordinator/students/${p.id}`;
 
-function DetailLabel({ label, value }: { label: string; value: string }) {
   return (
-    <div>
-      <p className="text-xs text-muted-light">{label}</p>
-      <p className="mt-1 text-sm font-medium text-ink">{value}</p>
-    </div>
-  );
-}
-
-function StudentNotFound() {
-  return (
-    <AppShell items={NAV} roleTag="Coordinator Portal" title="Student record" name={COORDINATOR.name} sub={COORDINATOR.sub}>
-      <Card>
-        <p className="text-sm font-medium text-ink">Student record not found</p>
-        <Link href="/coordinator/students" className="mt-3 inline-flex text-sm font-semibold text-brand">Back to Students</Link>
+    <>
+      <Flash searchParams={searchParams} />
+      <Card
+        title={b.student.full_name}
+        action={
+          <div className="flex items-center gap-2">
+            <Link href={`/messages?with=${b.student.id}`} className="text-xs font-semibold text-brand">
+              Message
+            </Link>
+            <StatusPill status={p.status} />
+          </div>
+        }
+      >
+        <dl className="mb-5 grid gap-3 text-sm sm:grid-cols-4">
+          <div>
+            <dt className="text-[11px] text-muted-light">Student no. · Section</dt>
+            <dd>
+              {b.student.student_no ?? "—"} · {b.student.section ?? "—"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[11px] text-muted-light">Program</dt>
+            <dd>{b.program?.code ?? "—"}</dd>
+          </div>
+          <div>
+            <dt className="text-[11px] text-muted-light">Email · Mobile</dt>
+            <dd>
+              {b.student.email} · {openForDisplay(b.student.phone_enc) || "—"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[11px] text-muted-light">Guardian</dt>
+            <dd>{openForDisplay(b.student.guardian_enc) || "—"}</dd>
+          </div>
+        </dl>
+        <HoursProgress hours={b.hours} required={p.required_hours} verified={b.verifiedHours} />
       </Card>
-    </AppShell>
-  );
-}
 
-function StudentOverview({ student }: { student: StudentRecord }) {
-  return (
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-      <Card title="Student information">
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          <DetailLabel label="Student Number" value={student.studentNumber} />
-          <DetailLabel label="Program" value={student.program} />
-          <DetailLabel label="Section" value={student.section} />
-          <DetailLabel label="Email" value={student.email} />
-          <DetailLabel label="Phone" value={student.phone} />
-        </div>
+      <Card title="Placement">
+        <form action={updatePlacement} className="grid gap-3 md:grid-cols-3">
+          <input type="hidden" name="placement_id" value={p.id} />
+          <Field label="Status" hint="Set by hand; the official stage list is still pending.">
+            <Select name="status" defaultValue={p.status}>
+              {STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {STATUS_LABEL[s]}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Company (HTE)">
+            <Select name="company_id" defaultValue={p.company_id ?? ""}>
+              <option value="">None</option>
+              {companies.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                  {c.moa_status !== "active" ? ` (MOA ${c.moa_status})` : ""}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Faculty adviser">
+            <Select name="adviser_id" defaultValue={p.adviser_id ?? ""}>
+              <option value="">Unassigned</option>
+              {advisers
+                .filter((a) => a.adviser_id && (me.role === "admin" || a.program_id === b.student.program_id))
+                .map((a) => (
+                  <option key={a.id} value={a.adviser_id!}>
+                    {a.full_name}
+                  </option>
+                ))}
+            </Select>
+          </Field>
+          <Field label="HTE supervisor">
+            <Select name="supervisor_id" defaultValue={p.supervisor_id ?? ""}>
+              <option value="">Unassigned</option>
+              {supervisors
+                .filter((s) => s.rep_id && (!p.company_id || s.company_id === p.company_id))
+                .map((s) => (
+                  <option key={s.id} value={s.rep_id!}>
+                    {s.full_name}
+                  </option>
+                ))}
+            </Select>
+          </Field>
+          <Field label="Position">
+            <Input name="position" defaultValue={p.position ?? ""} maxLength={150} />
+          </Field>
+          <Field label="Type of OJT">
+            <Select name="ojt_type" defaultValue={p.ojt_type ?? ""}>
+              <option value="">Not set</option>
+              <option value="on-site">On-site</option>
+              <option value="remote">Remote</option>
+              <option value="hybrid">Hybrid</option>
+            </Select>
+          </Field>
+          <Field label="Start date">
+            <Input type="date" name="start_date" defaultValue={p.start_date ?? ""} />
+          </Field>
+          <Field label="End date">
+            <Input type="date" name="end_date" defaultValue={p.end_date ?? ""} />
+          </Field>
+          <Field label="Required hours" hint={b.program?.hours_source ? `Program default source: ${b.program.hours_source}` : "No program default set."}>
+            <Input type="number" name="required_hours" min={0} defaultValue={p.required_hours ?? ""} />
+          </Field>
+          <div className="md:col-span-3">
+            <Button>Save placement</Button>
+            {p.acceptance_confirmed_at && <span className="ml-3 text-xs text-success">HTE confirmed acceptance on {formatDate(p.acceptance_confirmed_at)}</span>}
+          </div>
+        </form>
       </Card>
-      <Card title="Practicum placement">
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          <DetailLabel label="Host Training Establishment" value={student.company} />
-          <DetailLabel label="Location" value={student.location} />
-          <DetailLabel label="Faculty Adviser" value={student.adviser} />
-          <DetailLabel label="Current placement/deployment status" value={student.status} />
-        </div>
+
+      <Card title="Workflow checklist">
+        <p className="mb-4 text-xs text-muted-light">Tick manual steps as they happen. Steps marked &quot;updates automatically&quot; follow the records.</p>
+        <StepTracker steps={b.steps} toggleAction={toggleStep} placementId={p.id} />
       </Card>
-    </div>
-  );
-}
 
-function ApplicationAndRequirements({ student }: { student: StudentRecord }) {
-  const pendingCount = student.requirements.filter((item) => item.status === "Pending").length;
+      <Card title="Requirements">
+        <RequirementList items={b.requirements} reviewAction={reviewSubmission} placementId={p.id} back={back} />
+      </Card>
 
-  return (
-    <Card title="Application & requirements">
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
-        <div className="space-y-5 lg:col-span-2">
-          <DetailLabel label="Application status" value={student.application.status} />
-          <DetailLabel label="Submission information" value={student.application.submitted} />
-          <DetailLabel label="Practicum period" value={student.application.period} />
-          <button className="flex items-center gap-2 rounded-[10px] border border-border px-3 py-2 text-xs font-semibold text-muted hover:border-brand hover:text-brand">
-            <Eye size={14} /> View application record
-          </button>
-        </div>
-
-        <div className="lg:col-span-3">
-          {pendingCount > 0 && (
-            <div className="mb-4 flex flex-col gap-3 rounded-xl border border-warn/20 bg-warn-soft p-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-xs font-semibold text-ink">Action required</p>
-                <p className="mt-1 text-[11px] text-muted">{pendingCount} requirement{pendingCount === 1 ? "" : "s"} need verification.</p>
-              </div>
-              <button className="inline-flex items-center justify-center gap-2 rounded-[10px] bg-brand px-3 py-2 text-xs font-semibold text-white"><ClipboardCheck size={14} /> Review</button>
-            </div>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card title="Endorsements">
+          {b.endorsements.length === 0 ? (
+            <p className="text-sm text-muted">No endorsement requests.</p>
+          ) : (
+            <ul className="space-y-2 text-sm">
+              {b.endorsements.map((e) => (
+                <li key={e.id} className="flex items-center justify-between gap-2">
+                  <span>
+                    {e.company_name} <span className="text-xs text-muted-light">{e.reference_no}</span>
+                  </span>
+                  <Pill tone={ENDORSEMENT_LABEL[e.status][1]}>{ENDORSEMENT_LABEL[e.status][0]}</Pill>
+                </li>
+              ))}
+            </ul>
           )}
-          <div className="overflow-x-auto">
-            <div className="min-w-[500px]">
-              <div className="grid grid-cols-12 border-b border-border px-3 pb-3 text-xs font-medium text-muted-light">
-                <span className="col-span-6">Requirement</span>
-                <span className="col-span-3">Status</span>
-                <span className="col-span-3 text-right">Action</span>
-              </div>
-              {student.requirements.map((requirement) => {
-                const verified = requirement.status === "Verified";
-                const pending = requirement.status === "Pending";
-                return (
-                  <div key={requirement.name} className="grid grid-cols-12 items-center border-b border-border px-3 py-4 text-sm last:border-b-0">
-                    <span className="col-span-6 font-medium text-ink">{requirement.name}</span>
-                    <span className="col-span-3"><Pill tone={verified ? "green" : pending ? "amber" : "neutral"}>{requirement.status}</Pill></span>
-                    <span className="col-span-3 flex justify-end">
-                      <button className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold ${pending ? "text-brand" : "text-muted"}`}>
-                        {pending ? <ClipboardCheck size={14} /> : <Eye size={14} />} {pending ? "Review" : "View"}
-                      </button>
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
+          <Link href="/coordinator/endorsements" className="mt-3 inline-block text-xs font-semibold text-brand">
+            Go to endorsement requests
+          </Link>
+        </Card>
+        <Card title="Skill assessment">
+          {assessment.state === "ok" ? (
+            <ul className="space-y-1 text-xs">
+              {Object.entries(assessment.result.scores).map(([k, v]) => (
+                <li key={k} className="flex justify-between border-b border-border py-1">
+                  <span className="text-muted">{k}</span>
+                  <span className="font-semibold">{v.toFixed(2)} / 5</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted">{assessment.state === "tampered" ? "The stored result failed its integrity check." : "Not taken yet."}</p>
+          )}
+        </Card>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card title="Time records and journals">
+          <p className="mb-2 text-xs text-muted">
+            {b.timeRecords.length} days logged · {b.hours.toFixed(1)} h ({b.verifiedHours.toFixed(1)} h verified by the HTE)
+          </p>
+          {b.journals.length === 0 ? (
+            <p className="text-sm text-muted">No journals.</p>
+          ) : (
+            <ul className="space-y-1 text-xs">
+              {b.journals.map((j) => (
+                <li key={j.id} className="flex justify-between border-b border-border py-1">
+                  <span>Journal, week of {formatDate(j.week_date)}</span>
+                  <span>
+                    {JOURNAL_STATUS[j.status][0]}
+                    {j.verified_by_rep ? " · Verified by HTE" : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+        <Card title="Adviser visits">
+          <VisitList visits={b.visits} />
+        </Card>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card title="HTE performance evaluation">
+          <EvaluationView evaluation={b.evaluations.find((e) => e.kind === "performance")} criteria={criteria} emptyText="Not submitted yet." />
+        </Card>
+        <Card title="Student's host evaluation">
+          <EvaluationView evaluation={b.evaluations.find((e) => e.kind === "host")} criteria={criteria} emptyText="Not submitted yet." />
+        </Card>
+      </div>
+
+      <Card title="Presentation and final grade">
+        <p className="mb-3 text-sm text-ink">
+          Adviser evaluation:{" "}
+          {p.adviser_eval ? (
+            <strong>
+              {p.adviser_eval}
+              {p.adviser_eval_notes ? ` · ${p.adviser_eval_notes}` : ""}
+            </strong>
+          ) : (
+            <span className="text-muted">not submitted</span>
+          )}
+        </p>
+        <form action={encodeGrade} className="grid gap-3 md:grid-cols-3">
+          <input type="hidden" name="placement_id" value={p.id} />
+          <Field label="Presentation schedule">
+            <Input type="datetime-local" name="presentation_at" defaultValue={p.presentation_at ? p.presentation_at.slice(0, 16) : ""} />
+          </Field>
+          <Field label="Presentation score (0 to 100)">
+            <Input type="number" name="presentation_score" min={0} max={100} step={0.01} defaultValue={p.presentation_score ?? ""} />
+          </Field>
+          <Field label="Final grade" hint="Encoded by the program's coordinator. Grading scale not yet confirmed (matrix E-2).">
+            <Input name="final_grade" defaultValue={p.final_grade ?? ""} maxLength={20} />
+          </Field>
+          <div className="md:col-span-3">
+            <Field label="Presentation comments">
+              <Textarea name="presentation_comments" defaultValue={p.presentation_comments ?? ""} maxLength={4000} />
+            </Field>
           </div>
-        </div>
-      </div>
-    </Card>
-  );
-}
-
-function DeploymentAndMonitoring({ student }: { student: StudentRecord }) {
-  return (
-    <Card title="Practicum monitoring" action={<Pill tone={student.currentStep >= 5 ? "green" : "neutral"}>{student.monitoring.status}</Pill>}>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-3 lg:col-span-1 lg:block lg:space-y-5">
-          <DetailLabel label="Latest monitoring date" value={student.monitoring.date} />
-          <DetailLabel label="Performance/status" value={student.monitoring.performance} />
-          <DetailLabel label="Monitoring stage" value={student.currentStep >= 5 ? "Active" : "Awaiting deployment"} />
-        </div>
-        <div className="lg:col-span-2">
-          <div className="rounded-xl bg-surface p-4">
-            <p className="text-xs font-semibold text-ink">Latest observation</p>
-            <p className="mt-2 text-sm leading-6 text-muted">{student.monitoring.observation}</p>
-            <p className="mt-4 flex items-center gap-2 text-xs font-semibold text-ink"><Flag size={14} className="text-muted" /> Concerns</p>
-            <p className="mt-2 text-xs text-muted">{student.monitoring.concern}</p>
+          <div className="md:col-span-3">
+            <Field label="Grade notes">
+              <Input name="grade_notes" defaultValue={p.grade_notes ?? ""} maxLength={1000} />
+            </Field>
           </div>
-          <button className="mt-4 flex items-center gap-2 rounded-[10px] border border-border px-3 py-2 text-xs font-semibold text-muted hover:border-brand hover:text-brand"><Eye size={14} /> View monitoring records</button>
-        </div>
-      </div>
-    </Card>
-  );
-}
-
-function EvaluationAndCompletion({ student }: { student: StudentRecord }) {
-  const completed = student.evaluation.status === "Completed";
-  return (
-    <Card title="Evaluation & completion" action={<Pill tone={completed ? "green" : "neutral"}>{student.evaluation.status}</Pill>}>
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-        <DetailLabel label="Evaluation status" value={student.evaluation.status} />
-        <DetailLabel label="Evaluator / Faculty Adviser" value={student.adviser} />
-        <DetailLabel label="Completion status" value={completed ? "Completed" : "Not completed"} />
-      </div>
-      <div className="mt-6 grid grid-cols-1 gap-5 border-t border-border pt-5 md:grid-cols-2">
-        <div>
-          <p className="text-xs text-muted-light">Final evaluation result</p>
-          <p className="mt-2 text-sm font-semibold text-ink">{student.evaluation.result}</p>
-        </div>
-        <div>
-          <p className="text-xs text-muted-light">Completion record</p>
-          <p className="mt-2 text-sm leading-6 text-muted">{student.evaluation.detail}</p>
-          {completed && <button className="mt-4 flex items-center gap-2 rounded-[10px] border border-border px-3 py-2 text-xs font-semibold text-muted hover:border-brand hover:text-brand"><FileCheck2 size={14} /> View completion record</button>}
-        </div>
-      </div>
-    </Card>
-  );
-}
-
-export default function CoordinatorStudentDetailPage({ params }: { params: { id: string } }) {
-  const student = getStudentRecord(params.id);
-
-  if (!student) return <StudentNotFound />;
-
-  return (
-    <AppShell items={NAV} roleTag="Coordinator Portal" title="Student record" name={COORDINATOR.name} sub={COORDINATOR.sub}>
-      <div className="flex items-center justify-between gap-4">
-        <Link href="/coordinator/students" className="inline-flex items-center gap-2 text-sm font-semibold text-muted hover:text-brand"><ArrowLeft size={16} /> Students</Link>
-        <details className="relative">
-          <summary className="flex cursor-pointer list-none items-center gap-2 rounded-[10px] border border-border px-3 py-2 text-xs font-semibold text-muted"><MoreHorizontal size={16} /> Actions</summary>
-          <div className="absolute right-0 z-10 mt-2 w-56 rounded-2xl border border-border bg-white p-2 shadow-sm">
-            <button className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-muted hover:bg-surface"><Eye size={14} /> View submitted requirements</button>
-            <button className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-muted hover:bg-surface"><UserCog size={14} /> Assign Faculty Adviser</button>
-            <button className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-muted hover:bg-surface"><Download size={14} /> Export student record</button>
+          <div>
+            <Button>Save</Button>
           </div>
-        </details>
-      </div>
-
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm font-medium text-brand">Student practicum record</p>
-          <h2 className="mt-1 text-2xl font-semibold tracking-tight text-ink">{student.name}</h2>
-          <p className="mt-1 text-sm text-muted">{student.studentNumber} · {student.program}</p>
-        </div>
-        <Pill tone={student.statusTone}>{student.status}</Pill>
-      </div>
-
-      <Card title="Practicum progress">
-        <div className="overflow-x-auto pb-1">
-          <div className="flex min-w-[720px] items-start">
-            {student.workflow.map((step, index) => (
-              <div key={step.label} className="flex flex-1 items-start">
-                <div className="flex min-w-0 flex-1 flex-col items-center text-center">
-                  <div className={`flex h-8 w-8 items-center justify-center rounded-full border-2 text-xs ${STATE_STYLES[step.state]}`}><WorkflowIcon state={step.state} /></div>
-                  <p className={`mt-2 text-[11px] font-semibold ${step.state === "upcoming" ? "text-muted-light" : "text-ink"}`}>{step.label}</p>
-                  <p className="mt-1 text-[10px] text-muted-light">{step.state === "completed" ? "Completed" : step.state === "current" ? "Current" : "Not reached"}</p>
-                </div>
-                {index < student.workflow.length - 1 && <div className={`mt-4 h-0.5 w-full ${step.state === "completed" ? "bg-success" : "bg-border"}`} />}
-              </div>
-            ))}
-          </div>
-        </div>
+        </form>
       </Card>
-
-      <StudentOverview student={student} />
-      <ApplicationAndRequirements student={student} />
-      <DeploymentAndMonitoring student={student} />
-      <EvaluationAndCompletion student={student} />
-    </AppShell>
+    </>
   );
 }

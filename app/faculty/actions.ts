@@ -1,0 +1,118 @@
+"use server";
+
+import { randomUUID } from "crypto";
+import { db, getPlacement, profilesByEntity } from "@/lib/db";
+import { requireRole } from "@/lib/auth";
+import { announce, audit, notify } from "@/lib/audit";
+import { encryptBytes } from "@/lib/crypto";
+import { done, fail, optional, str } from "@/lib/flash";
+import { getCurrentTerm, staffUserIdsFor } from "@/lib/practicum";
+import type { Placement, Profile } from "@/lib/types";
+
+async function adviserPlacement(placementId: string, back: string): Promise<{ me: Profile; placement: Placement; student: Profile }> {
+  const me = await requireRole("faculty");
+  const placement = await getPlacement(placementId);
+  if (!placement || !me.adviser_id || placement.adviser_id !== me.adviser_id) fail(back, "That student is not assigned to you.");
+  const student = (await profilesByEntity("student", [placement.student_id])).get(placement.student_id);
+  if (!student) fail(back, "Student record not found.");
+  return { me, placement, student };
+}
+
+export async function reviewJournal(form: FormData) {
+  const placementId = str(form, "placement_id");
+  const back = `/faculty/students/${placementId}`;
+  const { me, placement, student } = await adviserPlacement(placementId, back);
+  const decision = str(form, "decision");
+  const remarks = optional(form, "remarks");
+  if (decision !== "acknowledged" && decision !== "returned") fail(back, "Choose acknowledge or return.");
+  if (decision === "returned" && !remarks) fail(back, "Add a remark explaining what to fix.");
+
+  const journalId = str(form, "journal_id");
+  const { error } = await db()
+    .from("daily_journal")
+    .update({ status: decision, adviser_remarks: remarks, reviewed_at: new Date().toISOString() })
+    .eq("journal_id", journalId)
+    .eq("placement_id", placement.id);
+  if (error) fail(back, error.message);
+  await audit(me, `journal.${decision}`, "daily_journal", journalId);
+  await notify([student.id], decision === "acknowledged" ? "Your weekly journal was acknowledged" : "Your weekly journal was returned", remarks ?? undefined, "/student/reports");
+  done(back, decision === "acknowledged" ? "Journal acknowledged." : "Journal returned to the student.");
+}
+
+export async function logVisit(form: FormData) {
+  const placementId = str(form, "placement_id");
+  const back = `/faculty/students/${placementId}`;
+  const { me, placement } = await adviserPlacement(placementId, back);
+  const visitDate = str(form, "visit_date");
+  const mode = str(form, "mode");
+  const observations = str(form, "observations");
+  const endorse = str(form, "endorse_next_batch") || "undecided";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(visitDate)) fail(back, "Enter the visit date.");
+  if (!["on-site", "online", "phone"].includes(mode)) fail(back, "Choose how the visit was done.");
+  if (observations.length < 10) fail(back, "Write your observations.");
+  if (!["yes", "no", "undecided"].includes(endorse)) fail(back, "Choose a recommendation.");
+
+  // Optional proof of visit (photo, screenshot or recording link document), stored encrypted.
+  let proof: { proof_url: string; proof_hmac: string; proof_name: string } | null = null;
+  const file = form.get("proof");
+  if (file instanceof File && file.size > 0) {
+    if (file.size > 10 * 1024 * 1024) fail(back, "The proof file must be 10 MB or smaller.");
+    const { payload, hmac } = encryptBytes(Buffer.from(await file.arrayBuffer()));
+    const path = `${placement.id}/visit-${randomUUID()}.bin`;
+    const { error } = await db().storage.from("documents").upload(path, payload, { contentType: "application/octet-stream" });
+    if (error) fail(back, `Upload failed: ${error.message}`);
+    proof = { proof_url: path, proof_hmac: hmac, proof_name: file.name.slice(0, 200) };
+  }
+
+  const { data } = await db()
+    .from("progress_report")
+    .insert({
+      placement_id: placement.id,
+      adviser_id: me.adviser_id,
+      visit_date: visitDate,
+      mode,
+      remarks: observations,
+      supervisor_feedback: optional(form, "supervisor_feedback"),
+      company_strengths: optional(form, "company_strengths"),
+      endorse_next_batch: endorse,
+      ...(proof ?? {}),
+    })
+    .select("report_id")
+    .single();
+  await audit(me, "visit.log", "progress_report", data?.report_id, { mode, endorse_next_batch: endorse });
+  done(back, "Visit logged.");
+}
+
+export async function submitAdviserEvaluation(form: FormData) {
+  const placementId = str(form, "placement_id");
+  const back = `/faculty/students/${placementId}`;
+  const { me, placement, student } = await adviserPlacement(placementId, back);
+  const result = str(form, "adviser_eval");
+  if (!["P", "F", "C"].includes(result)) fail(back, "Choose Pass, Fail, or Continuing.");
+
+  await db()
+    .from("placement")
+    .update({ adviser_eval: result, adviser_eval_notes: optional(form, "adviser_eval_notes"), adviser_eval_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+    .eq("placement_id", placement.id);
+  await audit(me, "adviser_evaluation.submit", "placement", placement.id, { result });
+  await notify(await staffUserIdsFor(student.program_id), `Adviser evaluation for ${student.full_name}: ${result}`, undefined, `/coordinator/students/${placement.id}`);
+  done(back, "Evaluation submitted to the coordinator.");
+}
+
+/** Announcement to the adviser's own advisees for the current term. */
+export async function postAdviseeAnnouncement(form: FormData) {
+  const me = await requireRole("faculty");
+  const back = "/faculty/announcements";
+  const title = str(form, "title");
+  if (!title) fail(back, "Write a title.");
+  const term = await getCurrentTerm();
+  if (!term || !me.adviser_id) fail(back, "No current term, or your adviser record is incomplete.");
+  const { data } = await db().from("placement").select("student_id").eq("term_id", term.id).eq("adviser_id", me.adviser_id);
+  const students = await profilesByEntity("student", (data ?? []).map((r) => r.student_id as string));
+  const userIds = Array.from(students.values()).map((p) => p.id);
+  if (!userIds.length) fail(back, "You have no advisees this term.");
+  const error = await announce(me, title, optional(form, "body"), "advisees", userIds, "/student");
+  if (error) fail(back, error);
+  await audit(me, "announcement.advisees", "announcement", null, { title, recipients: userIds.length });
+  done(back, `Sent to ${userIds.length} advisee${userIds.length === 1 ? "" : "s"}.`);
+}

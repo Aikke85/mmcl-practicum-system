@@ -1,0 +1,97 @@
+import { Card } from "@/components/ui/Card";
+
+// Static help about using the system. It describes what the screens do, not
+// institutional practicum rules: hours, required documents and deadlines are
+// set by each program and shown where they apply.
+const SECTIONS: { title: string; items: [string, string][] }[] = [
+  {
+    title: "Students",
+    items: [
+      [
+        "How do I log my time?",
+        "Open Weekly Reports, enter the date with your time in and time out (or the hours), and save. Your HTE supervisor approves or rejects each day. Approved days are locked; a rejected day can be corrected and saved again.",
+      ],
+      [
+        "Why was a time record or journal rejected?",
+        "The supervisor may add a reason. It appears next to the entry on Weekly Reports, and you also get a notification.",
+      ],
+      [
+        "How many hours do I need?",
+        "Your required hours are set for your program or placement by your coordinator and are shown on your Dashboard. If it says the requirement is not set, ask your coordinator.",
+      ],
+      [
+        "How do company matches work?",
+        "Take the Skill Assessment. Companies and internship postings then show how your results compare with the skills they list. It is decision support only; the company decides whether to accept you.",
+      ],
+      [
+        "Where do I find internship postings?",
+        "On Companies, under Internship postings. You can search and filter by skill or OJT type, then request an endorsement for the company.",
+      ],
+      ["Where are announcements?", "On your Dashboard. Each new announcement also arrives as a notification."],
+    ],
+  },
+  {
+    title: "HTE supervisors",
+    items: [
+      [
+        "How do I review time records and journals?",
+        "Open a trainee from My Trainees. Approve or reject each day or journal, with an optional reason, or approve all pending days at once. You can undo a decision.",
+      ],
+      [
+        "How do I record lateness or an absence?",
+        "On the trainee's page, use the attendance summary form. Mark a logged day as late, or record an absence; an absence on a day with no time record is saved as a 0-hour day.",
+      ],
+      ["Where do I submit the performance evaluation?", "At the bottom of the trainee's page. You can update it later."],
+    ],
+  },
+  {
+    title: "Faculty advisers",
+    items: [
+      ["How do I log a company visit?", "Open a student from My Students and use Log a company visit. You can attach proof of the visit."],
+      ["How do I send an announcement to my advisees?", "Use Announcements. It goes to every student assigned to you this term."],
+    ],
+  },
+  {
+    title: "Coordinators and administrators",
+    items: [
+      [
+        "Where are the reports?",
+        "SIP Report has the term's student list. Reports has Feedback on HTE, Practicum summary, Adviser's summary of visits and the honoraria visit list. Each can be downloaded as CSV.",
+      ],
+      [
+        "Who manages MOAs?",
+        "Administrators use the MOA page to record agreements, renewals and expiry dates. Coordinators see the MOA status on Companies.",
+      ],
+      ["Who can post internships?", "Coordinators post for their own program; administrators can post for any or all programs."],
+    ],
+  },
+  {
+    title: "Everyone",
+    items: [
+      ["I can't sign in or my account is wrong.", "Contact your practicum coordinator or the administrator. They manage accounts."],
+      ["Where are practicum policies and deadlines?", "Ask your coordinator. This system does not replace the official guidelines of your program."],
+    ],
+  },
+];
+
+export default function FaqPage() {
+  return (
+    <>
+      {SECTIONS.map((s) => (
+        <Card key={s.title} title={s.title}>
+          <div className="divide-y divide-border">
+            {s.items.map(([q, a]) => (
+              <details key={q} className="group py-3">
+                <summary className="cursor-pointer list-none text-sm font-medium text-ink">
+                  <span className="mr-2 inline-block text-brand transition-transform group-open:rotate-90">›</span>
+                  {q}
+                </summary>
+                <p className="mt-2 pl-5 text-sm text-muted">{a}</p>
+              </details>
+            ))}
+          </div>
+        </Card>
+      ))}
+    </>
+  );
+}

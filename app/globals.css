@@ -7,3 +7,11 @@ body {
   background: #f3f5f7;
   color: #171b24;
 }
+
+/* Scrollable without a visible scrollbar (used by the sidebar menu). */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

@@ -1,0 +1,59 @@
+import { redirect } from "next/navigation";
+
+export type PageProps = { searchParams?: { ok?: string; error?: string; [key: string]: string | undefined } };
+
+function withParam(path: string, key: "ok" | "error", message: string) {
+  // Keep other query parameters (for example ?tab=), replace any earlier message.
+  const [base, query = ""] = path.split("?");
+  const params = new URLSearchParams(query);
+  params.delete("ok");
+  params.delete("error");
+  params.set(key, message);
+  return `${base}?${params.toString()}`;
+}
+
+/** Redirects back with a success message. */
+export function done(path: string, message: string): never {
+  redirect(withParam(path, "ok", message));
+}
+
+/** Redirects back with an error message. */
+export function fail(path: string, message: string): never {
+  redirect(withParam(path, "error", message));
+}
+
+export function str(form: FormData, key: string) {
+  const value = form.get(key);
+  return typeof value === "string" ? value.trim() : "";
+}
+
+export function optional(form: FormData, key: string) {
+  return str(form, key) || null;
+}
+
+export function num(form: FormData, key: string) {
+  const value = str(form, key);
+  if (value === "") return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+export function formatDate(value: string | null | undefined) {
+  if (!value) return "—";
+  return new Date(value).toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "numeric" });
+}
+
+export function formatDateTime(value: string | null | undefined) {
+  if (!value) return "—";
+  return new Date(value).toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" });
+}
+
+/** Comma-separated tags from a text field: trimmed, de-duplicated, max 20. */
+export function tags(form: FormData, key: string) {
+  const seen = new Map<string, string>();
+  for (const t of str(form, key).split(",")) {
+    const tag = t.trim().slice(0, 40);
+    if (tag && !seen.has(tag.toLowerCase())) seen.set(tag.toLowerCase(), tag);
+  }
+  return Array.from(seen.values()).slice(0, 20);
+}

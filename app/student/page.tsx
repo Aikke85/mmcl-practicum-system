@@ -1,203 +1,79 @@
-"use client";
-
-import {
-  LayoutDashboard,
-  ClipboardCheck,
-  Building2,
-  ListChecks,
-  MessageSquare,
-  User,
-  ChevronRight,
-  MapPin,
-} from "lucide-react";
-import { AppShell, type NavItem } from "@/components/layout/AppShell";
+import Link from "next/link";
 import { Card, StatCard } from "@/components/ui/Card";
-import { Pill } from "@/components/ui/Pill";
-import { Bar } from "@/components/ui/Bar";
-import { STUDENT } from "@/lib/data";
+import { Empty, Flash } from "@/components/ui/Form";
+import { Notifications } from "@/components/practicum/Notifications";
+import { Announcements } from "@/components/practicum/Announcements";
+import { HoursProgress, PlacementFacts, StatusPill, StepTracker } from "@/components/practicum/Tracker";
+import { getStudentBundle } from "@/lib/student";
+import { getLatestAssessment } from "@/lib/recommend";
+import type { PageProps } from "@/lib/flash";
 
-const NAV: NavItem[] = [
-  { label: "Dashboard", href: "/student", icon: LayoutDashboard, mobile: true },
-  { label: "Skill Assessment", href: "/student/skills", icon: ClipboardCheck, mobile: true },
-  { label: "Company Discovery", href: "/student/companies", icon: Building2, mobile: true },
-  { label: "Application Tracker", href: "/student/tracker", icon: ListChecks },
-  { label: "Messages", href: "/student/messages", icon: MessageSquare, badge: 2, mobile: true },
-  { label: "Profile", href: "/student/profile", icon: User },
-];
+export const dynamic = "force-dynamic";
 
-const NOTIF_TONE = {
-  green: "bg-success-soft text-success",
-  blue: "bg-info-soft text-info",
-  amber: "bg-warn-soft text-warn",
-} as const;
+export default async function StudentDashboard({ searchParams }: PageProps) {
+  const { me, bundle } = await getStudentBundle();
+  const assessment = await getLatestAssessment(me.student_id);
 
-export default function StudentDashboard() {
+  if (!bundle) {
+    return <Empty>No practicum term is open yet. Your coordinator will set one up.</Empty>;
+  }
+
+  const approved = bundle.requirements.filter((r) => r.latest?.status === "approved").length;
+  const returned = bundle.requirements.filter((r) => r.latest?.status === "rejected");
+  const stepsDone = bundle.steps.filter((s) => s.done).length;
+
   return (
-    <AppShell
-      items={NAV}
-      roleTag="Student Portal"
-      title="Student Dashboard"
-      name={STUDENT.name}
-      sub={STUDENT.sub}
-    >
-      <div className="bg-white border border-border rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <>
+      <Flash searchParams={searchParams} />
+      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-white p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div>
-          <p className="text-base font-semibold text-ink">
-            Welcome back, Gian
-          </p>
-          <p className="text-sm text-muted mt-1">
-            Your application is currently under review by your faculty
-            adviser.
+          <p className="text-base font-semibold text-ink">Welcome, {me.full_name.split(" ")[0]}</p>
+          <p className="mt-1 text-sm text-muted">
+            {bundle.company ? `Placed at ${bundle.company.name}.` : "You are not placed with a company yet."}{" "}
+            {bundle.adviser ? `Your adviser is ${bundle.adviser.full_name}.` : ""}
           </p>
         </div>
-        <Pill tone="amber">Application In Progress</Pill>
+        <StatusPill status={bundle.placement.status} />
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5">
+      {returned.length > 0 && (
+        <p className="rounded-lg border border-brand/20 bg-brand-soft px-4 py-2.5 text-sm text-brand">
+          {returned.length} requirement{returned.length > 1 ? "s were" : " was"} returned for resubmission.{" "}
+          <Link href="/student/requirements" className="font-semibold underline">
+            Review and resubmit
+          </Link>
+        </p>
+      )}
+
+      <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-4">
+        <StatCard label="Workflow steps done" value={`${stepsDone}/${bundle.steps.length}`} />
+        <StatCard label="Requirements approved" value={`${approved}/${bundle.requirements.length}`} />
+        <StatCard label="Hours rendered" value={bundle.hours.toFixed(1)} hint={bundle.placement.required_hours ? `of ${bundle.placement.required_hours} required` : "Required hours not set"} />
         <StatCard
-          label="Skill Assessment Score"
-          value="82%"
-          hint="Above program average"
-        />
-        <StatCard
-          label="Matched Companies"
-          value="12"
-          hint="3 new this week"
-        />
-        <StatCard
-          label="Application Status"
-          value="Under Review"
-          hint="Updated 5h ago"
+          label="Skill assessment"
+          value={assessment.state === "ok" ? "Taken" : assessment.state === "tampered" ? "Check failed" : "Not taken"}
+          hint={assessment.state === "none" ? "Take it to get recommendations" : undefined}
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
-        <Card
-          title="Skill Assessment Module"
-          className="lg:col-span-2"
-          action={
-            <button className="text-xs font-semibold text-brand">
-              Retake
-            </button>
-          }
-        >
-          <p className="text-xs text-muted-light mb-5">
-            Used as the basis for company alignment.
-          </p>
-          <div className="space-y-4">
-            {STUDENT.skills.map((s) => (
-              <div key={s.label}>
-                <div className="flex justify-between text-xs mb-1.5">
-                  <span className="font-medium text-ink">{s.label}</span>
-                  <span className="text-muted-light">{s.value}%</span>
-                </div>
-                <Bar value={s.value} tone="red" />
-              </div>
-            ))}
-          </div>
-        </Card>
+      <Announcements recipient={me.id} />
 
-        <Card title="Application Tracker" className="lg:col-span-3">
-          <div className="flex items-center justify-between mb-2">
-            {STUDENT.steps.map((s, i) => (
-              <div
-                key={s}
-                className="flex-1 flex flex-col items-center relative"
-              >
-                {i !== 0 && (
-                  <div
-                    style={{ top: 13 }}
-                    className={`absolute h-0.5 -left-1/2 w-full -z-0 ${
-                      i <= STUDENT.currentStep ? "bg-brand" : "bg-border"
-                    }`}
-                  />
-                )}
-                <div
-                  className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold z-10 border-2 ${
-                    i <= STUDENT.currentStep
-                      ? "bg-brand border-brand text-white"
-                      : "bg-white border-border text-muted-light"
-                  }`}
-                >
-                  {i + 1}
-                </div>
-                <span
-                  className={`text-[10px] sm:text-[11px] font-medium mt-2 text-center ${
-                    i <= STUDENT.currentStep ? "text-ink" : "text-muted-light"
-                  }`}
-                >
-                  {s}
-                </span>
-              </div>
-            ))}
+      <Card title="My practicum progress">
+        <StepTracker steps={bundle.steps} />
+      </Card>
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-5">
+        <Card title="Placement" className="lg:col-span-3">
+          <PlacementFacts b={bundle} />
+          <div className="mt-5">
+            <HoursProgress hours={bundle.hours} required={bundle.placement.required_hours} verified={bundle.verifiedHours} />
           </div>
-          <div className="rounded-lg p-4 mt-6 text-xs bg-surface">
-            <span className="text-muted-light">Current stage:</span>{" "}
-            <span className="font-medium text-ink">
-              Being reviewed by Prof. Teodoro Revano.
-            </span>
-          </div>
+          {bundle.placement.final_grade && (
+            <p className="mt-4 rounded-lg bg-success-soft px-3 py-2 text-sm text-success">Final grade: {bundle.placement.final_grade}</p>
+          )}
         </Card>
+        <Notifications userId={me.id} back="/student" className="lg:col-span-2" />
       </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
-        <Card title="Company Discovery & Alignment" className="lg:col-span-3">
-          <div className="space-y-3">
-            {STUDENT.companies.map((c) => (
-              <div
-                key={c.name}
-                className="rounded-xl p-4 flex items-center justify-between border border-border"
-              >
-                <div className="flex items-center gap-4 min-w-0">
-                  <div className="w-10 h-10 rounded-lg flex items-center justify-center bg-info-soft shrink-0">
-                    <Building2 size={17} className="text-info" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-ink truncate">
-                      {c.name}
-                    </p>
-                    <p className="text-xs text-muted">{c.industry}</p>
-                    <div className="flex items-center gap-1 mt-1">
-                      <MapPin size={11} className="text-muted-light" />
-                      <span className="text-[11px] text-muted-light">
-                        {c.loc} · {c.slots} slots open
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3 shrink-0">
-                  <Pill tone={c.match >= 90 ? "green" : "amber"}>
-                    {c.match}% match
-                  </Pill>
-                  <ChevronRight size={16} className="text-muted-light" />
-                </div>
-              </div>
-            ))}
-          </div>
-        </Card>
-
-        <Card title="Messages & Notifications" className="lg:col-span-2">
-          <div className="space-y-4">
-            {STUDENT.notifs.map((n, i) => (
-              <div key={i} className="flex items-start gap-3">
-                <div
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${NOTIF_TONE[n.tone]}`}
-                >
-                  <MessageSquare size={14} />
-                </div>
-                <div>
-                  <p className="text-xs font-medium leading-snug text-ink">
-                    {n.text}
-                  </p>
-                  <p className="text-[11px] text-muted-light mt-0.5">
-                    {n.time}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </Card>
-      </div>
-    </AppShell>
+    </>
   );
 }

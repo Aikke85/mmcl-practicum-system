@@ -1,0 +1,191 @@
+# Architecture Decision Record: A1 to A5
+
+**Project:** CCIS Practicum Information System
+**Recorded:** 2026-09-29
+**Scope:** Foundational decisions that must be settled before the data model (Phase 2) and authentication (Phase 3) are built.
+
+## Status definitions
+
+| Status | Meaning |
+|---|---|
+| **DECIDED** | Settled. Not reopened unless new institutional or technical information gives a concrete reason. |
+| **WORKING DECISION** | We proceed on it, but part of it is still open or depends on institutional confirmation. |
+| **PENDING INSTITUTIONAL SOURCE** | Cannot be decided until an official school document, policy, or office provides the answer. Nothing may be inferred from the prototype's mock data. |
+
+Evidence labels: **[V]** verified in the project files at the time of recording. **[U]** not verified.
+
+## Summary
+
+| ID | Topic | Status |
+|---|---|---|
+| A1 | Backend technology | **DECIDED** |
+| A2 | Identity and account provisioning | **WORKING DECISION** (partial) |
+| A3 | Official practicum workflow | **PENDING INSTITUTIONAL SOURCE** |
+| A4 | Requirements and eligibility rules | **PENDING INSTITUTIONAL SOURCE** |
+| A5 | Data ownership, privacy, and sensitivity | **WORKING DECISION** (development) / **PENDING INSTITUTIONAL SOURCE** (production) |
+
+---
+
+## A1. Backend technology: DECIDED
+
+**Decision:** Supabase.
+
+**Rationale:** Supabase is already the implemented backend direction in the project, including the client and server helpers, middleware integration, packages, and environment configuration. Firebase appears only in the outdated README.
+
+**Evidence**
+- [V] `utils/supabase/client.ts`, `utils/supabase/server.ts`, and `utils/supabase/middleware.ts` exist and are wired into `middleware.ts` and `components/layout/AppShell.tsx`.
+- [V] `@supabase/ssr` and `@supabase/supabase-js` are listed in `package.json`. No Firebase package is installed.
+- [V] `.env.local` defines the Supabase URL and publishable key variables (values not recorded here).
+- [V] The README's plan for Firebase Auth and Firestore does not match the code.
+
+**Reopen only if:** new institutional or technical information provides a concrete reason.
+
+**Remaining questions (details, not the decision itself)**
+- Who owns the Supabase project account, and which plan and region does it use? [U]
+- Does the existing Supabase project contain any tables, users, or policies? [U]
+- The `/supabase-test` diagnostic page reported "fetch failed" during a smoke test run in a sandboxed session. The cause was not determined. Re-check from the developer's own machine. [U]
+- The README should be corrected to describe Supabase (documentation task, not yet done).
+
+**Blocking dependencies**
+- Blocks nothing. It unblocks Phase 2 (schema), Phase 3 (authentication), and Phase 4 (row-level security), which remain limited by A2 to A5.
+
+---
+
+## A2. Identity and account provisioning: WORKING DECISION (partial)
+
+**Working decision:** Coordinator-provisioned accounts are the intended model.
+
+**Rationale:** Consistent with the current prototype, which states "Practicum accounts are provisioned by the CCIS Coordinator."
+
+**Evidence**
+- [V] `app/login/page.tsx` displays that statement and provides no sign-up flow.
+- [V] No provisioning code exists. The statement is an intention only.
+
+**Explicitly not decided (remain pending institutional confirmation of the school's actual identity and login convention)**
+- The login identifier (student number, school email, or either).
+- Any identity-provider or single-sign-on integration.
+- Where user roles are stored.
+- The password-reset process.
+- Whether self-registration exists.
+
+No institutional rule is to be invented for these items.
+
+**Remaining questions**
+- What is the school's real login and ID convention? [U] Consult the coordinator and school IT or registrar.
+- Does the school have a single-sign-on system that should be reused? [U]
+- Is there an administrator above the coordinator? Do company supervisors ever sign in? [U]
+
+**Blocking dependencies**
+- Blocks: the login form's final behavior, account provisioning screens, the roles design, and Phase 3.
+- Does not block: Phase 1 cleanup. Schema work that does not depend on the login identifier may proceed once approved.
+
+---
+
+## A3. Official practicum workflow: PENDING INSTITUTIONAL SOURCE
+
+**Status:** Pending.
+
+**Source of truth:** The official **Practicum Supervision IRR** is the formal source for the workflow. The workflow will then be verified against actual practicum implementation across programs and courses.
+
+**Rationale:** The prototype's workflow is illustrative and is **not authoritative**. The eight-stage mock workflow must not be treated as the final workflow.
+
+**Evidence**
+- [V] `lib/data.ts`, `lib/coordinator-mock-data.ts`, and `app/coordinator/students/student-data.ts` each define different status and stage vocabularies.
+- [V] The mock stage for the 32 sample students in `lib/coordinator-mock-data.ts` is generated by an index formula, not from real data.
+
+**Remaining questions**
+- The official stages, their order, and their definitions.
+- Who performs each transition and what must be true first.
+- Rollback, withdrawal, and change-of-company rules.
+- Whether all programs and courses (for example BSIT and BSCS) follow the same workflow.
+- The practicum period and hour requirements.
+- How the IRR's workflow compares with actual implementation.
+
+**Blocking dependencies**
+- Blocks: status and history tables, stage-transition logic (Phase 6), the student tracker, dashboard counts and filters, and workflow-driven notifications.
+- Partly blocks Phase 1: consolidating the mock datasets can proceed, but choosing final status names cannot.
+- Does not block: neutral cleanup (for example hiding broken navigation links) and tables unrelated to the workflow (for example companies).
+
+---
+
+## A4. Requirements and eligibility rules: PENDING INSTITUTIONAL SOURCE
+
+**Status:** Pending.
+
+**Source of truth:** The official practicum process, documents, forms, and checklists. Nothing may be inferred from the mock data.
+
+**Rationale:** The prototype's three generic requirements ("Application record", "Placement record", "Supervision record") and its "all requirements Verified means eligible" rule are prototype conventions only.
+
+**Evidence**
+- [V] `app/coordinator/students/student-data.ts`, `app/coordinator/requirements/page.tsx`, and `app/coordinator/export/page.tsx`.
+- [V] The mock data also contains a second, different eligibility rule (eligible only at the final stage) in `lib/coordinator-mock-data.ts`.
+
+**Remaining questions**
+- The real requirement catalog: documents, who submits each, and deadlines.
+- Who verifies each requirement (coordinator, faculty, or others).
+- Rejection behavior: whether a reason is required, notification, and effect on the student's stage.
+- Resubmission rules and version history.
+- What "eligible for export" officially means, who receives the export, and what it must contain.
+
+**Blocking dependencies**
+- Blocks: requirements and submissions tables, the document upload feature (Phase 7), the requirements review page, stage guards, and the export logic (Phase 11).
+- Depends on A3, because requirements may belong to particular stages.
+
+---
+
+## A5. Data ownership, privacy, and sensitivity
+
+### Development: WORKING DECISION
+
+**Decision:** Use synthetic or mock data only. No real student records are loaded into the development database.
+
+**Rationale:** Avoids exposing real personal data before any institutional review.
+
+**Evidence**
+- [V] All existing project data is invented. No database tables are known to exist.
+
+### Production: PENDING INSTITUTIONAL SOURCE
+
+**Status:** Pending until the school's applicable policies and the responsible office or person are consulted.
+
+**Note:** No legal or compliance conclusions are made in this record.
+
+**Remaining questions**
+- Who owns the production data, and who is accountable for it?
+- Which personal fields are actually needed?
+- Retention periods and deletion rules.
+- Storage location, and whether cloud hosting is permitted.
+- Access rules, especially for performance concerns and evaluations, and whether students may see their own.
+- Audit requirements.
+- Whether institutional approval is required before real data is used.
+- Whether the README's planned field-level encryption is required or optional.
+
+**Blocking dependencies**
+- Blocks: production deployment and any load of real data, final access rules (Phase 4), file storage design (Phase 7), audit tables, retention design, and Phase 12.
+- Does not block: development work on synthetic data.
+- Interacts with A1 (region and vendor terms may need approval) and A4 (uploaded documents may contain sensitive data).
+
+---
+
+## Work availability under the current decisions
+
+| Work | Status | Reason |
+|---|---|---|
+| Phase 0 safeguards | Can start | No decision needed |
+| Phase 1 dataset unification | Partly blocked | Structure can be unified; final status vocabulary waits for A3 |
+| Phase 2 schema | Partly blocked | Workflow, requirements, and identifier-dependent tables wait for A2, A3, A4 |
+| Phase 3 authentication | Blocked | Waits for A2 |
+| Phase 4 access rules | Partly blocked | Final visibility rules wait for A5 production answers |
+| Phase 7 files | Blocked | Waits for A4 and A5 |
+| Production deployment | Blocked | Waits for A5 |
+
+## Open items and sources to obtain
+
+1. Practicum Supervision IRR (A3), then the actual forms and checklists (A4).
+2. The school's login and ID convention, and the responsible IT or registrar contact (A2).
+3. The responsible privacy office or person and applicable school policies (A5).
+4. Supabase account owner, plan, region, and current project contents (A1 details).
+
+## Change history
+
+- 2026-09-29: Record established. A1 decided; A2 and A5 (development) working decisions; A3, A4, and A5 (production) pending institutional sources.

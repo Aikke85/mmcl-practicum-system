@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "setup:keys": "node scripts/setup-keys.mjs",
+    "seed": "node --env-file=.env.local scripts/seed.mjs",
+    "seed:demo": "node --env-file=.env.local scripts/seed.mjs --demo"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

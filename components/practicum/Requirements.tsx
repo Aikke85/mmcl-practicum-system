@@ -1,0 +1,128 @@
+import { FileText } from "lucide-react";
+import { Pill } from "@/components/ui/Pill";
+import { Button, Input, SourceNote, Textarea } from "@/components/ui/Form";
+import { PHASES, PHASE_LABEL } from "@/lib/constants";
+import { formatDateTime } from "@/lib/flash";
+import type { RequirementState } from "@/lib/practicum";
+import type { Submission } from "@/lib/types";
+
+const TONE = { pending: "amber", approved: "green", rejected: "red" } as const;
+const LABEL = { pending: "Waiting for review", approved: "Approved", rejected: "Returned" } as const;
+
+export function SubmissionStatus({ s }: { s: Submission | null }) {
+  if (!s) return <Pill>Not submitted</Pill>;
+  return <Pill tone={TONE[s.status]}>{LABEL[s.status]}</Pill>;
+}
+
+export function FileLink({ s }: { s: Submission }) {
+  return (
+    <a href={`/api/files/${s.id}`} target="_blank" className="inline-flex items-center gap-1 text-xs font-medium text-info hover:underline">
+      <FileText size={12} /> {s.file_name ?? "document"} (v{s.version})
+    </a>
+  );
+}
+
+/**
+ * Requirement checklist grouped by phase.
+ * - uploadAction: student view, shows an upload form per requirement.
+ * - reviewAction: coordinator view, shows approve / return forms for the latest submission.
+ */
+export function RequirementList({
+  items,
+  uploadAction,
+  reviewAction,
+  placementId,
+  back,
+}: {
+  items: RequirementState[];
+  uploadAction?: (form: FormData) => Promise<void>;
+  reviewAction?: (form: FormData) => Promise<void>;
+  placementId?: string;
+  back?: string;
+}) {
+  if (!items.length) return <p className="text-sm text-muted">No requirements are configured for this program yet.</p>;
+  return (
+    <div className="space-y-6">
+      {PHASES.map((phase) => {
+        const list = items.filter((r) => r.requirement.phase === phase);
+        if (!list.length) return null;
+        return (
+          <section key={phase}>
+            <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">{PHASE_LABEL[phase]}</h4>
+            <ul className="space-y-3">
+              {list.map(({ requirement: r, latest, history }) => (
+                <li key={r.id} className="rounded-xl border border-border p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-ink">
+                        {r.code && <span className="mr-1.5 text-muted">{r.code}</span>}
+                        {r.title}
+                      </p>
+                      {r.description && <p className="mt-0.5 text-xs text-muted">{r.description}</p>}
+                      <p className="mt-0.5 text-[11px] text-muted-light">
+                        Reviewed by: {r.responsible ?? "not specified"}
+                        {r.physical_original ? " · Keep the signed original; upload a scanned copy" : ""}
+                      </p>
+                      <SourceNote source={r.source} verification={r.verification} />
+                    </div>
+                    <SubmissionStatus s={latest} />
+                  </div>
+
+                  {latest?.file_path && (
+                    <div className="mt-3 space-y-1 rounded-lg bg-surface px-3 py-2">
+                      <FileLink s={latest} />
+                      <p className="text-[11px] text-muted-light">Submitted {formatDateTime(latest.created_at)}</p>
+                      {latest.note && <p className="text-xs text-muted">Note: {latest.note}</p>}
+                      {latest.review_remarks && (
+                        <p className={`text-xs ${latest.status === "rejected" ? "text-brand" : "text-success"}`}>Reviewer: {latest.review_remarks}</p>
+                      )}
+                      {history.length > 1 && (
+                        <details className="text-[11px] text-muted">
+                          <summary className="cursor-pointer">Earlier versions ({history.length - 1})</summary>
+                          <ul className="mt-1 space-y-1">
+                            {history.slice(1).map((h) => (
+                              <li key={h.id}>
+                                <FileLink s={h} /> · {LABEL[h.status]}
+                                {h.review_remarks ? ` · ${h.review_remarks}` : ""}
+                              </li>
+                            ))}
+                          </ul>
+                        </details>
+                      )}
+                    </div>
+                  )}
+
+                  {uploadAction && latest?.status !== "approved" && (
+                    <form action={uploadAction} className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                      <input type="hidden" name="requirement_id" value={r.id} />
+                      <Input type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" />
+                      <Input name="note" placeholder="Note (optional)" maxLength={300} />
+                      <Button>{latest ? "Resubmit" : "Upload"}</Button>
+                    </form>
+                  )}
+
+                  {reviewAction && latest?.status === "pending" && (
+                    <form action={reviewAction} className="mt-3 space-y-2">
+                      <input type="hidden" name="submission_id" value={latest.id} />
+                      <input type="hidden" name="placement_id" value={placementId} />
+                      <input type="hidden" name="back" value={back} />
+                      <Textarea name="remarks" rows={2} placeholder="Remarks (required when returning)" maxLength={1000} />
+                      <div className="flex gap-2">
+                        <Button name="decision" value="approved" variant="success">
+                          Approve
+                        </Button>
+                        <Button name="decision" value="rejected" variant="danger">
+                          Return
+                        </Button>
+                      </div>
+                    </form>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  );
+}

@@ -1,0 +1,66 @@
+import { Card } from "@/components/ui/Card";
+import { Empty, Select, Button } from "@/components/ui/Form";
+import { PrintButton } from "@/components/practicum/PrintButton";
+import type { Term } from "@/lib/types";
+
+/** SIP report table with a term picker, CSV download and print. */
+export function SipReport({ rows, terms, termId, path }: { rows: Record<string, string>[]; terms: Term[]; termId: string; path: string }) {
+  const head = rows.length ? Object.keys(rows[0]) : [];
+  const placed = rows.filter((r) => r.Company).length;
+  return (
+    <Card
+      title="Student Internship Program (SIP) report"
+      action={
+        <div className="flex gap-2 print:hidden">
+          <a href={`/api/export/sip?term=${termId}`} className="rounded-full border border-border px-4 py-2 text-xs font-semibold text-ink hover:bg-surface">
+            Download CSV
+          </a>
+          <PrintButton />
+        </div>
+      }
+    >
+      <form method="get" action={path} className="mb-4 flex items-end gap-2 print:hidden">
+        <Select name="term" defaultValue={termId} className="max-w-xs">
+          {terms.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+        </Select>
+        <Button variant="secondary">Show</Button>
+      </form>
+      <p className="mb-3 text-xs text-muted">
+        {rows.length} students · {placed} with a company · {rows.length - placed} without a company. The column list is a project default until the official
+        SIP template is collected.
+      </p>
+      {rows.length === 0 ? (
+        <Empty>No students for this term.</Empty>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[1200px] text-left text-xs">
+            <thead>
+              <tr className="border-b border-border text-muted">
+                {head.map((h) => (
+                  <th key={h} className="px-2 py-2 font-medium">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {rows.map((r, i) => (
+                <tr key={i}>
+                  {head.map((h) => (
+                    <td key={h} className="px-2 py-2">
+                      {r[h]}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
+  );
+}
