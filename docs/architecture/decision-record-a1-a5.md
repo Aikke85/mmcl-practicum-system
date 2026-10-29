@@ -144,6 +144,8 @@ No institutional rule is to be invented for these items.
 **Evidence**
 - [V] All existing project data is invented. No database tables are known to exist.
 
+**Demo account emails (2026-10-29):** The demo accounts use the MCL school email format as described by the project owner: `{starting school year}{first-name initial}{middle-name initial}{surname}@live.mcl.edu.ph` (demo names without a middle name use the first initial and surname only). Every demo address uses the reserved year **2099**, which no real student can have, so the addresses cannot collide with real students. The names behind them are invented and no real personal data is used. HTE supervisor demo accounts are the exception: they are company staff, not students, so they use a plain company-style address on the reserved example.com domain (for example `northpeak@example.com`); in practice the admin creates HTE accounts by hand with whatever email the company uses. The format is current practice per the project owner; it is not yet in the institutional verification matrix and does not settle the login identifier left open under A2.
+
 ### Production: PENDING INSTITUTIONAL SOURCE
 
 **Status:** Pending until the school's applicable policies and the responsible office or person are consulted.
@@ -189,3 +191,4 @@ No institutional rule is to be invented for these items.
 ## Change history
 
 - 2026-09-29: Record established. A1 decided; A2 and A5 (development) working decisions; A3, A4, and A5 (production) pending institutional sources.
+- 2026-10-29: A5 (development): demo account emails follow the MCL email format (per the project owner) with the reserved year 2099; HTE supervisor demo accounts use company-style example.com addresses.

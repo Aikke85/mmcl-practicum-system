@@ -210,7 +210,7 @@ async function seedAssessments(pid) {
 // ------------------------------------------------------------------ demo data
 
 async function seedDemo(pid) {
-  const { data: marker } = await db("users").select("user_id").eq("email", "coordinator@example.com").maybeSingle();
+  const { data: marker } = await db("users").select("user_id").eq("email", "2099mcoordinator@live.mcl.edu.ph").maybeSingle();
   if (marker) {
     console.log("demo: already seeded, skipping");
     return;
@@ -241,12 +241,12 @@ async function seedDemo(pid) {
     "moa",
   );
 
-  await ensureUser("admin@example.com", "Alex Admin (demo)", "admin");
-  const coordUser = await ensureUser("coordinator@example.com", "Maria Coordinator (demo)", "coordinator", { program_id: pid.BSIT });
-  const adv1User = await ensureUser("adviser1@example.com", "Prof. Ramon Adviser (demo)", "faculty", { program_id: pid.BSIT, max_load: 5 });
-  const adv2User = await ensureUser("adviser2@example.com", "Prof. Liza Adviser (demo)", "faculty", { program_id: pid.BSCS, max_load: 5 });
-  const sup1User = await ensureUser("supervisor1@example.com", "Ana Reyes (demo supervisor)", "hte", { hte_id: co.NorthPeak, position: "HR Manager" });
-  const sup2User = await ensureUser("supervisor2@example.com", "Joy Cruz (demo supervisor)", "hte", { hte_id: co.Cabuyao, position: "IT Manager" });
+  await ensureUser("2099aadmin@live.mcl.edu.ph", "Alex Admin (demo)", "admin");
+  const coordUser = await ensureUser("2099mcoordinator@live.mcl.edu.ph", "Maria Coordinator (demo)", "coordinator", { program_id: pid.BSIT });
+  const adv1User = await ensureUser("2099radviser@live.mcl.edu.ph", "Prof. Ramon Adviser (demo)", "faculty", { program_id: pid.BSIT, max_load: 5 });
+  const adv2User = await ensureUser("2099ladviser@live.mcl.edu.ph", "Prof. Liza Adviser (demo)", "faculty", { program_id: pid.BSCS, max_load: 5 });
+  const sup1User = await ensureUser("northpeak@example.com", "Ana Reyes (demo supervisor)", "hte", { hte_id: co.NorthPeak, position: "HR Manager" });
+  const sup2User = await ensureUser("cabuyaoits@example.com", "Joy Cruz (demo supervisor)", "hte", { hte_id: co.Cabuyao, position: "IT Manager" });
   const coordinatorId = await roleId("practicum_coordinator", "coordinator_id", coordUser);
   const adv1 = await roleId("faculty_adviser", "adviser_id", adv1User);
   const adv2 = await roleId("faculty_adviser", "adviser_id", adv2User);
@@ -254,11 +254,11 @@ async function seedDemo(pid) {
   const sup2 = await roleId("hte_representative", "rep_id", sup2User);
 
   const students = [
-    ["student1@example.com", "Gian Student (demo)", "BSIT", "2023-100001", "BSIT-4A"],
-    ["student2@example.com", "Bea Student (demo)", "BSIT", "2023-100002", "BSIT-4A"],
-    ["student3@example.com", "Carlo Student (demo)", "BSCS", "2023-100003", "BSCS-4A"],
-    ["student4@example.com", "Dana Student (demo)", "BMMA", "2023-100004", "BMMA-4B"],
-    ["student5@example.com", "Elle Student (demo)", "BSIT", "2023-100005", "BSIT-4B"],
+    ["2099gstudent@live.mcl.edu.ph", "Gian Student (demo)", "BSIT", "2023-100001", "BSIT-4A"],
+    ["2099bstudent@live.mcl.edu.ph", "Bea Student (demo)", "BSIT", "2023-100002", "BSIT-4A"],
+    ["2099cstudent@live.mcl.edu.ph", "Carlo Student (demo)", "BSCS", "2023-100003", "BSCS-4A"],
+    ["2099dstudent@live.mcl.edu.ph", "Dana Student (demo)", "BMMA", "2023-100004", "BMMA-4B"],
+    ["2099estudent@live.mcl.edu.ph", "Elle Student (demo)", "BSIT", "2023-100005", "BSIT-4B"],
   ];
   const sid = {};
   for (const [email, name, code, student_number, section] of students) {
@@ -269,16 +269,16 @@ async function seedDemo(pid) {
   const placement = async (email, fields) =>
     (await must(db("placement").insert({ student_id: sid[email], term_id: term.term_id, status: "pending", ...fields }).select("placement_id").single(), `placement ${email}`)).placement_id;
 
-  const p1 = await placement("student1@example.com", {
+  const p1 = await placement("2099gstudent@live.mcl.edu.ph", {
     status: "deployed", hte_id: co.NorthPeak, adviser_id: adv1, rep_id: sup1, coordinator_id: coordinatorId, position: "Junior web developer", ojt_type: "hybrid",
     start_date: "2026-08-17", end_date: "2026-11-27", acceptance_confirmed_at: new Date().toISOString(),
   });
-  const p2 = await placement("student2@example.com", { status: "endorsed", coordinator_id: coordinatorId });
-  const p3 = await placement("student3@example.com", {
+  const p2 = await placement("2099bstudent@live.mcl.edu.ph", { status: "endorsed", coordinator_id: coordinatorId });
+  const p3 = await placement("2099cstudent@live.mcl.edu.ph", {
     status: "deployed", hte_id: co.Cabuyao, adviser_id: adv2, rep_id: sup2, position: "IT support intern", ojt_type: "on-site", start_date: "2026-08-24", end_date: "2026-12-04",
   });
-  await placement("student4@example.com", { required_hours: 480 });
-  const p5 = await placement("student5@example.com", { coordinator_id: coordinatorId });
+  await placement("2099dstudent@live.mcl.edu.ph", { required_hours: 480 });
+  const p5 = await placement("2099estudent@live.mcl.edu.ph", { coordinator_id: coordinatorId });
 
   // Two weeks of daily time records for student1 (first week verified by the supervisor).
   const days = ["2026-08-17", "2026-08-18", "2026-08-19", "2026-08-20", "2026-08-21", "2026-08-24", "2026-08-25", "2026-08-26", "2026-08-27", "2026-08-28"];

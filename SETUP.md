@@ -46,11 +46,11 @@ All demo accounts use the password `Practicum2026!`. Every person and company is
 
 | Role | Email |
 |---|---|
-| Administrator (all programs, accounts and settings) | admin@example.com |
-| Practicum Coordinator / Program Chair (BSIT) | coordinator@example.com |
-| Faculty Adviser | adviser1@example.com (BSIT), adviser2@example.com (BSCS) |
-| HTE Supervisor | supervisor1@example.com (NorthPeak), supervisor2@example.com (Cabuyao IT) |
-| Student | student1@example.com to student5@example.com |
+| Administrator (all programs, accounts and settings) | 2099aadmin@live.mcl.edu.ph |
+| Practicum Coordinator / Program Chair (BSIT) | 2099mcoordinator@live.mcl.edu.ph |
+| Faculty Adviser | 2099radviser@live.mcl.edu.ph (BSIT), 2099ladviser@live.mcl.edu.ph (BSCS) |
+| HTE Supervisor | northpeak@example.com (NorthPeak), cabuyaoits@example.com (Cabuyao IT) |
+| Student | 2099gstudent, 2099bstudent, 2099cstudent, 2099dstudent, 2099estudent (all @live.mcl.edu.ph) |
 
 ## 3. What each role can do
 
