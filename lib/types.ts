@@ -43,6 +43,8 @@ export type Program = {
   hours_source: string | null;
   max_preferred_hte: number;
   max_preferred_hte_source: string | null;
+  phase_lock: boolean;
+  phase_lock_source: string | null;
 };
 
 export type Term = { id: string; name: string; starts_on: string | null; ends_on: string | null; is_current: boolean };

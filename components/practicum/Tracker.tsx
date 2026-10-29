@@ -28,65 +28,108 @@ export function HoursProgress({ hours, required, verified }: { hours: number; re
 
 /**
  * Steps grouped by phase. When `toggleAction` is given (coordinator view),
- * manual steps get a checkbox form.
+ * manual steps get a checkbox form. `progressive` (student dashboard) opens
+ * only the current phase, the first one with unfinished steps.
  */
 export function StepTracker({
   steps,
   toggleAction,
   placementId,
+  progressive = false,
 }: {
   steps: StepState[];
   toggleAction?: (form: FormData) => Promise<void>;
   placementId?: string;
+  progressive?: boolean;
 }) {
   if (!steps.length) return <p className="text-sm text-muted">No workflow steps are configured for this program yet.</p>;
+  const groups = PHASES.map((phase) => ({ phase, list: steps.filter((s) => s.phase === phase) })).filter((g) => g.list.length);
+
+  if (progressive) {
+    const current = groups.find((g) => g.list.some((s) => !s.done))?.phase;
+    return (
+      <div className="divide-y divide-border">
+        {groups.map(({ phase, list }) => {
+          const doneCount = list.filter((s) => s.done).length;
+          const [label, tone] = phase === current ? ["In progress", "amber"] as const : doneCount === list.length ? ["Complete", "green"] as const : ["Upcoming", "neutral"] as const;
+          return (
+            <details key={phase} open={phase === current} className="group py-3 first:pt-0 last:pb-0">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-2">
+                <span className="text-sm font-medium text-ink">
+                  <span className="mr-2 inline-block text-brand transition-transform group-open:rotate-90">›</span>
+                  {PHASE_LABEL[phase]} <span className="font-normal text-muted-light">({doneCount}/{list.length})</span>
+                </span>
+                <Pill tone={tone}>{label}</Pill>
+              </summary>
+              <div className="mt-3 pl-5">
+                <StepList list={list} />
+              </div>
+            </details>
+          );
+        })}
+      </div>
+    );
+  }
+
   return (
     <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-      {PHASES.map((phase) => {
-        const list = steps.filter((s) => s.phase === phase);
-        if (!list.length) return null;
+      {groups.map(({ phase, list }) => {
         const doneCount = list.filter((s) => s.done).length;
         return (
           <div key={phase}>
             <p className="mb-2 text-xs font-semibold text-ink">
               {PHASE_LABEL[phase]} <span className="font-normal text-muted-light">({doneCount}/{list.length})</span>
             </p>
-            <ol className="space-y-2">
-              {list.map((s) => (
-                <li key={s.id} className="flex items-start gap-2">
-                  {toggleAction && !s.auto_key ? (
-                    <form action={toggleAction}>
-                      <input type="hidden" name="placement_id" value={placementId} />
-                      <input type="hidden" name="step_id" value={s.id} />
-                      <input type="hidden" name="done" value={s.manual ? "0" : "1"} />
-                      <button
-                        title={s.manual ? "Mark as not done" : "Mark as done"}
-                        className={`mt-0.5 flex h-4 w-4 items-center justify-center rounded border ${
-                          s.done ? "border-success bg-success text-white" : "border-border bg-white"
-                        }`}
-                      >
-                        {s.done && <Check size={11} />}
-                      </button>
-                    </form>
-                  ) : s.done ? (
-                    <Check size={16} className="mt-0.5 shrink-0 text-success" />
-                  ) : (
-                    <Circle size={16} className="mt-0.5 shrink-0 text-muted-light" />
-                  )}
-                  <div className="min-w-0">
-                    <p className={`text-xs leading-snug ${s.done ? "text-ink" : "text-muted"}`}>{s.title}</p>
-                    <p className="text-[10px] text-muted-light">
-                      {s.responsible ? `${s.responsible}` : ""}
-                      {s.auto_key ? " · updates automatically" : ""}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ol>
+            <StepList list={list} toggleAction={toggleAction} placementId={placementId} />
           </div>
         );
       })}
     </div>
+  );
+}
+
+function StepList({
+  list,
+  toggleAction,
+  placementId,
+}: {
+  list: StepState[];
+  toggleAction?: (form: FormData) => Promise<void>;
+  placementId?: string;
+}) {
+  return (
+    <ol className="space-y-2">
+      {list.map((s) => (
+        <li key={s.id} className="flex items-start gap-2">
+          {toggleAction && !s.auto_key ? (
+            <form action={toggleAction}>
+              <input type="hidden" name="placement_id" value={placementId} />
+              <input type="hidden" name="step_id" value={s.id} />
+              <input type="hidden" name="done" value={s.manual ? "0" : "1"} />
+              <button
+                title={s.manual ? "Mark as not done" : "Mark as done"}
+                className={`mt-0.5 flex h-4 w-4 items-center justify-center rounded border ${
+                  s.done ? "border-success bg-success text-white" : "border-border bg-white"
+                }`}
+              >
+                {s.done && <Check size={11} />}
+              </button>
+            </form>
+          ) : s.done ? (
+            <Check size={16} className="mt-0.5 shrink-0 text-success" />
+          ) : (
+            <Circle size={16} className="mt-0.5 shrink-0 text-muted-light" />
+          )}
+          <div className="min-w-0">
+            <p className={`text-xs leading-snug ${s.done ? "text-ink" : "text-muted"}`}>{s.title}</p>
+            <p className="text-[10px] text-muted-light">
+              {s.responsible ? `${s.responsible}` : ""}
+              {s.auto_key ? " · updates automatically" : ""}
+            </p>
+          </div>
+        </li>
+      ))}
+    </ol>
   );
 }
 

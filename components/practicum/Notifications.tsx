@@ -19,6 +19,7 @@ export async function Notifications({ userId, back, className = "" }: { userId: 
 
   return (
     <Card
+      id="notifications"
       title="Notifications"
       className={className}
       action={

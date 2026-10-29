@@ -4,7 +4,7 @@ import { Button, Input, SourceNote, Textarea } from "@/components/ui/Form";
 import { PHASES, PHASE_LABEL } from "@/lib/constants";
 import { formatDateTime } from "@/lib/flash";
 import type { RequirementState } from "@/lib/practicum";
-import type { Submission } from "@/lib/types";
+import type { Phase, Submission } from "@/lib/types";
 
 const TONE = { pending: "amber", approved: "green", rejected: "red" } as const;
 const LABEL = { pending: "Waiting for review", approved: "Approved", rejected: "Returned" } as const;
@@ -33,12 +33,15 @@ export function RequirementList({
   reviewAction,
   placementId,
   back,
+  locks,
 }: {
   items: RequirementState[];
   uploadAction?: (form: FormData) => Promise<void>;
   reviewAction?: (form: FormData) => Promise<void>;
   placementId?: string;
   back?: string;
+  /** Locked phase -> the earlier phase that must be approved first (student view). */
+  locks?: Map<Phase, Phase>;
 }) {
   if (!items.length) return <p className="text-sm text-muted">No requirements are configured for this program yet.</p>;
   return (
@@ -46,6 +49,7 @@ export function RequirementList({
       {PHASES.map((phase) => {
         const list = items.filter((r) => r.requirement.phase === phase);
         if (!list.length) return null;
+        const blocking = locks?.get(phase);
         return (
           <section key={phase}>
             <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">{PHASE_LABEL[phase]}</h4>
@@ -92,7 +96,16 @@ export function RequirementList({
                     </div>
                   )}
 
-                  {uploadAction && latest?.status !== "approved" && (
+                  {uploadAction && latest?.status !== "approved" && blocking && (
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface px-3 py-2">
+                      <p className="text-xs text-muted">Available after {PHASE_LABEL[blocking]} is complete</p>
+                      <Button type="button" variant="secondary" disabled>
+                        Upload
+                      </Button>
+                    </div>
+                  )}
+
+                  {uploadAction && latest?.status !== "approved" && !blocking && (
                     <form action={uploadAction} className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                       <input type="hidden" name="requirement_id" value={r.id} />
                       <Input type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" />

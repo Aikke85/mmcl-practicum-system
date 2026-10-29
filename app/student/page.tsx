@@ -1,6 +1,11 @@
 import Link from "next/link";
+import { Circle } from "lucide-react";
 import { Card, StatCard } from "@/components/ui/Card";
 import { Empty, Flash } from "@/components/ui/Form";
+import { Pill } from "@/components/ui/Pill";
+import { db } from "@/lib/db";
+import { PHASES } from "@/lib/constants";
+import { phaseLocks } from "@/lib/practicum";
 import { Notifications } from "@/components/practicum/Notifications";
 import { Announcements } from "@/components/practicum/Announcements";
 import { HoursProgress, PlacementFacts, StatusPill, StepTracker } from "@/components/practicum/Tracker";
@@ -21,6 +26,16 @@ export default async function StudentDashboard({ searchParams }: PageProps) {
   const approved = bundle.requirements.filter((r) => r.latest?.status === "approved").length;
   const returned = bundle.requirements.filter((r) => r.latest?.status === "rejected");
   const stepsDone = bundle.steps.filter((s) => s.done).length;
+  // The current phase is the first one with unfinished steps; "Next steps" lists a few of them.
+  const current = PHASES.find((p) => bundle.steps.some((s) => s.phase === p && !s.done));
+  const nextSteps = bundle.steps.filter((s) => s.phase === current && !s.done).slice(0, 3);
+  const locks = phaseLocks(bundle.requirements, bundle.program?.phase_lock ?? false);
+  const uploadsOpen = bundle.requirements.some((r) => r.latest?.status !== "approved" && r.latest?.status !== "pending" && !locks.has(r.requirement.phase));
+  const { count: unread } = await db()
+    .from("notification")
+    .select("notification_id", { count: "exact", head: true })
+    .eq("user_id", me.id)
+    .is("read_at", null);
 
   return (
     <>
@@ -35,6 +50,9 @@ export default async function StudentDashboard({ searchParams }: PageProps) {
         </div>
         <StatusPill status={bundle.placement.status} />
       </div>
+      {bundle.placement.final_grade && (
+        <p className="rounded-lg bg-success-soft px-4 py-2.5 text-sm text-success">Final grade: {bundle.placement.final_grade}</p>
+      )}
 
       {returned.length > 0 && (
         <p className="rounded-lg border border-brand/20 bg-brand-soft px-4 py-2.5 text-sm text-brand">
@@ -56,24 +74,62 @@ export default async function StudentDashboard({ searchParams }: PageProps) {
         />
       </div>
 
-      <Announcements recipient={me.id} />
-
-      <Card title="My practicum progress">
-        <StepTracker steps={bundle.steps} />
-      </Card>
-
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-5">
-        <Card title="Placement" className="lg:col-span-3">
-          <PlacementFacts b={bundle} />
-          <div className="mt-5">
-            <HoursProgress hours={bundle.hours} required={bundle.placement.required_hours} verified={bundle.verifiedHours} />
-          </div>
-          {bundle.placement.final_grade && (
-            <p className="mt-4 rounded-lg bg-success-soft px-3 py-2 text-sm text-success">Final grade: {bundle.placement.final_grade}</p>
-          )}
+        <Card title="My practicum progress" className="lg:col-span-3">
+          <StepTracker steps={bundle.steps} progressive />
         </Card>
-        <Notifications userId={me.id} back="/student" className="lg:col-span-2" />
+        <Card title="Next steps" className="lg:col-span-2">
+          {nextSteps.length === 0 ? (
+            <Empty>Nothing waiting on you right now.</Empty>
+          ) : (
+            <ul className="space-y-2.5">
+              {nextSteps.map((s) => (
+                <li key={s.id} className="flex items-start gap-2">
+                  <Circle size={16} className="mt-0.5 shrink-0 text-muted-light" />
+                  <div className="min-w-0">
+                    <p className="text-sm text-ink">{s.title}</p>
+                    {s.responsible && <p className="text-[11px] text-muted-light">{s.responsible}</p>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="mt-4 flex flex-wrap gap-2">
+            {uploadsOpen && (
+              <Link href="/student/requirements" className="rounded-full bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">
+                Upload documents
+              </Link>
+            )}
+            {assessment.state === "none" && (
+              <Link href="/student/assessment" className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface">
+                Take the skill assessment
+              </Link>
+            )}
+          </div>
+        </Card>
       </div>
+
+      <details className="group">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl border border-border bg-white px-5 py-3.5 sm:px-6">
+          <span className="text-sm font-medium text-ink">
+            <span className="mr-2 inline-block text-brand transition-transform group-open:rotate-90">›</span>
+            Placement details, announcements and notifications
+          </span>
+          {(unread ?? 0) > 0 && <Pill tone="red">{unread} unread</Pill>}
+        </summary>
+        <div className="mt-5 flex flex-col gap-5">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-5">
+            <Card title="Placement" className="lg:col-span-3">
+              <PlacementFacts b={bundle} />
+              <div className="mt-5">
+                <HoursProgress hours={bundle.hours} required={bundle.placement.required_hours} verified={bundle.verifiedHours} />
+              </div>
+            </Card>
+            <Notifications userId={me.id} back="/student" className="lg:col-span-2" />
+          </div>
+          <Announcements recipient={me.id} />
+        </div>
+      </details>
     </>
   );
 }

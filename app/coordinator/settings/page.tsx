@@ -155,6 +155,15 @@ function ProgramForm({ program, departments }: { program?: Program; departments:
       <Field label="Endorsement limit source">
         <Input name="max_preferred_hte_source" defaultValue={program?.max_preferred_hte_source ?? ""} maxLength={300} />
       </Field>
+      <Field label="Lock uploads by phase" hint="Later-phase documents open once the earlier phase's are approved.">
+        <Select name="phase_lock" defaultValue={program?.phase_lock === false ? "0" : "1"}>
+          <option value="1">Yes</option>
+          <option value="0">No</option>
+        </Select>
+      </Field>
+      <Field label="Phase lock source">
+        <Input name="phase_lock_source" defaultValue={program?.phase_lock_source ?? ""} maxLength={300} placeholder="Project default for testing" />
+      </Field>
       <div className="flex items-end">
         <Button>{program ? "Save" : "Add program"}</Button>
       </div>

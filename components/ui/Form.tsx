@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 
 const FIELD = "w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-ink outline-none focus:border-brand";
 
@@ -73,9 +73,16 @@ export function SourceNote({ source, verification }: { source?: string | null; v
   );
 }
 
+// Below 640px of available width (phone, or a narrow column) each row turns
+// into a stacked card; the column names come from `head` via CSS (globals.css).
 export function Table({ head, children }: { head: string[]; children: ReactNode }) {
+  const id = useId();
+  const labels = `@container (max-width: 639px){${head
+    .map((h, i) => (h ? `[data-t="${id}"] td:nth-child(${i + 1})::before{content:${JSON.stringify(h)}}` : ""))
+    .join("")}}`;
   return (
-    <div className="overflow-x-auto">
+    <div className="rtable overflow-x-auto" data-t={id}>
+      <style dangerouslySetInnerHTML={{ __html: labels }} />
       <table className="w-full min-w-[640px] text-left text-sm">
         <thead>
           <tr className="border-b border-border text-xs text-muted">

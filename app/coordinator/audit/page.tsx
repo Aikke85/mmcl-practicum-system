@@ -32,7 +32,14 @@ export default async function AuditPage({ searchParams }: PageProps) {
               <Td className="text-xs text-muted">
                 {row.entity as string} {row.entity_id ? `· ${(row.entity_id as string).slice(0, 8)}` : ""}
               </Td>
-              <Td className="max-w-[320px] truncate text-xs text-muted">{row.details ? JSON.stringify(row.details) : ""}</Td>
+              <Td className="text-xs text-muted">
+                {row.details ? (
+                  // td ignores max-width in an auto-layout table, so the truncation lives on an inner span.
+                  <span className="inline-block max-w-[220px] sm:max-w-[260px] truncate align-bottom" title={JSON.stringify(row.details)}>
+                    {JSON.stringify(row.details)}
+                  </span>
+                ) : null}
+              </Td>
             </tr>
           ))}
         </Table>

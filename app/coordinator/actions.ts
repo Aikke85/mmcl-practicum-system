@@ -454,6 +454,8 @@ export async function saveProgram(form: FormData) {
     hours_source: optional(form, "hours_source"),
     max_preferred_hte: num(form, "max_preferred_hte") ?? 3,
     max_preferred_hte_source: optional(form, "max_preferred_hte_source"),
+    phase_lock: str(form, "phase_lock") === "1",
+    phase_lock_source: optional(form, "phase_lock_source"),
   };
   if (!row.code || !row.name || !row.department_id) fail(back, "Program code, name and department are required.");
   const { error } = id ? await db().from("program").update(row).eq("program_id", id) : await db().from("program").insert(row);

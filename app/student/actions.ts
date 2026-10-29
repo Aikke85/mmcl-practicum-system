@@ -7,7 +7,8 @@ import { requireRole } from "@/lib/auth";
 import { audit, notify } from "@/lib/audit";
 import { encryptBytes, sealOptional, sealText } from "@/lib/crypto";
 import { done, fail, num, optional, str } from "@/lib/flash";
-import { ensureCurrentPlacement, staffUserIdsFor } from "@/lib/practicum";
+import { ensureCurrentPlacement, loadPlacementBundle, phaseLocks, staffUserIdsFor } from "@/lib/practicum";
+import { PHASE_LABEL } from "@/lib/constants";
 import { getAssessmentForProgram, recommend } from "@/lib/recommend";
 import { listCompanies } from "@/lib/db";
 import type { Placement, Profile } from "@/lib/types";
@@ -172,6 +173,11 @@ export async function uploadSubmission(form: FormData) {
   if (!stage || !stage.active || !stage.requires_file || (stage.program_id && stage.program_id !== me.program_id)) {
     fail(back, "That requirement does not apply to you.");
   }
+
+  // Same check as the disabled upload button, enforced here too.
+  const bundle = await loadPlacementBundle(placement.id);
+  const blocking = bundle && phaseLocks(bundle.requirements, bundle.program?.phase_lock ?? false).get(stage!.phase);
+  if (blocking) fail(back, `This document opens after your ${PHASE_LABEL[blocking]} documents are approved.`);
 
   const { data: last } = await db()
     .from("student_stage_submission")

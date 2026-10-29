@@ -151,6 +151,9 @@ export function mapProgram(r: Row, departments?: Map<string, string>): Program {
     hours_source: r.hours_source ?? null,
     max_preferred_hte: r.max_preferred_hte ?? 3,
     max_preferred_hte_source: r.max_preferred_hte_source ?? null,
+    // Defaults to on when the column is missing (before migration 004).
+    phase_lock: r.phase_lock ?? true,
+    phase_lock_source: r.phase_lock_source ?? null,
   };
 }
 

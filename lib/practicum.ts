@@ -13,11 +13,13 @@ import {
   mapVisit,
   profilesByEntity,
 } from "@/lib/db";
+import { PHASES } from "@/lib/constants";
 import type {
   Company,
   Endorsement,
   Evaluation,
   Journal,
+  Phase,
   Placement,
   Profile,
   Program,
@@ -238,6 +240,22 @@ export const AUTO_KEYS: { key: string; label: string }[] = [
   { key: "adviser_evaluated", label: "The adviser submits P/F/C" },
   { key: "grade_encoded", label: "The final grade is encoded" },
 ];
+
+/**
+ * For each phase whose uploads are locked, the earlier phase that still has
+ * unapproved documents. Only applies when the program turns phase locking on;
+ * the lock is a project setting, not a confirmed institutional rule.
+ */
+export function phaseLocks(requirements: RequirementState[], enabled: boolean): Map<Phase, Phase> {
+  const locks = new Map<Phase, Phase>();
+  if (!enabled) return locks;
+  let blocking: Phase | null = null;
+  for (const phase of PHASES) {
+    if (blocking) locks.set(phase, blocking);
+    else if (requirements.some((r) => r.requirement.phase === phase && r.latest?.status !== "approved")) blocking = phase;
+  }
+  return locks;
+}
 
 export function hoursPercent(hours: number, required: number | null) {
   if (!required) return null;

@@ -15,3 +15,58 @@ body {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* Shared <Table>: rows become stacked cards when the table's container is
+   narrower than the table's 640px minimum (see components/ui/Form.tsx). */
+.rtable {
+  container-type: inline-size;
+}
+@container (max-width: 639px) {
+  .rtable table,
+  .rtable tbody,
+  .rtable tr,
+  .rtable td {
+    display: block;
+    width: 100%;
+  }
+  .rtable table {
+    min-width: 0;
+  }
+  .rtable thead {
+    display: none;
+  }
+  .rtable tbody > tr {
+    border: 1px solid #e7e9ee !important;
+    border-radius: 0.875rem;
+    padding: 0.75rem 0.875rem;
+    background: #fff;
+  }
+  .rtable tbody > tr + tr {
+    margin-top: 0.625rem;
+  }
+  .rtable tbody > tr > td {
+    padding: 0.2rem 0;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+  .rtable tbody > tr > td::before {
+    float: left;
+    margin-right: 0.75rem;
+    max-width: 45%;
+    text-align: left;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #6b7280;
+  }
+  .rtable tbody > tr > td:first-child {
+    padding-bottom: 0.4rem;
+    text-align: left;
+    font-weight: 600;
+  }
+  .rtable tbody > tr > td:first-child::before {
+    content: none !important;
+  }
+  .rtable tbody > tr > td:empty {
+    display: none;
+  }
+}

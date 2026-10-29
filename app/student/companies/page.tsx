@@ -114,7 +114,7 @@ export default async function CompaniesPage({ searchParams }: PageProps) {
       </Card>
 
       <Card title="Internship postings">
-        <form method="get" action="/student/companies" className="mb-4 grid gap-2 sm:grid-cols-4">
+        <form method="get" action="/student/companies" className="mb-4 grid gap-2 sm:grid-cols-4 sm:items-center">
           <Input name="q" defaultValue={searchParams?.q ?? ""} placeholder="Search title, company or skill" />
           <Select name="tag" defaultValue={tag}>
             <option value="">Any skill</option>
@@ -132,7 +132,9 @@ export default async function CompaniesPage({ searchParams }: PageProps) {
               </option>
             ))}
           </Select>
-          <Button variant="secondary">Filter</Button>
+          <div>
+            <Button variant="secondary">Filter</Button>
+          </div>
         </form>
         {postings.length === 0 ? (
           <Empty>{open.length ? "No postings match your filters." : "No open internship postings yet."}</Empty>
