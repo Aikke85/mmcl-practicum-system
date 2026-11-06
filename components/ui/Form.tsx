@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from "react";
 
-const FIELD = "w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-ink focus:border-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-info";
+// 16px text on phones: iPhone browsers zoom in on any field smaller than 16px and stay zoomed.
+const FIELD = "w-full rounded-lg border border-border bg-white px-3 py-2 text-base text-ink sm:text-sm focus:border-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-info";
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
