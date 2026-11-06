@@ -6,6 +6,12 @@ import { formatDateTime, type PageProps } from "@/lib/flash";
 
 export const dynamic = "force-dynamic";
 
+// "endorsement.issue" -> "Endorsement issue". The raw code stays in the tooltip and the filter.
+function actionLabel(action: string) {
+  const text = action.replace(/[._]/g, " ").trim();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 export default async function AuditPage(props: PageProps) {
   const searchParams = await props.searchParams;
   await requireStaff();
@@ -29,7 +35,9 @@ export default async function AuditPage(props: PageProps) {
             <tr key={row.log_id as number}>
               <Td className="whitespace-nowrap">{formatDateTime(row.created_at as string)}</Td>
               <Td>{(row.actor_email as string) ?? "system"}</Td>
-              <Td className="font-medium text-ink">{row.action as string}</Td>
+              <Td className="font-medium text-ink">
+                <span title={row.action as string}>{actionLabel(row.action as string)}</span>
+              </Td>
               <Td className="text-xs text-muted">
                 {row.entity as string} {row.entity_id ? `· ${(row.entity_id as string).slice(0, 8)}` : ""}
               </Td>

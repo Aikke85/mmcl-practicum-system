@@ -70,8 +70,8 @@ export function RequirementList({
                           {r.physical_original ? "Keep the signed original; upload a scanned copy" : ""}
                         </p>
                       )}
-                      {/* Where a checklist item comes from is for staff; students don't see research notes. */}
-                      {!uploadAction && <SourceNote source={r.source} verification={r.verification} />}
+                      {/* Where a checklist item comes from is for the coordinator; students and advisers don't see research notes. */}
+                      {reviewAction && <SourceNote source={r.source} verification={r.verification} />}
                     </div>
                     <SubmissionStatus s={latest} />
                   </div>

@@ -159,8 +159,7 @@ export default async function FacultyStudentPage(props: PageProps & { params: Pr
 
       <Card title="Adviser evaluation (P / F / C)">
         <p className="mb-3 text-xs text-muted-light">
-          Based on the HTE evaluation and the student&apos;s compliance with practicum requirements. P = Pass, F = Fail, C = Continuing. Source: 2016 IRR
-          (currency unconfirmed).
+          Based on the HTE evaluation and the student&apos;s compliance with practicum requirements. P = Pass, F = Fail, C = Continuing.
         </p>
         <form action={submitAdviserEvaluation} className="grid gap-3 sm:grid-cols-[160px_1fr_auto] sm:items-end">
           <input type="hidden" name="placement_id" value={b.placement.id} />

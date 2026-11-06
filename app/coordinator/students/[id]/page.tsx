@@ -9,7 +9,7 @@ import { EvaluationView, VisitList } from "@/components/practicum/Evaluations";
 import { listCompanies, listCriteria, listProfiles } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
 import { staffCovers } from "@/lib/access";
-import { ENDORSEMENT_LABEL, JOURNAL_STATUS, STATUSES, STATUS_LABEL } from "@/lib/constants";
+import { ENDORSEMENT_LABEL, JOURNAL_STATUS, MOA_LABEL, STATUSES, STATUS_LABEL } from "@/lib/constants";
 import { openForDisplay } from "@/lib/crypto";
 import { loadPlacementBundle } from "@/lib/practicum";
 import { getLatestAssessment } from "@/lib/recommend";
@@ -91,7 +91,7 @@ export default async function CoordinatorStudentPage(props: PageProps & { params
               {companies.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
-                  {c.moa_status !== "active" ? ` (MOA ${c.moa_status})` : ""}
+                  {c.moa_status !== "active" ? ` (${MOA_LABEL[c.moa_status]})` : ""}
                 </option>
               ))}
             </Select>

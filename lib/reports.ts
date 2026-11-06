@@ -1,6 +1,6 @@
 import { db, listCompanies, listEvaluations, mapTimeRecord, mapVisit } from "@/lib/db";
 import { listPlacements, type PlacementRow } from "@/lib/lists";
-import { ENDORSE_NEXT_BATCH, STATUS_LABEL, VISIT_MODE_LABEL } from "@/lib/constants";
+import { ENDORSE_NEXT_BATCH, MOA_LABEL, OJT_TYPE_LABEL, STATUS_LABEL, VISIT_MODE_LABEL } from "@/lib/constants";
 import type { Company } from "@/lib/types";
 
 /** Student Internship Program (SIP) report rows for a term. */
@@ -14,11 +14,11 @@ export function sipRows(rows: PlacementRow[]) {
     Company: r.company?.name ?? "",
     "Company address": [r.company?.address, r.company?.city].filter(Boolean).join(", "),
     Industry: r.company?.industry ?? "",
-    "MOA status": r.company?.moa_status ?? "",
+    "MOA status": r.company ? MOA_LABEL[r.company.moa_status] : "",
     Position: r.position ?? "",
-    "OJT type": r.ojt_type ?? "",
-    "Start date": r.start_date ?? "",
-    "End date": r.end_date ?? "",
+    "OJT type": r.ojt_type ? (OJT_TYPE_LABEL[r.ojt_type] ?? r.ojt_type) : "",
+    "Start date (YYYY-MM-DD)": r.start_date ?? "",
+    "End date (YYYY-MM-DD)": r.end_date ?? "",
     "Hours rendered (approved)": r.hours.toFixed(1),
     "Required hours": r.required_hours?.toString() ?? "",
     "Faculty adviser": r.adviser?.full_name ?? "",
@@ -27,7 +27,8 @@ export function sipRows(rows: PlacementRow[]) {
 }
 
 export function toCsv(rows: Record<string, string>[]) {
-  if (!rows.length) return "";
+  // An empty export still opens with a line that says why, instead of a blank file.
+  if (!rows.length) return "No records for the selected term and filters.\r\n";
   const head = Object.keys(rows[0]);
   const esc = (raw: string) => {
     // Cells starting with = + - @ (or a tab or CR) run as formulas in Excel; a leading ' keeps them as text.

@@ -2,7 +2,6 @@
 
 import { usePathname } from "next/navigation";
 import {
-  Bell,
   BookOpen,
   Building2,
   ClipboardCheck,
@@ -64,9 +63,9 @@ const NAV: Record<Exclude<Role, "admin">, { tag: string; items: NavItem[] }> = {
       { label: "Faculty Assignment", href: "/coordinator/faculty", icon: UserCog, group: "Students", mobile: true, short: "Faculty" },
       { label: "Companies", href: "/coordinator/companies", icon: Building2, group: "Companies" },
       { label: "Postings", href: "/coordinator/postings", icon: Briefcase, group: "Companies" },
-      { label: "Notifications", href: "/coordinator/notifications", icon: Bell, group: "Communication" },
+      { label: "Announcements", href: "/coordinator/notifications", icon: Megaphone, group: "Communication" },
       { label: "Messages", href: "/messages", icon: MessageSquare, group: "Communication" },
-      { label: "SIP Report", href: "/coordinator/export", icon: FileDown, group: "Reports", mobile: true, short: "Export" },
+      { label: "SIP Report", href: "/coordinator/export", icon: FileDown, group: "Reports", mobile: true },
       { label: "Reports", href: "/coordinator/reports", icon: BarChart3, group: "Reports" },
       { label: "Accounts", href: "/coordinator/accounts", icon: User, group: "Administration" },
       { label: "Settings", href: "/coordinator/settings", icon: Settings, group: "Administration" },

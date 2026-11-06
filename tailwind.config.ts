@@ -19,9 +19,9 @@ const config: Config = {
         border: "#E7E9EE",
         ink: "#171B24",
         muted: "#6B7280",
-        "muted-light": "#9AA1AC",
-        success: { DEFAULT: "#1B8A5A", soft: "#E9F6EF" },
-        warn: { DEFAULT: "#B7791F", soft: "#FBF2E1" },
+        "muted-light": "#6E7682",
+        success: { DEFAULT: "#146C46", soft: "#E9F6EF" },
+        warn: { DEFAULT: "#8A5A12", soft: "#FBF2E1" },
         info: { DEFAULT: "#2563AC", soft: "#EAF1FB" },
       },
       borderRadius: {

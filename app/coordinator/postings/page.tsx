@@ -4,7 +4,7 @@ import { Button, Empty, Field, Flash, Input, Select, Table, Td, Textarea } from 
 import { SkillTags } from "@/components/practicum/CompanyTable";
 import { listCompanies, listPostings, listPrograms } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
-import { CLUSTERS, OJT_TYPE_LABEL, POSTING_STATUS } from "@/lib/constants";
+import { CLUSTERS, MOA_LABEL, OJT_TYPE_LABEL, POSTING_STATUS } from "@/lib/constants";
 import { formatDate, type PageProps } from "@/lib/flash";
 import { savePosting } from "@/app/companies-actions";
 import type { Company, Posting, Profile, Program } from "@/lib/types";
@@ -25,7 +25,7 @@ function PostingForm({ posting, companies, programs, me }: { posting?: Posting; 
             {companies.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
-                {c.moa_status !== "active" ? ` (MOA ${c.moa_status})` : ""}
+                {c.moa_status !== "active" ? ` (${MOA_LABEL[c.moa_status]})` : ""}
               </option>
             ))}
           </Select>

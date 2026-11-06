@@ -37,7 +37,7 @@ export default async function StudentProfilePage(props: PageProps) {
           <Field label="Section">
             <Input name="section" defaultValue={me.section ?? ""} maxLength={40} />
           </Field>
-          <Field label="Mobile number" hint="Stored encrypted (AES-256-CBC with HMAC-SHA256).">
+          <Field label="Mobile number" hint="Stored encrypted. Only you and the practicum staff can see it.">
             <Input name="phone" defaultValue={openForDisplay(me.phone_enc)} maxLength={40} />
           </Field>
           <Field label="Home address" hint="Stored encrypted.">

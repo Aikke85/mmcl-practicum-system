@@ -25,8 +25,7 @@ export default async function StudentEndorsementsPage(props: PageProps) {
       <Flash searchParams={searchParams} />
       <Card title="Request an endorsement letter">
         <p className="mb-4 text-xs text-muted-light">
-          You can have up to {limit} open requests at a time ({open} open now).
-          {bundle.program?.max_preferred_hte_source ? ` Limit source: ${bundle.program.max_preferred_hte_source}.` : ""} The letter is addressed to the person
+          You can have up to {limit} open requests at a time ({open} open now). The letter is addressed to the person
           you name below.
         </p>
         <form action={requestEndorsement} className="grid gap-4 md:grid-cols-2">

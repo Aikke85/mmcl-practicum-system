@@ -19,7 +19,7 @@ export function Card({
       {(title || action) && (
         <div className="flex items-center justify-between gap-3 mb-4 sm:mb-5">
           {title && (
-            <h3 className="text-[15px] font-semibold text-ink">{title}</h3>
+            <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
           )}
           {action}
         </div>

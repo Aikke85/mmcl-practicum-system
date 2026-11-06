@@ -144,7 +144,7 @@ export default async function CoordinatorDashboard(props: PageProps) {
                 <Td>{s.hostCount}</Td>
                 <Td>{s.performanceAverage === null ? "—" : s.performanceAverage.toFixed(2)}</Td>
                 <Td>
-                  {s.endorseYes} yes · {s.endorseNo} no
+                  {s.endorseYes + s.endorseNo === 0 ? "No visit verdicts yet" : `${s.endorseYes} yes · ${s.endorseNo} no`}
                 </Td>
               </tr>
             ))}

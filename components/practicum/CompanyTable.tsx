@@ -1,7 +1,7 @@
 import { Pill } from "@/components/ui/Pill";
 import { Empty, Table, Td } from "@/components/ui/Form";
 import { CompanyForm } from "@/components/practicum/CompanyForm";
-import { MOA_TONE } from "@/lib/constants";
+import { MOA_LABEL, MOA_TONE } from "@/lib/constants";
 import { formatDate } from "@/lib/flash";
 import type { CompanyStats } from "@/lib/reports";
 
@@ -39,7 +39,7 @@ export function CompanyTable({ stats, back }: { stats: CompanyStats[]; back: str
             <SkillTags tags={s.company.skill_tags} />
           </Td>
           <Td>
-            <Pill tone={MOA_TONE[s.company.moa_status]}>{s.company.moa_status}</Pill>
+            <Pill tone={MOA_TONE[s.company.moa_status]}>{MOA_LABEL[s.company.moa_status]}</Pill>
             {s.company.moa_expires_on && (
               <p className={`mt-1 text-[11px] ${soon(s.company.moa_expires_on) ? "text-brand" : "text-muted-light"}`}>
                 Expires {formatDate(s.company.moa_expires_on)}

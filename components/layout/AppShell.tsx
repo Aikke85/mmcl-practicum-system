@@ -1,8 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Bell, LogOut, MoreHorizontal, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
@@ -46,12 +47,41 @@ export function AppShell({
   const homeHref = items[0]?.href ?? "/";
   const unread = items[0]?.badge ?? 0;
 
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
+
   useEffect(() => setMoreOpen(false), [pathname]);
+  // The "More" sheet is a modal: focus moves into it, Tab stays inside it,
+  // Escape closes it, and focus goes back to the More button afterwards.
   useEffect(() => {
     if (!moreOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMoreOpen(false);
+    const sheet = sheetRef.current;
+    const moreButton = moreButtonRef.current;
+    const focusable = () => Array.from(sheet?.querySelectorAll<HTMLElement>("a[href], button:not([disabled])") ?? []);
+    focusable()[0]?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMoreOpen(false);
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const list = focusable();
+      if (list.length === 0) return;
+      const first = list[0];
+      const last = list[list.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      moreButton?.focus();
+    };
   }, [moreOpen]);
 
   const initials = name
@@ -101,16 +131,19 @@ export function AppShell({
   );
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-surface md:flex-row">
+    <div className="flex h-dvh flex-col overflow-hidden bg-surface md:flex-row">
       <header className="fixed inset-x-0 top-0 z-20 flex h-14 items-center gap-2 border-b border-border bg-white px-3 md:h-[92px] md:gap-0 md:px-8">
         {parent && (
           <Link href={parent.href} aria-label={`Back to ${parent.label}`} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink hover:bg-surface md:hidden">
             <ArrowLeft size={19} />
           </Link>
         )}
-        <img
+        <Image
           src="/images/mcl-logo.png"
           alt="Mapúa Malayan Colleges Laguna"
+          width={154}
+          height={56}
+          priority
           className="hidden h-14 w-auto max-w-[190px] object-contain md:block"
         />
         <div className={`min-w-0 flex-1 md:ml-6 lg:ml-[90px] ${parent ? "" : "pl-1"} md:pl-0`}>
@@ -121,7 +154,7 @@ export function AppShell({
 
       {/* ---- Sidebar: icon rail at md, full grouped menu at lg ---- */}
       <aside className="fixed bottom-0 left-0 top-[92px] z-10 hidden w-[72px] flex-col bg-navy md:flex lg:w-[248px]">
-        <nav className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-3 py-4">
+        <nav aria-label="Main" className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-3 py-4">
           {groups.map((g, gi) => (
             <div key={g.name ?? gi} className={gi ? "mt-3 border-t border-white/10 pt-3 lg:mt-2.5 lg:border-0 lg:pt-0" : ""}>
               {g.name && <p className="mb-1 hidden px-3.5 text-[11px] font-medium text-white/40 lg:block">{g.name}</p>}
@@ -131,6 +164,7 @@ export function AppShell({
                     key={it.label}
                     href={it.href}
                     title={it.label}
+                    aria-current={isActive(it.href) ? "page" : undefined}
                     className={`relative flex items-center justify-center gap-3 rounded-lg py-2 text-sm font-medium lg:justify-start lg:px-3.5 lg:py-1.5 ${
                       isActive(it.href) ? "bg-brand text-white" : "text-white/70 hover:bg-white/10 hover:text-white"
                     }`}
@@ -177,17 +211,19 @@ export function AppShell({
         </main>
 
         {/* ---- Mobile bottom nav (below md): up to 4 tabs plus More ---- */}
-        <nav className="fixed bottom-0 left-0 right-0 z-30 flex border-t border-border bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
+        <nav aria-label="Main" className="fixed bottom-0 left-0 right-0 z-30 flex border-t border-border bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
           {tabs.map((it) => (
-            <Link key={it.label} href={it.href} className="flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2">
+            <Link key={it.label} href={it.href} aria-current={isActive(it.href) ? "page" : undefined} className="flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2">
               <it.icon size={19} className={isActive(it.href) ? "text-brand" : "text-muted-light"} />
               <span className={`max-w-full truncate text-[10px] font-medium ${isActive(it.href) ? "text-brand" : "text-muted-light"}`}>{it.short ?? it.label}</span>
             </Link>
           ))}
           <button
             type="button"
+            ref={moreButtonRef}
             onClick={() => setMoreOpen(true)}
             aria-expanded={moreOpen}
+            aria-haspopup="dialog"
             className="flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2"
           >
             <MoreHorizontal size={19} className={moreActive ? "text-brand" : "text-muted-light"} />
@@ -198,9 +234,9 @@ export function AppShell({
 
       {/* ---- "More" sheet (phone): every page, grouped, plus the account and Log out ---- */}
       {moreOpen && (
-        <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <button type="button" aria-label="Close menu" onClick={() => setMoreOpen(false)} className="absolute inset-0 bg-ink/40" />
-          <div className="absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-2xl bg-white pb-[env(safe-area-inset-bottom)]">
+        <div ref={sheetRef} className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+          <div aria-hidden="true" onClick={() => setMoreOpen(false)} className="absolute inset-0 bg-ink/40" />
+          <div className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-2xl bg-white pb-[env(safe-area-inset-bottom)]">
             <div className="sticky top-0 flex items-center gap-3 border-b border-border bg-white px-4 py-3">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-navy text-xs font-semibold text-white">{initials}</div>
               <div className="min-w-0 flex-1">
@@ -220,6 +256,7 @@ export function AppShell({
                       <Link
                         key={it.label}
                         href={it.href}
+                        aria-current={isActive(it.href) ? "page" : undefined}
                         className={`flex min-w-0 items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium ${
                           isActive(it.href) ? "bg-brand-soft text-brand" : "text-ink hover:bg-surface"
                         }`}

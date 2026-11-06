@@ -8,6 +8,12 @@ body {
   color: #171b24;
 }
 
+/* Keyboard focus is always visible (WCAG 2.4.7). Mouse clicks do not show it. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid #2563ac;
+  outline-offset: 2px;
+}
+
 /* Scrollable without a visible scrollbar (used by the sidebar menu). */
 .no-scrollbar {
   scrollbar-width: none;

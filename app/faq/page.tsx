@@ -1,11 +1,14 @@
 import { Card } from "@/components/ui/Card";
+import { requireRole } from "@/lib/auth";
+import type { Role } from "@/lib/types";
 
 // Static help about using the system. It describes what the screens do, not
 // institutional practicum rules: hours, required documents and deadlines are
 // set by each program and shown where they apply.
-const SECTIONS: { title: string; items: [string, string][] }[] = [
+const SECTIONS: { title: string; roles: Role[]; items: [string, string][] }[] = [
   {
     title: "Students",
+    roles: ["student", "coordinator", "admin"],
     items: [
       [
         "How do I log my time?",
@@ -32,6 +35,7 @@ const SECTIONS: { title: string; items: [string, string][] }[] = [
   },
   {
     title: "HTE supervisors",
+    roles: ["hte", "coordinator", "admin"],
     items: [
       [
         "How do I review time records and journals?",
@@ -46,6 +50,7 @@ const SECTIONS: { title: string; items: [string, string][] }[] = [
   },
   {
     title: "Faculty advisers",
+    roles: ["faculty", "coordinator", "admin"],
     items: [
       ["How do I log a company visit?", "Open a student from My Students and use Log a company visit. You can attach proof of the visit."],
       ["How do I send an announcement to my advisees?", "Use Announcements. It goes to every student assigned to you this term."],
@@ -53,6 +58,7 @@ const SECTIONS: { title: string; items: [string, string][] }[] = [
   },
   {
     title: "Coordinators and administrators",
+    roles: ["coordinator", "admin"],
     items: [
       [
         "Where are the reports?",
@@ -67,6 +73,7 @@ const SECTIONS: { title: string; items: [string, string][] }[] = [
   },
   {
     title: "Everyone",
+    roles: ["student", "faculty", "hte", "coordinator", "admin"],
     items: [
       ["I can't sign in or my account is wrong.", "Contact your practicum coordinator or the administrator. They manage accounts."],
       ["Where are practicum policies and deadlines?", "Ask your coordinator. This system does not replace the official guidelines of your program."],
@@ -74,10 +81,12 @@ const SECTIONS: { title: string; items: [string, string][] }[] = [
   },
 ];
 
-export default function FaqPage() {
+// Each person sees the questions for their own role; staff see every section.
+export default async function FaqPage() {
+  const me = await requireRole("student", "faculty", "coordinator", "hte", "admin");
   return (
     <>
-      {SECTIONS.map((s) => (
+      {SECTIONS.filter((s) => s.roles.includes(me.role)).map((s) => (
         <Card key={s.title} title={s.title}>
           <div className="divide-y divide-border">
             {s.items.map(([q, a]) => (

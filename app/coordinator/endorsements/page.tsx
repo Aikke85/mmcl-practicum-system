@@ -56,6 +56,7 @@ export default async function CoordinatorEndorsementsPage(props: PageProps) {
                         name="decision"
                         value="issue"
                         variant="success"
+                        className="whitespace-nowrap"
                         confirm={moa === "active" ? `Issue the endorsement letter to ${e.company_name}?` : `${e.company_name} has no active MOA (${MOA_LABEL[moa]}). Issue the letter anyway?`}
                       >
                         Issue letter

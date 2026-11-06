@@ -15,13 +15,11 @@ export function RatingForm({
   hidden?: Record<string, string>;
   submitLabel: string;
 }) {
-  const sources = Array.from(new Set(criteria.map((c) => c.source).filter(Boolean)));
   return (
     <form action={action} className="space-y-3">
       {Object.entries(hidden ?? {}).map(([k, v]) => (
         <input key={k} type="hidden" name={k} value={v} />
       ))}
-      {sources.length > 0 && <p className="text-[11px] text-muted-light">Criteria source: {sources.join("; ")}</p>}
       {criteria.map((c) => (
         <div key={c.id} className="flex flex-col gap-2 rounded-lg border border-border p-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-ink">{c.label}</p>

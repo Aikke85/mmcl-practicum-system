@@ -20,7 +20,6 @@ export default async function AssessmentPage(props: PageProps) {
   const assessment = program?.sba_eligible ? await getAssessmentForProgram(me.program_id) : null;
   const items = assessment?.items ?? [];
   const clusters = Array.from(new Set(items.map((i) => i.cluster)));
-  const sources = assessment?.source ? [assessment.source] : [];
 
   return (
     <>
@@ -50,7 +49,6 @@ export default async function AssessmentPage(props: PageProps) {
 
       <Card title={latest.state === "ok" ? "Retake the assessment" : "Skill assessment"}>
         <p className="mb-1 text-sm text-muted">Rate yourself honestly on each item. Your answers are encrypted and signed before they are stored.</p>
-        {sources.length > 0 && <p className="mb-5 text-[11px] text-muted-light">Item source: {sources.join("; ")}</p>}
         {items.length === 0 ? (
           <Empty>Your program has no skill assessment yet. In the first phase it covers CCIS programs only.</Empty>
         ) : (
