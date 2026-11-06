@@ -85,6 +85,7 @@ Current scripts (`package.json`): `dev`, `build`, `start`, `lint`.
 - **No test runner exists.** Never claim tests passed. State that none exist.
 - After meaningful changes, run `npm run build` (includes the type check). `npx tsc --noEmit` is acceptable as a faster type check.
 - `npm run lint` runs ESLint 9 with `eslint.config.mjs` (Next.js core-web-vitals and TypeScript rules).
+- `npm test` runs the encryption tamper and wrong-key tests in `tests/` with Node's built-in test runner.
 - Written code is not "done". Done means the behavior works, relevant existing behavior still works, and the relevant checks pass. If a check fails, investigate whether the change caused it.
 - Report results honestly, including what could not be verified and why. For UI changes, check the affected routes when feasible.
 - Verify that a fix addresses the underlying cause, not only the visible error.

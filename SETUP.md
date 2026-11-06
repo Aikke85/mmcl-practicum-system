@@ -15,8 +15,9 @@ The team's main Supabase project is left untouched. Development runs on a **sepa
 | `20261106000005_integrity_constraints.sql` | Allowed values, "one per" rules, ranges, one current term, storage limits |
 | `20261106000006_counters_and_views.sql` | Endorsement numbers from the database, the current-term switch, approved hours view, attendance note |
 | `20261106000007_revoke_public_grants.sql` | Removes table privileges from the public API roles |
+| `20261106000008_housekeeping.sql` | Drops the unused `users.password_hash`, keeps `updated_at` current, indexes foreign keys, keeps RLS on everywhere |
 
-**The app code from 2026-11-06 on needs 005 to 007.** It saves time records and journals with an upsert that relies on 005's unique indexes, and it calls the functions from 006. Apply them before deploying that code.
+**The app code from 2026-11-06 on needs 005 to 008.** It saves time records and journals with an upsert that relies on 005's unique indexes, and it calls the functions from 006. Apply them before deploying that code.
 
 ### Applying migrations
 

@@ -181,6 +181,22 @@ No institutional rule is to be invented for these items.
 | Phase 7 files | Blocked | Waits for A4 and A5 |
 | Production deployment | Blocked | Waits for A5 |
 
+## Working decisions made during the fix pass (2026-11-06)
+
+These were chosen by default so the work could proceed. Each one can be changed by the project owner, and the A3 and A4 items must be checked against the official IRR and forms once obtained.
+
+| Item | Working decision | Depends on |
+|---|---|---|
+| Journal review order | When a student has an HTE supervisor, the supervisor approves the week before the adviser can acknowledge it. Without a supervisor, the adviser acknowledges directly. | A3 |
+| Hours that count | Only days the HTE supervisor approved count toward required hours. Pending hours are shown separately. | A3, A4 |
+| Absence | An absence counts as 0 hours, whether or not the trainee logged that day. | A4 |
+| DTR dates | No future dates and no dates outside the placement's start and end dates. | A4 |
+| Password resets for HTE supervisors | Only an administrator, or a coordinator whose program has a trainee under that supervisor. | A2 |
+| Forgot password | No self-service reset link; the coordinator resets passwords. | A2 |
+| Database access | Row level security is on for every table with no client policies (deny by default). All reads and writes go through the server with the secret key. | A5 |
+| Research notes | Source and verification notes are shown only to the coordinator (Settings and student detail), not to students, advisers or supervisors. | none |
+| Page names | "Requirements" and "Announcements" are used in every portal. | none |
+
 ## Open items and sources to obtain
 
 1. Practicum Supervision IRR (A3), then the actual forms and checklists (A4).
@@ -192,3 +208,4 @@ No institutional rule is to be invented for these items.
 
 - 2026-09-29: Record established. A1 decided; A2 and A5 (development) working decisions; A3, A4, and A5 (production) pending institutional sources.
 - 2026-10-29: A5 (development): demo account emails follow the MCL email format (per the project owner) with the reserved year 2099; HTE supervisor demo accounts use company-style example.com addresses.
+- 2026-11-06: Added the working decisions from the fix pass (journal order, approved-only hours, absences, DTR dates, password resets, deny-by-default database access, research notes, page names).

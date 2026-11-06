@@ -1,11 +1,15 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import { getProfile } from "@/lib/db";
 import type { Profile, Role } from "@/lib/types";
 import { ROLE_HOME } from "@/lib/constants";
 
-/** Returns the signed-in user's profile, or null. Verified with Supabase Auth. */
-export async function getCurrentProfile(): Promise<Profile | null> {
+/**
+ * Returns the signed-in user's profile, or null. Verified with Supabase Auth.
+ * Cached per request, so the layout and the page share one Auth call and one profile query.
+ */
+export const getCurrentProfile = cache(async (): Promise<Profile | null> => {
   const supabase = await createClient();
   const {
     data: { user },
@@ -14,7 +18,7 @@ export async function getCurrentProfile(): Promise<Profile | null> {
   const profile = await getProfile(user.id);
   if (!profile || !profile.active) return null;
   return profile;
-}
+});
 
 /** Role-based access control: redirects unless the user has one of the roles. */
 export async function requireRole(...roles: Role[]): Promise<Profile> {
