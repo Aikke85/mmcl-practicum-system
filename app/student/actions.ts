@@ -11,16 +11,9 @@ import { ensureCurrentPlacement, loadPlacementBundle, phaseLocks, staffUserIdsFo
 import { PHASE_LABEL } from "@/lib/constants";
 import { getAssessmentForProgram, recommend } from "@/lib/recommend";
 import { listCompanies } from "@/lib/db";
+import { readUpload } from "@/lib/files";
 import type { Placement, Profile } from "@/lib/types";
 
-const MAX_FILE_BYTES = 10 * 1024 * 1024;
-const ALLOWED_TYPES = [
-  "application/pdf",
-  "image/jpeg",
-  "image/png",
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-];
 
 async function studentContext(back: string): Promise<{ me: Profile; placement: Placement }> {
   const me = await requireRole("student");
@@ -166,8 +159,6 @@ export async function uploadSubmission(form: FormData) {
   const stageId = str(form, "requirement_id");
   const file = form.get("file");
   if (!(file instanceof File) || file.size === 0) fail(back, "Choose a file to upload.");
-  if (file.size > MAX_FILE_BYTES) fail(back, "Files must be 10 MB or smaller.");
-  if (file.type && !ALLOWED_TYPES.includes(file.type)) fail(back, "Upload a PDF, JPG, PNG, or Word file.");
 
   const stage = (await listStages()).find((s) => s.id === stageId);
   if (!stage || !stage.active || !stage.requires_file || (stage.program_id && stage.program_id !== me.program_id)) {
@@ -189,8 +180,12 @@ export async function uploadSubmission(form: FormData) {
     .maybeSingle();
   if (last?.status === "approved") fail(back, "This requirement is already approved.");
 
+  // The type comes from the file's own bytes, not the browser.
+  const upload = await readUpload(file, ["pdf", "jpg", "png", "doc", "docx"]);
+  if (upload.error !== null) fail(back, upload.error);
+
   // Encrypt-then-MAC the file before it leaves the server.
-  const { payload, hmac } = encryptBytes(Buffer.from(await file.arrayBuffer()));
+  const { payload, hmac } = encryptBytes(upload.bytes);
   const path = `${placement.id}/${randomUUID()}.bin`;
   const { error: uploadError } = await db().storage.from("documents").upload(path, payload, { contentType: "application/octet-stream" });
   if (uploadError) fail(back, `Upload failed: ${uploadError.message}`);
@@ -203,7 +198,7 @@ export async function uploadSubmission(form: FormData) {
       version: (last?.version ?? 0) + 1,
       file_url: path,
       file_name: file.name.slice(0, 200),
-      mime_type: file.type || null,
+      mime_type: upload.mime,
       size_bytes: file.size,
       file_hmac: hmac,
       note: optional(form, "note"),

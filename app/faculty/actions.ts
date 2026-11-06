@@ -5,6 +5,7 @@ import { db, getPlacement, profilesByEntity } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { announce, audit, notify } from "@/lib/audit";
 import { encryptBytes } from "@/lib/crypto";
+import { readUpload } from "@/lib/files";
 import { done, fail, optional, str } from "@/lib/flash";
 import { getCurrentTerm, staffUserIdsFor } from "@/lib/practicum";
 import type { Placement, Profile } from "@/lib/types";
@@ -56,8 +57,9 @@ export async function logVisit(form: FormData) {
   let proof: { proof_url: string; proof_hmac: string; proof_name: string } | null = null;
   const file = form.get("proof");
   if (file instanceof File && file.size > 0) {
-    if (file.size > 10 * 1024 * 1024) fail(back, "The proof file must be 10 MB or smaller.");
-    const { payload, hmac } = encryptBytes(Buffer.from(await file.arrayBuffer()));
+    const upload = await readUpload(file, ["pdf", "jpg", "png", "doc", "docx"], "The proof must be a PDF, JPG, PNG, or Word file.");
+    if (upload.error !== null) fail(back, upload.error);
+    const { payload, hmac } = encryptBytes(upload.bytes);
     const path = `${placement.id}/visit-${randomUUID()}.bin`;
     const { error } = await db().storage.from("documents").upload(path, payload, { contentType: "application/octet-stream" });
     if (error) fail(back, `Upload failed: ${error.message}`);

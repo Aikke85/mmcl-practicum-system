@@ -5,7 +5,7 @@ import { requireRole, requireStaff } from "@/lib/auth";
 import { staffCovers } from "@/lib/access";
 import { announce, audit, notify } from "@/lib/audit";
 import { CLUSTERS, STATUSES, STATUS_LABEL } from "@/lib/constants";
-import { done, fail, num, optional, str } from "@/lib/flash";
+import { back as backPath, done, fail, num, optional, str } from "@/lib/flash";
 import { ensureCurrentPlacement, getCurrentTerm } from "@/lib/practicum";
 import type { Placement, PlacementStatus, Profile, Role } from "@/lib/types";
 
@@ -18,6 +18,17 @@ async function staffPlacement(placementId: string, back: string): Promise<{ me: 
   const student = (await profilesByEntity("student", [placement.student_id])).get(placement.student_id);
   if (!student) fail(back, "Student record not found.");
   return { me, placement, student };
+}
+
+async function adviserInProgram(adviserId: string, programId: string | null) {
+  if (!programId) return false;
+  const { data } = await db().from("faculty_adviser").select("program_id").eq("adviser_id", adviserId).maybeSingle();
+  return data?.program_id === programId;
+}
+
+async function supervisorAtCompany(repId: string, companyId: string) {
+  const { data } = await db().from("hte_representative").select("hte_id").eq("rep_id", repId).maybeSingle();
+  return data?.hte_id === companyId;
 }
 
 async function userIdOf(role: "faculty" | "hte", entityId: string | null) {
@@ -165,12 +176,31 @@ export async function importStudents(form: FormData) {
   done(back, `Created ${created} student accounts.`);
 }
 
+/** Whether an HTE supervisor has supervised a trainee from the program (any term). */
+async function supervisesProgram(repId: string | null, programId: string | null) {
+  if (!repId || !programId) return false;
+  const { data: placements } = await db().from("placement").select("student_id").eq("rep_id", repId);
+  const studentIds = Array.from(new Set((placements ?? []).map((p) => p.student_id as string)));
+  if (!studentIds.length) return false;
+  const { count } = await db()
+    .from("student")
+    .select("student_id", { count: "exact", head: true })
+    .in("student_id", studentIds)
+    .eq("program_id", programId);
+  return (count ?? 0) > 0;
+}
+
+/**
+ * Admins manage every account. Coordinators manage students and advisers of their
+ * own program, and HTE supervisors only when one of the program's students is
+ * assigned to them (so a coordinator can't take over another program's supervisor).
+ */
 async function canManageAccount(me: Profile, target: Profile | null) {
   if (!target) return false;
   if (me.role === "admin") return true;
   if (target.role === "admin" || target.role === "coordinator") return false;
-  if (target.role === "hte") return true;
-  return target.program_id === me.program_id;
+  if (target.role === "hte") return supervisesProgram(target.rep_id, me.program_id);
+  return Boolean(me.program_id) && target.program_id === me.program_id;
 }
 
 export async function setAccountActive(form: FormData) {
@@ -212,6 +242,12 @@ export async function updatePlacement(form: FormData) {
   if (ojtType && !["on-site", "remote", "hybrid"].includes(ojtType)) fail(back, "Choose a valid OJT type.");
 
   const adviserId = optional(form, "adviser_id");
+  const companyId = optional(form, "company_id");
+  const repId = optional(form, "supervisor_id");
+  if (adviserId && !(await adviserInProgram(adviserId, student.program_id))) fail(back, "That adviser is not in the student's program.");
+  if (repId && (!companyId || !(await supervisorAtCompany(repId, companyId)))) {
+    fail(back, "That HTE supervisor does not work at the chosen company. Save the company first, then pick its supervisor.");
+  }
   let warning = "";
   if (adviserId && adviserId !== placement.adviser_id) {
     const [{ data: adviser }, { count }] = await Promise.all([
@@ -223,12 +259,11 @@ export async function updatePlacement(form: FormData) {
     }
   }
 
-  const repId = optional(form, "supervisor_id");
   const { error } = await db()
     .from("placement")
     .update({
       status,
-      hte_id: optional(form, "company_id"),
+      hte_id: companyId,
       adviser_id: adviserId,
       rep_id: repId,
       coordinator_id: placement.coordinator_id ?? me.coordinator_id,
@@ -273,7 +308,7 @@ export async function toggleStep(form: FormData) {
 
 export async function reviewSubmission(form: FormData) {
   const placementId = str(form, "placement_id");
-  const back = str(form, "back") || `/coordinator/students/${placementId}`;
+  const back = backPath(form, `/coordinator/students/${placementId}`);
   const { me, placement, student } = await staffPlacement(placementId, back);
   const decision = str(form, "decision");
   const remarks = optional(form, "remarks");
@@ -374,7 +409,9 @@ export async function assignAdviser(form: FormData) {
   if (!(await getCurrentTerm())) fail(back, "No current term.");
   for (const id of ids) {
     const { placement, student } = await staffPlacement(id, back);
-    await db().from("placement").update({ adviser_id: adviserId, updated_at: new Date().toISOString() }).eq("placement_id", placement.id);
+    if (!(await adviserInProgram(adviserId, student.program_id))) fail(back, `That adviser is not in ${student.full_name}'s program.`);
+    const { error } = await db().from("placement").update({ adviser_id: adviserId, updated_at: new Date().toISOString() }).eq("placement_id", placement.id);
+    if (error) fail(back, error.message);
     await notify([student.id], "Your faculty adviser was assigned", undefined, "/student");
   }
   await notify([await userIdOf("faculty", adviserId)], `${ids.length} practicum student${ids.length > 1 ? "s were" : " was"} assigned to you`, undefined, "/faculty");
@@ -556,7 +593,7 @@ export async function saveAssessment(form: FormData) {
   const criteria = { items, source: optional(form, "source") };
   const id = optional(form, "assessment_id");
   const { error } = id
-    ? await db().from("skill_assessment").update({ title: optional(form, "title"), criteria }).eq("assessment_id", id)
+    ? await db().from("skill_assessment").update({ title: optional(form, "title"), criteria }).eq("assessment_id", id).eq("program_id", programId)
     : await db().from("skill_assessment").insert({ program_id: programId, title: optional(form, "title"), criteria, created_by: me.id });
   if (error) fail(back, error.message);
   await audit(me, "assessment.save", "skill_assessment", id, { program_id: programId, items: items.length });

@@ -17,7 +17,7 @@ export default async function StudentRequirementsPage({ searchParams }: PageProp
       <Flash searchParams={searchParams} />
       <Card title="Practicum requirements">
         <p className="mb-5 text-xs text-muted-light">
-          Upload each document as a PDF, image, or Word file (10 MB max). Files are encrypted and signed when stored, and checked for tampering when opened.
+          Upload each document as a PDF, image, or Word file (4 MB max). Files are encrypted and signed when stored, and checked for tampering when opened.
           Returned documents can be resubmitted; earlier versions are kept.
         </p>
         <RequirementList

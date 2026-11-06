@@ -4,12 +4,12 @@ import { db } from "@/lib/db";
 import { requireRole, requireStaff } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { CLUSTERS } from "@/lib/constants";
-import { done, fail, num, optional, str, tags } from "@/lib/flash";
+import { back as backPath, done, fail, num, optional, str, tags } from "@/lib/flash";
 
 // Partner company (HTE) records and their MOA. Coordinators and admins may edit them.
 export async function saveCompany(form: FormData) {
   const me = await requireStaff();
-  const back = str(form, "back") || "/coordinator/companies";
+  const back = backPath(form, "/coordinator/companies");
   const id = optional(form, "id");
   const name = str(form, "name");
   if (!name) fail(back, "Company name is required.");
@@ -56,9 +56,12 @@ export async function saveCompany(form: FormData) {
   const moaRow = { status: moa, date_signed: optional(form, "moa_signed_on"), expiry_date: optional(form, "moa_expires_on") };
   const moaId = optional(form, "moa_id");
   if (moaId) {
-    await db().from("moa").update(moaRow).eq("moa_id", moaId);
+    // Only the MOA that belongs to this company.
+    const { error } = await db().from("moa").update(moaRow).eq("moa_id", moaId).eq("hte_id", hteId);
+    if (error) fail(back, error.message);
   } else if (moa !== "none") {
-    await db().from("moa").insert({ hte_id: hteId, ...moaRow });
+    const { error } = await db().from("moa").insert({ hte_id: hteId, ...moaRow });
+    if (error) fail(back, error.message);
   }
 
   await audit(me, id ? "company.update" : "company.create", "hte_company", hteId, { name, moa_status: moa });

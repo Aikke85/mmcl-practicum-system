@@ -6,6 +6,7 @@ import { Mail, Lock } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
 import { createClient } from "@/utils/supabase/client";
 import { recordLogin } from "@/app/login/actions";
+import { safePath } from "@/lib/paths";
 
 function LoginForm() {
   const [email, setEmail] = useState("");
@@ -48,7 +49,7 @@ function LoginForm() {
 
     // The root page sends each user to their role's portal.
     const next = params.get("next");
-    router.replace(next && next.startsWith("/") ? next : "/");
+    router.replace(safePath(next, "/"));
     router.refresh();
   }
 

@@ -6,13 +6,13 @@ import { createAdminClient } from "@/utils/supabase/admin";
 import { getCurrentProfile } from "@/lib/auth";
 import { getContacts } from "@/lib/contacts";
 import { notify } from "@/lib/audit";
-import { fail, str } from "@/lib/flash";
+import { back as backPath, fail, str } from "@/lib/flash";
 
 export async function markNotificationsRead(form: FormData) {
   const me = await getCurrentProfile();
   if (!me) redirect("/login");
   await createAdminClient().from("notification").update({ read_at: new Date().toISOString() }).eq("user_id", me.id).is("read_at", null);
-  const back = str(form, "back") || "/";
+  const back = backPath(form, "/");
   revalidatePath(back);
   redirect(back);
 }

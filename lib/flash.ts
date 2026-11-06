@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { safePath } from "@/lib/paths";
 
 export type PageProps = { searchParams?: { ok?: string; error?: string; [key: string]: string | undefined } };
 
@@ -20,6 +21,11 @@ export function done(path: string, message: string): never {
 /** Redirects back with an error message. */
 export function fail(path: string, message: string): never {
   redirect(withParam(path, "error", message));
+}
+
+/** The form's "back" field when it is a same-site path, else the fallback. */
+export function back(form: FormData, fallback: string) {
+  return safePath(str(form, "back"), fallback);
 }
 
 export function str(form: FormData, key: string) {
