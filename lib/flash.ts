@@ -28,6 +28,17 @@ export function back(form: FormData, fallback: string) {
   return safePath(str(form, "back"), fallback);
 }
 
+type WriteResult = { error: { message: string; code?: string } | null };
+
+/**
+ * Stops with a message when a database write failed, so the page never says
+ * "saved" for something that wasn't. A unique-constraint clash (23505) gets
+ * the friendlier `clash` text.
+ */
+export function check(result: WriteResult, path: string, clash = "That was already saved. Refresh the page to see it.") {
+  if (result.error) fail(path, result.error.code === "23505" ? clash : `Could not save: ${result.error.message}`);
+}
+
 export function str(form: FormData, key: string) {
   const value = form.get(key);
   return typeof value === "string" ? value.trim() : "";

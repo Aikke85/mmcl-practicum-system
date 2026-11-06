@@ -3,7 +3,7 @@
 import { db, getPlacement, listCriteria, profilesByEntity } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { audit, notify } from "@/lib/audit";
-import { done, fail, num, optional, str } from "@/lib/flash";
+import { check, done, fail, num, optional, str } from "@/lib/flash";
 import { staffUserIdsFor } from "@/lib/practicum";
 import type { Placement, Profile } from "@/lib/types";
 
@@ -19,7 +19,7 @@ async function supervisorPlacement(placementId: string, back: string): Promise<{
 
 export async function confirmAcceptance(form: FormData) {
   const { me, placement, student, adviserUserId } = await supervisorPlacement(str(form, "placement_id"), "/hte");
-  await db().from("placement").update({ acceptance_confirmed_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("placement_id", placement.id);
+  check(await db().from("placement").update({ acceptance_confirmed_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("placement_id", placement.id), "/hte");
   await audit(me, "placement.acceptance_confirmed", "placement", placement.id);
   await notify([student.id, adviserUserId, ...(await staffUserIdsFor(student.program_id))], `HTE confirmed the acceptance of ${student.full_name}`);
   done("/hte", `Acceptance of ${student.full_name} confirmed.`);

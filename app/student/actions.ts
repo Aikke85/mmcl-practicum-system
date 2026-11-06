@@ -6,7 +6,7 @@ import { db, getCompany, getProgram, listCriteria, listStages, profilesByEntity 
 import { requireRole } from "@/lib/auth";
 import { audit, notify } from "@/lib/audit";
 import { encryptBytes, sealOptional, sealText } from "@/lib/crypto";
-import { done, fail, num, optional, str } from "@/lib/flash";
+import { check, done, fail, num, optional, str } from "@/lib/flash";
 import { ensureCurrentPlacement, loadPlacementBundle, phaseLocks, staffUserIdsFor } from "@/lib/practicum";
 import { PHASE_LABEL } from "@/lib/constants";
 import { getAssessmentForProgram, recommend } from "@/lib/recommend";
@@ -33,7 +33,7 @@ async function assignedUserIds(placement: Placement) {
 
 export async function saveProfile(form: FormData) {
   const me = await requireRole("student");
-  await db()
+  const saved = await db()
     .from("student")
     .update({
       phone_enc: sealOptional(str(form, "phone")),
@@ -42,6 +42,7 @@ export async function saveProfile(form: FormData) {
       section: optional(form, "section"),
     })
     .eq("student_id", me.student_id);
+  check(saved, "/student/profile");
   await audit(me, "profile.update", "student", me.student_id);
   done("/student/profile", "Profile saved. Personal details are stored encrypted.");
 }
@@ -68,12 +69,15 @@ export async function submitAssessment(form: FormData) {
 
   // The result is stored only as Encrypt-then-MAC ciphertext; score stays empty on purpose.
   const result_enc = sealText(JSON.stringify({ scores, answers, takenAt: new Date().toISOString() }));
-  await db().from("assessment_result").insert({
-    student_id: me.student_id,
-    assessment_id: assessment.id,
-    recommended_hte_id: top?.company.id ?? null,
-    result_enc,
-  });
+  check(
+    await db().from("assessment_result").insert({
+      student_id: me.student_id,
+      assessment_id: assessment.id,
+      recommended_hte_id: top?.company.id ?? null,
+      result_enc,
+    }),
+    back,
+  );
   await audit(me, "assessment.submit", "assessment_result", me.student_id, { clusters: Object.keys(scores).length });
   done("/student/companies", "Assessment saved. Your company recommendations are updated.");
 }
@@ -95,8 +99,9 @@ export async function requestEndorsement(form: FormData) {
   } else {
     // A company not on the partner list is recorded without an MOA so the coordinator can route it for approval.
     if (!typedName) fail(back, "Choose a partner company or type the company name.");
-    const { data } = await db().from("hte_company").insert({ name: typedName, address: companyAddress }).select("hte_id").single();
-    companyId = data!.hte_id as string;
+    const { data, error } = await db().from("hte_company").insert({ name: typedName, address: companyAddress }).select("hte_id").single();
+    if (error || !data) fail(back, `Could not save the company: ${error?.message ?? "unknown error"}`);
+    companyId = data.hte_id as string;
     await audit(me, "company.proposed", "hte_company", companyId, { name: typedName });
   }
 
@@ -109,7 +114,7 @@ export async function requestEndorsement(form: FormData) {
   if (open >= limit) fail(back, `You can have at most ${limit} open endorsement requests. Report the outcome of an earlier one first.`);
   const rank = Math.max(0, ...(existing ?? []).map((e) => Number(e.rank))) + 1;
 
-  const { data: created } = await db()
+  const { data: created, error } = await db()
     .from("student_hte_preference")
     .insert({
       placement_id: placement.id,
@@ -123,6 +128,7 @@ export async function requestEndorsement(form: FormData) {
     })
     .select("preference_id")
     .single();
+  if (error) fail(back, error.code === "23505" ? "You already have an open request for this company." : `Could not send the request: ${error.message}`);
   await audit(me, "endorsement.request", "student_hte_preference", created?.preference_id);
   await notify(await staffUserIdsFor(me.program_id), `Endorsement request from ${me.full_name}`, typedName || undefined, "/coordinator/endorsements");
   done(back, "Endorsement request sent to your coordinator.");
@@ -138,9 +144,9 @@ export async function reportEndorsementOutcome(form: FormData) {
   const { data: e } = await db().from("student_hte_preference").select("*").eq("preference_id", id).eq("placement_id", placement.id).maybeSingle();
   if (!e || e.status !== "issued") fail(back, "Only issued endorsements can be updated.");
 
-  await db().from("student_hte_preference").update({ status: outcome }).eq("preference_id", id);
+  check(await db().from("student_hte_preference").update({ status: outcome }).eq("preference_id", id).eq("status", "issued"), back);
   if (outcome === "accepted" && !placement.company_id) {
-    await db().from("placement").update({ hte_id: e.hte_id, updated_at: new Date().toISOString() }).eq("placement_id", placement.id);
+    check(await db().from("placement").update({ hte_id: e.hte_id, updated_at: new Date().toISOString() }).eq("placement_id", placement.id), back);
   }
   const company = await getCompany(e.hte_id);
   await audit(me, `endorsement.${outcome}`, "student_hte_preference", id);
@@ -190,7 +196,7 @@ export async function uploadSubmission(form: FormData) {
   const { error: uploadError } = await db().storage.from("documents").upload(path, payload, { contentType: "application/octet-stream" });
   if (uploadError) fail(back, `Upload failed: ${uploadError.message}`);
 
-  const { data: created } = await db()
+  const { data: created, error: insertError } = await db()
     .from("student_stage_submission")
     .insert({
       placement_id: placement.id,
@@ -206,6 +212,11 @@ export async function uploadSubmission(form: FormData) {
     })
     .select("submission_id")
     .single();
+  if (insertError) {
+    // Don't leave an orphaned file behind when the record can't be saved (for example a double click).
+    await db().storage.from("documents").remove([path]);
+    fail(back, insertError.code === "23505" ? "That file was already uploaded. Refresh the page to see it." : `Could not save the upload: ${insertError.message}`);
+  }
   await audit(me, "submission.upload", "student_stage_submission", created?.submission_id, { requirement: stage.title });
   await notify(await staffUserIdsFor(me.program_id), `${me.full_name} submitted ${stage.title}`, undefined, "/coordinator/requirements");
   revalidatePath(back);
@@ -231,17 +242,20 @@ export async function addTimeRecord(form: FormData) {
   if (timeIn && timeOut) hours = hoursBetween(timeIn, timeOut);
   if (hours === null || hours <= 0 || hours > 24) fail(back, "Enter time in and time out (or the hours) for that day.");
 
-  const { data: existing } = await db().from("dtr").select("*").eq("placement_id", placement.id).eq("date", date).maybeSingle();
+  const { data: existing } = await db().from("dtr").select("dtr_id, verified, status").eq("placement_id", placement.id).eq("date", date).maybeSingle();
   if (existing?.verified || existing?.status === "approved") fail(back, "That day was already approved by your supervisor.");
-  // Saving a day again (including a rejected one) sends it back for review.
-  const { error } = existing
-    ? await db()
-        .from("dtr")
-        .update({ time_in: timeIn, time_out: timeOut, hours, status: "pending", review_reason: null, reviewed_at: null, reviewed_by: null })
-        .eq("dtr_id", existing.dtr_id)
-    : await db().from("dtr").insert({ placement_id: placement.id, date, time_in: timeIn, time_out: timeOut, hours });
-  if (error) fail(back, error.message);
-  await audit(me, "dtr.save", "dtr", existing?.dtr_id ?? null, { date, hours });
+  // One row per day: saving again (including a rejected day) updates it and sends it back for review.
+  // The upsert on (placement_id, date) means a double click can't create a second row.
+  const { data: saved, error } = await db()
+    .from("dtr")
+    .upsert(
+      { placement_id: placement.id, date, time_in: timeIn, time_out: timeOut, hours, status: "pending", verified: false, review_reason: null, reviewed_at: null, reviewed_by: null },
+      { onConflict: "placement_id,date" },
+    )
+    .select("dtr_id")
+    .single();
+  if (error) fail(back, `Could not save the time record: ${error.message}`);
+  await audit(me, "dtr.save", "dtr", saved?.dtr_id ?? null, { date, hours });
   done(back, `Time record for ${date} saved (${hours} h).`);
 }
 
@@ -257,24 +271,28 @@ export async function submitJournal(form: FormData) {
 
   const { data: existing } = await db().from("daily_journal").select("journal_id, status").eq("placement_id", placement.id).eq("week_date", weekDate).maybeSingle();
   if (existing?.status === "acknowledged") fail(back, "That week was already acknowledged by your adviser.");
-  if (existing) {
+  // One journal per week; resubmitting resets both reviews. Upsert so a double click can't make two.
+  check(
     await db()
       .from("daily_journal")
-      .update({
-        content,
-        status: "submitted",
-        verified_by_rep: false,
-        rep_status: "pending",
-        rep_reason: null,
-        rep_reviewed_at: null,
-        adviser_remarks: null,
-        reviewed_at: null,
-        submitted_at: new Date().toISOString(),
-      })
-      .eq("journal_id", existing.journal_id);
-  } else {
-    await db().from("daily_journal").insert({ placement_id: placement.id, week_date: weekDate, content });
-  }
+      .upsert(
+        {
+          placement_id: placement.id,
+          week_date: weekDate,
+          content,
+          status: "submitted",
+          verified_by_rep: false,
+          rep_status: "pending",
+          rep_reason: null,
+          rep_reviewed_at: null,
+          adviser_remarks: null,
+          reviewed_at: null,
+          submitted_at: new Date().toISOString(),
+        },
+        { onConflict: "placement_id,week_date" },
+      ),
+    back,
+  );
   const ids = await assignedUserIds(placement);
   await audit(me, "journal.submit", "daily_journal", existing?.journal_id ?? null, { week_date: weekDate });
   await notify([ids.adviser, ids.supervisor], `${me.full_name} submitted a weekly journal`, `Week of ${weekDate}`);

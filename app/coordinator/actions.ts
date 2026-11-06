@@ -5,7 +5,7 @@ import { requireRole, requireStaff } from "@/lib/auth";
 import { staffCovers } from "@/lib/access";
 import { announce, audit, notify } from "@/lib/audit";
 import { CLUSTERS, STATUSES, STATUS_LABEL } from "@/lib/constants";
-import { back as backPath, done, fail, num, optional, str } from "@/lib/flash";
+import { back as backPath, check, done, fail, num, optional, str } from "@/lib/flash";
 import { ensureCurrentPlacement, getCurrentTerm } from "@/lib/practicum";
 import type { Placement, PlacementStatus, Profile, Role } from "@/lib/types";
 
@@ -210,8 +210,9 @@ export async function setAccountActive(form: FormData) {
   const active = str(form, "active") === "1";
   if (id === me.id) fail(back, "You can't deactivate your own account.");
   if (!(await canManageAccount(me, await getProfile(id)))) fail(back, "You can't change that account.");
-  await db().from("users").update({ status: active ? "active" : "inactive", updated_at: new Date().toISOString() }).eq("user_id", id);
-  await db().auth.admin.updateUserById(id, { ban_duration: active ? "none" : "876000h" });
+  check(await db().from("users").update({ status: active ? "active" : "inactive", updated_at: new Date().toISOString() }).eq("user_id", id), back);
+  const { error: banError } = await db().auth.admin.updateUserById(id, { ban_duration: active ? "none" : "876000h" });
+  if (banError) fail(back, banError.message);
   await audit(me, active ? "account.activate" : "account.deactivate", "users", id);
   done(back, active ? "Account reactivated." : "Account deactivated. The user can no longer sign in.");
 }
@@ -296,11 +297,14 @@ export async function toggleStep(form: FormData) {
   const { me, placement } = await staffPlacement(placementId, back);
   const stageId = str(form, "step_id");
   if (str(form, "done") === "1") {
-    await db()
+    // One manual tick per step. The unique (placement, step, version) index turns a
+    // second tick into a clash, which means the step is already done.
+    const { error } = await db()
       .from("student_stage_submission")
-      .insert({ placement_id: placement.id, stage_id: stageId, status: "approved", reviewed_by: me.id, reviewed_at: new Date().toISOString() });
+      .insert({ placement_id: placement.id, stage_id: stageId, version: 1, status: "approved", reviewed_by: me.id, reviewed_at: new Date().toISOString() });
+    if (error && error.code !== "23505") fail(back, `Could not save: ${error.message}`);
   } else {
-    await db().from("student_stage_submission").delete().eq("placement_id", placement.id).eq("stage_id", stageId).is("file_url", null);
+    check(await db().from("student_stage_submission").delete().eq("placement_id", placement.id).eq("stage_id", stageId).is("file_url", null), back);
   }
   await audit(me, "placement.step", "placement", placement.id, { stage_id: stageId, done: str(form, "done") === "1" });
   done(back, "Step updated.");
@@ -317,7 +321,7 @@ export async function reviewSubmission(form: FormData) {
   const id = str(form, "submission_id");
   const { data: sub } = await db().from("student_stage_submission").select("stage_id").eq("submission_id", id).eq("placement_id", placement.id).maybeSingle();
   if (!sub) fail(back, "Submission not found.");
-  await db().from("student_stage_submission").update({ status: decision, remarks, reviewed_by: me.id, reviewed_at: new Date().toISOString() }).eq("submission_id", id);
+  check(await db().from("student_stage_submission").update({ status: decision, remarks, reviewed_by: me.id, reviewed_at: new Date().toISOString() }).eq("submission_id", id), back);
   const stage = (await listStages()).find((s) => s.id === sub.stage_id);
   await audit(me, `submission.${decision}`, "student_stage_submission", id, { requirement: stage?.title });
   await notify(
@@ -339,14 +343,20 @@ export async function decideEndorsement(form: FormData) {
   const { data: company } = await db().from("hte_company").select("name").eq("hte_id", e.hte_id).single();
 
   if (decision === "issue") {
-    const { count } = await db().from("student_hte_preference").select("preference_id", { count: "exact", head: true }).not("reference_no", "is", null);
-    const reference = `END-${new Date().getFullYear()}-${String((count ?? 0) + 1).padStart(4, "0")}`;
-    await db()
+    // The database hands out the next number for this year, so two staff issuing at once can't clash.
+    const { data: reference, error: refError } = await db().rpc("next_endorsement_reference");
+    if (refError || typeof reference !== "string") fail(back, `Could not number the letter: ${refError?.message ?? "no reference returned"}`);
+    // Only a request that is still waiting is issued (a second click finds nothing to update).
+    const { data: issued, error } = await db()
       .from("student_hte_preference")
       .update({ status: "issued", reference_no: reference, issued_at: new Date().toISOString(), issued_by: me.id, remarks: optional(form, "remarks") })
-      .eq("preference_id", id);
+      .eq("preference_id", id)
+      .eq("status", "requested")
+      .select("preference_id");
+    if (error) fail(back, `Could not issue the letter: ${error.message}`);
+    if (!issued?.length) fail(back, "That request was already handled.");
     if (placement.status === "pending") {
-      await db().from("placement").update({ status: "endorsed", updated_at: new Date().toISOString() }).eq("placement_id", placement.id);
+      check(await db().from("placement").update({ status: "endorsed", updated_at: new Date().toISOString() }).eq("placement_id", placement.id), back);
     }
     await audit(me, "endorsement.issue", "student_hte_preference", id, { reference });
     await notify([student.id], `Your endorsement letter to ${company?.name} is ready`, `Reference ${reference}`, "/student/endorsements");
@@ -355,7 +365,7 @@ export async function decideEndorsement(form: FormData) {
   if (decision === "decline") {
     const remarks = optional(form, "remarks");
     if (!remarks) fail(back, "Give a reason when declining.");
-    await db().from("student_hte_preference").update({ status: "declined_by_school", remarks }).eq("preference_id", id);
+    check(await db().from("student_hte_preference").update({ status: "declined_by_school", remarks }).eq("preference_id", id).eq("status", "requested"), back);
     await audit(me, "endorsement.decline", "student_hte_preference", id);
     await notify([student.id], `Your endorsement request to ${company?.name} was not approved`, remarks, "/student/endorsements");
     done(back, "Request declined.");
@@ -369,7 +379,7 @@ export async function encodeGrade(form: FormData) {
   const { me, placement, student } = await staffPlacement(placementId, back);
   const score = num(form, "presentation_score");
   if (score !== null && (score < 0 || score > 100)) fail(back, "Presentation score must be 0 to 100.");
-  await db()
+  const saved = await db()
     .from("placement")
     .update({
       presentation_at: optional(form, "presentation_at"),
@@ -378,20 +388,22 @@ export async function encodeGrade(form: FormData) {
       updated_at: new Date().toISOString(),
     })
     .eq("placement_id", placement.id);
+  check(saved, back);
 
   const grade = optional(form, "final_grade");
   if (grade !== placement.final_grade || optional(form, "grade_notes") !== placement.grade_notes) {
     if (me.role !== "coordinator" || !me.coordinator_id) fail(back, "Presentation saved. Only the program's practicum coordinator can encode the final grade.");
     if (grade) {
-      await db()
+      const gradeSaved = await db()
         .from("final_grade")
         .upsert(
           { placement_id: placement.id, coordinator_id: me.coordinator_id, letter_grade: grade, notes: optional(form, "grade_notes"), date_encoded: new Date().toISOString() },
           { onConflict: "placement_id" },
         );
+      check(gradeSaved, back);
       if (grade !== placement.final_grade) await notify([student.id], `Your practicum grade was encoded: ${grade}`, undefined, "/student");
     } else {
-      await db().from("final_grade").delete().eq("placement_id", placement.id);
+      check(await db().from("final_grade").delete().eq("placement_id", placement.id), back);
     }
   }
   await audit(me, "placement.grade", "placement", placement.id, { final_grade: grade, presentation_score: score });
@@ -507,9 +519,16 @@ export async function saveTerm(form: FormData) {
   const name = str(form, "name");
   if (!name) fail(back, "Term name is required.");
   const makeCurrent = str(form, "is_current") === "1";
-  if (makeCurrent) await db().from("term").update({ is_current: false }).eq("is_current", true);
-  const { error } = await db().from("term").insert({ name, starts_on: optional(form, "starts_on"), ends_on: optional(form, "ends_on"), is_current: makeCurrent });
-  if (error) fail(back, error.message);
+  const { data: term, error } = await db()
+    .from("term")
+    .insert({ name, starts_on: optional(form, "starts_on"), ends_on: optional(form, "ends_on"), is_current: false })
+    .select("term_id")
+    .single();
+  if (error) fail(back, error.code === "23505" ? `A term named ${name} already exists.` : error.message);
+  if (makeCurrent) {
+    const { error: switchError } = await db().rpc("set_current_term", { p_term_id: term.term_id });
+    if (switchError) fail(back, `${name} was added but could not be made current: ${switchError.message}`);
+  }
   await audit(me, "term.create", "term", null, { name, current: makeCurrent });
   done(back, `${name} added.`);
 }
@@ -517,8 +536,9 @@ export async function saveTerm(form: FormData) {
 export async function setCurrentTerm(form: FormData) {
   const me = await requireRole("admin");
   const id = str(form, "id");
-  await db().from("term").update({ is_current: false }).eq("is_current", true);
-  await db().from("term").update({ is_current: true }).eq("term_id", id);
+  // Both updates run in one database transaction, so there is always exactly one current term.
+  const { error } = await db().rpc("set_current_term", { p_term_id: id });
+  if (error) fail("/coordinator/settings", `Could not change the current term: ${error.message}`);
   await audit(me, "term.set_current", "term", id);
   done("/coordinator/settings", "Current term changed. Students get a new practicum record for it when they next sign in.");
 }

@@ -4,19 +4,40 @@ This build replaces the click-through prototype with a working system on Supabas
 
 ## Database: main project vs. dev project
 
-The team's main Supabase project is left untouched. Development runs on a **separate free Supabase project** (the "dev branch" database). All database changes live in `supabase/migrations/`:
+The team's main Supabase project is left untouched. Development runs on a **separate free Supabase project** (the "dev branch" database). All database changes live in `supabase/migrations/`, named with a timestamp so the Supabase CLI runs them in order:
 
-| File | What it is | Run it on |
-|---|---|---|
-| `001_team_base_schema.sql` | The team's existing schema, copied as-is | The dev project only (main already has it) |
-| `002_practicum_system_additions.sql` | Everything this system adds (new tables, new nullable columns, row-level security) | The dev project now; the main project later, after the team reviews it |
+| File | What it is |
+|---|---|
+| `20261005000001_team_base_schema.sql` | The team's existing schema, copied as-is (main already has it) |
+| `20261005000002_practicum_system_additions.sql` | Everything this system adds (new tables, new nullable columns, row-level security) |
+| `20261028094343_eprac_parity_additions.sql` | E-Practicum parity: postings, announcements, DTR review |
+| `20261029152122_phase_lock_setting.sql` | Per-program phase locking |
+| `20261106000005_integrity_constraints.sql` | Allowed values, "one per" rules, ranges, one current term, storage limits |
+| `20261106000006_counters_and_views.sql` | Endorsement numbers from the database, the current-term switch, approved hours view, attendance note |
+| `20261106000007_revoke_public_grants.sql` | Removes table privileges from the public API roles |
+
+**The app code from 2026-11-06 on needs 005 to 007.** It saves time records and journals with an upsert that relies on 005's unique indexes, and it calls the functions from 006. Apply them before deploying that code.
+
+### Applying migrations
+
+On a new project, `supabase link` then `supabase db push` runs every file in order.
+
+On practicum-dev, 001 and 002 were run by hand before the CLI was used, so the migration history only lists 003 and 004. Mark the first two as applied once, then push the rest:
+
+```
+supabase link --project-ref <practicum-dev ref>
+supabase migration repair --status applied 20261005000001 20261005000002
+supabase db push
+```
+
+Don't run SQL by hand in the SQL Editor; add a new migration file instead.
 
 `002` only adds tables and columns, except for two marked changes: `placement.hte_id`, `adviser_id` and `coordinator_id` may now be blank (so a student has a record before being placed), and row-level security is turned on for every table.
 
 ## 1. One-time setup (dev project)
 
 1. Create a new free project in Supabase (for example `practicum-dev`).
-2. In that project's **SQL Editor**, run `001_team_base_schema.sql`, then `002_practicum_system_additions.sql`.
+2. Run all migrations: `supabase link --project-ref <ref>` then `supabase db push` (see above).
 3. In `.env.local`, comment out the main project's lines with `#` and add the dev project's values (**Project Settings → API Keys**):
    ```
    NEXT_PUBLIC_SUPABASE_URL=https://<dev-project>.supabase.co

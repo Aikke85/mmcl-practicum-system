@@ -6,7 +6,7 @@ import { requireRole } from "@/lib/auth";
 import { announce, audit, notify } from "@/lib/audit";
 import { encryptBytes } from "@/lib/crypto";
 import { readUpload } from "@/lib/files";
-import { done, fail, optional, str } from "@/lib/flash";
+import { check, done, fail, optional, str } from "@/lib/flash";
 import { getCurrentTerm, staffUserIdsFor } from "@/lib/practicum";
 import type { Placement, Profile } from "@/lib/types";
 
@@ -66,7 +66,7 @@ export async function logVisit(form: FormData) {
     proof = { proof_url: path, proof_hmac: hmac, proof_name: file.name.slice(0, 200) };
   }
 
-  const { data } = await db()
+  const { data, error: insertError } = await db()
     .from("progress_report")
     .insert({
       placement_id: placement.id,
@@ -81,6 +81,10 @@ export async function logVisit(form: FormData) {
     })
     .select("report_id")
     .single();
+  if (insertError) {
+    if (proof) await db().storage.from("documents").remove([proof.proof_url]);
+    fail(back, `Could not save the visit: ${insertError.message}`);
+  }
   await audit(me, "visit.log", "progress_report", data?.report_id, { mode, endorse_next_batch: endorse });
   done(back, "Visit logged.");
 }
@@ -92,10 +96,11 @@ export async function submitAdviserEvaluation(form: FormData) {
   const result = str(form, "adviser_eval");
   if (!["P", "F", "C"].includes(result)) fail(back, "Choose Pass, Fail, or Continuing.");
 
-  await db()
+  const saved = await db()
     .from("placement")
     .update({ adviser_eval: result, adviser_eval_notes: optional(form, "adviser_eval_notes"), adviser_eval_at: new Date().toISOString(), updated_at: new Date().toISOString() })
     .eq("placement_id", placement.id);
+  check(saved, back);
   await audit(me, "adviser_evaluation.submit", "placement", placement.id, { result });
   await notify(await staffUserIdsFor(student.program_id), `Adviser evaluation for ${student.full_name}: ${result}`, undefined, `/coordinator/students/${placement.id}`);
   done(back, "Evaluation submitted to the coordinator.");
