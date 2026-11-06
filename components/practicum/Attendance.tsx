@@ -43,7 +43,7 @@ export function AttendanceSummary({ records }: { records: TimeRecord[] }) {
             <li key={r.id} className="flex items-center justify-between gap-3 py-1.5">
               <span>
                 {formatDate(r.date)}
-                {r.review_reason ? <span className="text-muted"> · {r.review_reason}</span> : null}
+                {r.attendance_note ? <span className="text-muted"> · {r.attendance_note}</span> : null}
               </span>
               <Pill tone={r.attendance === "absent" ? "red" : "amber"}>{ATTENDANCE_LABEL[r.attendance as "late" | "absent"]}</Pill>
             </li>

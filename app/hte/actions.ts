@@ -5,6 +5,7 @@ import { requireRole } from "@/lib/auth";
 import { audit, notify } from "@/lib/audit";
 import { check, done, fail, num, optional, str } from "@/lib/flash";
 import { staffUserIdsFor } from "@/lib/practicum";
+import { todayManila } from "@/lib/time";
 import type { Placement, Profile } from "@/lib/types";
 
 async function supervisorPlacement(placementId: string, back: string): Promise<{ me: Profile; placement: Placement; student: Profile; adviserUserId: string | null }> {
@@ -92,10 +93,29 @@ export async function recordAttendance(form: FormData) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) fail(back, "Pick the date.");
   if (attendance !== "late" && attendance !== "absent") fail(back, "Choose late or absent.");
 
+  if (date > todayManila()) fail(back, "You can't mark a day that hasn't happened yet.");
+
   const { data: existing } = await db().from("dtr").select("dtr_id").eq("placement_id", placement.id).eq("date", date).maybeSingle();
   let error: { message: string } | null = null;
-  if (existing) {
-    ({ error } = await db().from("dtr").update({ attendance, ...(note ? { review_reason: note } : {}) }).eq("dtr_id", existing.dtr_id));
+  if (existing && attendance === "absent") {
+    // An absence on a logged day: the day no longer counts toward hours.
+    ({ error } = await db()
+      .from("dtr")
+      .update({
+        attendance,
+        attendance_note: note,
+        hours: 0,
+        time_in: null,
+        time_out: null,
+        status: "approved",
+        verified: true,
+        reviewed_at: new Date().toISOString(),
+        reviewed_by: me.id,
+      })
+      .eq("dtr_id", existing.dtr_id));
+  } else if (existing) {
+    // Late: keep the hours and the review; the note is separate from any rejection reason.
+    ({ error } = await db().from("dtr").update({ attendance, attendance_note: note }).eq("dtr_id", existing.dtr_id));
   } else if (attendance === "absent") {
     ({ error } = await db().from("dtr").insert({
       placement_id: placement.id,
@@ -104,7 +124,7 @@ export async function recordAttendance(form: FormData) {
       attendance: "absent",
       status: "approved",
       verified: true,
-      review_reason: note,
+      attendance_note: note,
       reviewed_at: new Date().toISOString(),
       reviewed_by: me.id,
     }));
@@ -126,6 +146,9 @@ export async function verifyJournal(form: FormData) {
   const decision = str(form, "undo") === "1" ? "pending" : str(form, "decision") || "approved";
   if (!["approved", "rejected", "pending"].includes(decision)) fail(back, "Choose approve or reject.");
   const reason = decision === "pending" ? null : optional(form, "reason");
+  const { data: journal } = await db().from("daily_journal").select("status").eq("journal_id", id).eq("placement_id", placement.id).maybeSingle();
+  if (!journal) fail(back, "Journal not found.");
+  if (journal.status === "acknowledged") fail(back, "The adviser already acknowledged this week, so it can't be changed here. Contact the adviser.");
   const { error } = await db()
     .from("daily_journal")
     .update({
@@ -155,7 +178,7 @@ export async function submitPerformanceEvaluation(form: FormData) {
   }
   const values = Object.values(ratings);
   const average = Math.round((values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0) * 100) / 100;
-  const row = { placement_id: placement.id, rep_id: me.rep_id, ratings, score: average, remarks: optional(form, "comments"), date_rated: new Date().toISOString().slice(0, 10) };
+  const row = { placement_id: placement.id, rep_id: me.rep_id, ratings, score: average, remarks: optional(form, "comments"), date_rated: todayManila() };
   const { data: existing } = await db().from("performance_evaluation").select("eval_id").eq("placement_id", placement.id).maybeSingle();
   const { error } = existing
     ? await db().from("performance_evaluation").update(row).eq("eval_id", existing.eval_id)

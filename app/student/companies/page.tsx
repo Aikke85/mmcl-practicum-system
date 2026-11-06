@@ -10,6 +10,7 @@ import { CLUSTER_LABEL, OJT_TYPE_LABEL } from "@/lib/constants";
 import { alignment, getLatestAssessment, recommend } from "@/lib/recommend";
 import { formatDate, type PageProps } from "@/lib/flash";
 import { listCompanies, listPostings } from "@/lib/db";
+import { todayManila } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +27,7 @@ export default async function CompaniesPage(props: PageProps) {
   const tag = searchParams?.tag ?? "";
   const type = searchParams?.type ?? "";
   const companyById = new Map(companies.filter((c) => c.moa_status === "active").map((c) => [c.id, c]));
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayManila();
   const open = (await listPostings({ openOnly: true })).filter(
     (p) => companyById.has(p.company_id) && (p.program_id === null || p.program_id === me.program_id) && (!p.closes_on || p.closes_on >= today),
   );

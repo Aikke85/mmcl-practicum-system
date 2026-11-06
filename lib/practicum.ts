@@ -77,6 +77,40 @@ export async function ensureCurrentPlacement(student: Profile): Promise<Placemen
   return data ? getPlacement(data.placement_id) : null;
 }
 
+/**
+ * Gives every active student a placement record for a term, so the coordinator
+ * sees them (and can assign advisers) before they sign in. Returns how many were created.
+ */
+export async function ensurePlacementsForTerm(termId: string): Promise<number> {
+  const [{ data: students }, { data: existing }, { data: users }, { data: programs }, { data: coordinators }] = await Promise.all([
+    db().from("student").select("student_id, user_id, program_id"),
+    db().from("placement").select("student_id").eq("term_id", termId),
+    db().from("users").select("user_id").eq("role", "student").eq("status", "active"),
+    db().from("program").select("program_id, required_hours"),
+    db().from("practicum_coordinator").select("coordinator_id, program_id"),
+  ]);
+  const active = new Set((users ?? []).map((u) => u.user_id as string));
+  const has = new Set((existing ?? []).map((p) => p.student_id as string));
+  const hours = new Map((programs ?? []).map((p) => [p.program_id as string, p.required_hours as number | null]));
+  const coordinatorOf = new Map<string, string>();
+  for (const c of coordinators ?? []) if (!coordinatorOf.has(c.program_id)) coordinatorOf.set(c.program_id, c.coordinator_id);
+
+  const rows = (students ?? [])
+    .filter((s) => active.has(s.user_id) && !has.has(s.student_id))
+    .map((s) => ({
+      student_id: s.student_id,
+      term_id: termId,
+      status: "pending",
+      required_hours: hours.get(s.program_id) ?? null,
+      coordinator_id: coordinatorOf.get(s.program_id) ?? null,
+    }));
+  if (!rows.length) return 0;
+  // ignoreDuplicates: a student who signs in at the same moment already got their row.
+  const { error } = await db().from("placement").upsert(rows, { onConflict: "student_id,term_id", ignoreDuplicates: true });
+  if (error) throw new Error(`Could not create practicum records: ${error.message}`);
+  return rows.length;
+}
+
 /** Stages that apply to a program: shared ones plus program-specific ones, in phase order. */
 export function stagesForProgram(stages: Stage[], programId: string | null) {
   const order = ["pre", "deployment", "monitoring", "evaluation"];
@@ -109,8 +143,10 @@ export type PlacementBundle = {
   journals: Journal[];
   visits: Visit[];
   evaluations: Evaluation[];
+  /** Approved hours: the only hours that count toward the requirement. */
   hours: number;
-  verifiedHours: number;
+  /** Logged hours still waiting for the supervisor. */
+  pendingHours: number;
 };
 
 export async function loadPlacementBundle(placementId: string): Promise<PlacementBundle | null> {
@@ -166,8 +202,8 @@ export async function loadPlacementBundle(placementId: string): Promise<Placemen
     journals: (journals.data ?? []).map(mapJournal),
     visits: (visits.data ?? []).map(mapVisit),
     evaluations,
-    hours: timeRecords.reduce((sum, r) => sum + r.hours, 0),
-    verifiedHours: timeRecords.filter((r) => r.verified).reduce((sum, r) => sum + r.hours, 0),
+    hours: timeRecords.filter((r) => r.status === "approved").reduce((sum, r) => sum + r.hours, 0),
+    pendingHours: timeRecords.filter((r) => r.status === "pending").reduce((sum, r) => sum + r.hours, 0),
   };
 
   bundle.steps = applicable.map((stage) => {
@@ -262,11 +298,14 @@ export function hoursPercent(hours: number, required: number | null) {
   return Math.min(100, Math.round((hours / required) * 100));
 }
 
-/** Total DTR hours per placement, for list views. */
+/**
+ * Approved DTR hours per placement, for list views, exports and eligibility.
+ * Pending and rejected days don't count until the HTE supervisor approves them.
+ */
 export async function hoursByPlacement(placementIds: string[]) {
   const totals = new Map<string, number>();
   if (!placementIds.length) return totals;
-  const { data } = await db().from("dtr").select("placement_id, hours").in("placement_id", placementIds);
+  const { data } = await db().from("dtr").select("placement_id, hours").in("placement_id", placementIds).eq("status", "approved");
   for (const row of data ?? []) totals.set(row.placement_id, (totals.get(row.placement_id) ?? 0) + Number(row.hours ?? 0));
   return totals;
 }

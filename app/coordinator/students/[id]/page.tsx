@@ -70,7 +70,7 @@ export default async function CoordinatorStudentPage(props: PageProps & { params
             <dd>{openForDisplay(b.student.guardian_enc) || "—"}</dd>
           </div>
         </dl>
-        <HoursProgress hours={b.hours} required={p.required_hours} verified={b.verifiedHours} />
+        <HoursProgress hours={b.hours} required={p.required_hours} pending={b.pendingHours} />
       </Card>
 
       <Card title="Placement">
@@ -195,7 +195,7 @@ export default async function CoordinatorStudentPage(props: PageProps & { params
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title="Time records and journals">
           <p className="mb-2 text-xs text-muted">
-            {b.timeRecords.length} days logged · {b.hours.toFixed(1)} h ({b.verifiedHours.toFixed(1)} h verified by the HTE)
+            {b.timeRecords.length} days logged · {b.hours.toFixed(1)} h approved by the HTE · {b.pendingHours.toFixed(1)} h waiting
           </p>
           {b.journals.length === 0 ? (
             <p className="text-sm text-muted">No journals.</p>

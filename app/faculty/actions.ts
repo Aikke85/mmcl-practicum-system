@@ -29,6 +29,15 @@ export async function reviewJournal(form: FormData) {
   if (decision === "returned" && !remarks) fail(back, "Add a remark explaining what to fix.");
 
   const journalId = str(form, "journal_id");
+  const { data: journal } = await db().from("daily_journal").select("status, rep_status").eq("journal_id", journalId).eq("placement_id", placement.id).maybeSingle();
+  if (!journal) fail(back, "Journal not found.");
+  if (journal.status !== "submitted") fail(back, "That journal was already reviewed.");
+  // Working decision (A3, 2026-11-06): when the student has an HTE supervisor, the
+  // supervisor approves the week before the adviser acknowledges it. Otherwise a
+  // supervisor rejection after the acknowledgement left the student unable to fix it.
+  if (decision === "acknowledged" && placement.supervisor_id && journal.rep_status !== "approved") {
+    fail(back, "Wait for the HTE supervisor to approve this week before acknowledging it. You can still return it with remarks.");
+  }
   const { error } = await db()
     .from("daily_journal")
     .update({ status: decision, adviser_remarks: remarks, reviewed_at: new Date().toISOString() })

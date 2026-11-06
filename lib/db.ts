@@ -2,6 +2,7 @@
 // Every query that touches people, companies or placements goes through here.
 
 import { createAdminClient } from "@/utils/supabase/admin";
+import { todayManila } from "@/lib/time";
 import type {
   Company,
   Criterion,
@@ -173,7 +174,7 @@ export async function getProgram(id: string | null): Promise<Program | null> {
 
 function moaStatus(m: Row | undefined): MoaStatus {
   if (!m) return "none";
-  if (m.status === "active" && m.expiry_date && new Date(m.expiry_date) < new Date()) return "expired";
+  if (m.status === "active" && m.expiry_date && m.expiry_date < todayManila()) return "expired";
   return (["active", "pending", "expired"].includes(m.status) ? m.status : "none") as MoaStatus;
 }
 
@@ -362,6 +363,7 @@ export function mapTimeRecord(r: Row): TimeRecord {
     review_reason: r.review_reason ?? null,
     reviewed_at: r.reviewed_at ?? null,
     attendance: r.attendance ?? null,
+    attendance_note: r.attendance_note ?? null,
   };
 }
 

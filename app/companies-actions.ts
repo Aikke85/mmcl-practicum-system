@@ -1,6 +1,6 @@
 "use server";
 
-import { db } from "@/lib/db";
+import { db, getCompany } from "@/lib/db";
 import { requireRole, requireStaff } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { CLUSTERS } from "@/lib/constants";
@@ -148,5 +148,8 @@ export async function savePosting(form: FormData) {
     : await db().from("internship_posting").insert({ ...row, created_by: me.id }).select("posting_id").single();
   if (error) fail(back, error.message);
   await audit(me, id ? "posting.update" : "posting.create", "internship_posting", data.posting_id as string, { title, status });
-  done(back, `${title} saved.`);
+  // Students only see postings for companies with an active MOA (app/student/companies).
+  const company = await getCompany(hteId);
+  const hidden = status === "open" && company?.moa_status !== "active";
+  done(back, hidden ? `${title} saved, but students won't see it until ${company?.name ?? "the company"} has an active MOA.` : `${title} saved.`);
 }

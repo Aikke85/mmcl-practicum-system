@@ -8,6 +8,7 @@ import { MOA_TONE } from "@/lib/constants";
 import { formatDate, type PageProps } from "@/lib/flash";
 import { saveMoa } from "@/app/companies-actions";
 import type { Company, Moa } from "@/lib/types";
+import { todayManila } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
@@ -16,13 +17,13 @@ export const dynamic = "force-dynamic";
 const SOON_DAYS = 60;
 
 function effectiveStatus(m: Moa): keyof typeof MOA_TONE {
-  if (m.status === "active" && m.expiry_date && new Date(m.expiry_date) < new Date()) return "expired";
+  if (m.status === "active" && m.expiry_date && m.expiry_date < todayManila()) return "expired";
   return (["active", "pending", "expired"].includes(m.status) ? m.status : "none") as keyof typeof MOA_TONE;
 }
 
 function daysLeft(date: string | null) {
   if (!date) return null;
-  return Math.ceil((new Date(date).getTime() - Date.now()) / 86_400_000);
+  return Math.round((new Date(`${date}T00:00:00Z`).getTime() - new Date(`${todayManila()}T00:00:00Z`).getTime()) / 86_400_000);
 }
 
 function MoaForm({ moa, companies }: { moa?: Moa; companies: Company[] }) {

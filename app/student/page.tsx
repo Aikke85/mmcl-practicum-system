@@ -67,7 +67,7 @@ export default async function StudentDashboard(props: PageProps) {
       <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-4">
         <StatCard label="Workflow steps done" value={`${stepsDone}/${bundle.steps.length}`} />
         <StatCard label="Requirements approved" value={`${approved}/${bundle.requirements.length}`} />
-        <StatCard label="Hours rendered" value={bundle.hours.toFixed(1)} hint={bundle.placement.required_hours ? `of ${bundle.placement.required_hours} required` : "Required hours not set"} />
+        <StatCard label="Approved hours" value={bundle.hours.toFixed(1)} hint={bundle.placement.required_hours ? `of ${bundle.placement.required_hours} required` : "Required hours not set"} />
         <StatCard
           label="Skill assessment"
           value={assessment.state === "ok" ? "Taken" : assessment.state === "tampered" ? "Check failed" : "Not taken"}
@@ -123,7 +123,7 @@ export default async function StudentDashboard(props: PageProps) {
             <Card title="Placement" className="lg:col-span-3">
               <PlacementFacts b={bundle} />
               <div className="mt-5">
-                <HoursProgress hours={bundle.hours} required={bundle.placement.required_hours} verified={bundle.verifiedHours} />
+                <HoursProgress hours={bundle.hours} required={bundle.placement.required_hours} pending={bundle.pendingHours} />
               </div>
             </Card>
             <Notifications userId={me.id} back="/student" className="lg:col-span-2" />

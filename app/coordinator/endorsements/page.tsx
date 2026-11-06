@@ -2,9 +2,9 @@ import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
 import { Button, Empty, Flash, Input, Table, Td } from "@/components/ui/Form";
-import { listEndorsements } from "@/lib/db";
+import { listCompanies, listEndorsements } from "@/lib/db";
 import { coordinatorRows } from "@/lib/coordinator";
-import { ENDORSEMENT_LABEL } from "@/lib/constants";
+import { ENDORSEMENT_LABEL, MOA_LABEL, MOA_TONE } from "@/lib/constants";
 import { formatDate, type PageProps } from "@/lib/flash";
 import { decideEndorsement } from "@/app/coordinator/actions";
 
@@ -17,6 +17,7 @@ export default async function CoordinatorEndorsementsPage(props: PageProps) {
   const all = await listEndorsements(Array.from(byPlacement.keys()));
   const requests = all.filter((e) => e.status === "requested");
   const others = all.filter((e) => e.status !== "requested");
+  const companies = new Map((await listCompanies(Array.from(new Set(requests.map((e) => e.company_id))))).map((c) => [c.id, c]));
 
   return (
     <>
@@ -28,6 +29,7 @@ export default async function CoordinatorEndorsementsPage(props: PageProps) {
           <ul className="space-y-3">
             {requests.map((e) => {
               const r = byPlacement.get(e.placement_id)!;
+              const moa = companies.get(e.company_id)?.moa_status ?? "none";
               return (
                 <li key={e.id} className="rounded-xl border border-border p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
@@ -42,19 +44,23 @@ export default async function CoordinatorEndorsementsPage(props: PageProps) {
                         To {e.recipient_name}
                         {e.recipient_position ? `, ${e.recipient_position}` : ""} · {e.company_address ?? "no address"} · requested {formatDate(e.created_at)}
                       </p>
-                      {e.source === "student" && (
-                        <p className="mt-1 text-xs text-muted-light">Chosen by the student (preference {e.rank}). Check the company MOA status before issuing.</p>
-                      )}
+                      {e.source === "student" && <p className="mt-1 text-xs text-muted">Chosen by the student (preference {e.rank}).</p>}
                     </div>
+                    <Pill tone={MOA_TONE[moa]}>{MOA_LABEL[moa]}</Pill>
                   </div>
                   <form action={decideEndorsement} className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end">
                     <input type="hidden" name="endorsement_id" value={e.id} />
                     <Input name="remarks" placeholder="Remarks (required when declining)" maxLength={500} />
                     <div className="flex gap-2">
-                      <Button name="decision" value="issue" variant="success">
+                      <Button
+                        name="decision"
+                        value="issue"
+                        variant="success"
+                        confirm={moa === "active" ? `Issue the endorsement letter to ${e.company_name}?` : `${e.company_name} has no active MOA (${MOA_LABEL[moa]}). Issue the letter anyway?`}
+                      >
                         Issue letter
                       </Button>
-                      <Button name="decision" value="decline" variant="danger">
+                      <Button name="decision" value="decline" variant="danger" confirm="Decline this request? The student will be notified.">
                         Decline
                       </Button>
                     </div>

@@ -24,26 +24,8 @@ export function Select(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return <select {...props} className={`${FIELD} ${props.className ?? ""}`} />;
 }
 
-const BUTTON = {
-  primary: "bg-brand text-white hover:opacity-90",
-  secondary: "border border-border bg-white text-ink hover:bg-surface",
-  danger: "border border-brand/30 bg-brand-soft text-brand hover:opacity-90",
-  success: "bg-success text-white hover:opacity-90",
-};
-
-export function Button({
-  variant = "primary",
-  className = "",
-  ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: keyof typeof BUTTON }) {
-  return (
-    <button
-      type="submit"
-      {...props}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-opacity disabled:opacity-50 ${BUTTON[variant]} ${className}`}
-    />
-  );
-}
+// Client component: shows "Saving…" and blocks double submits (see SubmitButton.tsx).
+export { Button } from "@/components/ui/SubmitButton";
 
 export function Flash({ searchParams }: { searchParams?: { ok?: string; error?: string } }) {
   if (searchParams?.error) {

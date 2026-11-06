@@ -31,7 +31,7 @@ export default async function TraineePage(props: PageProps & { params: Promise<{
           {b.program?.name ?? ""}
           {b.placement.position ? ` · ${b.placement.position}` : ""} · Adviser: {b.adviser?.full_name ?? "not assigned"}
         </p>
-        <HoursProgress hours={b.hours} required={b.placement.required_hours} verified={b.verifiedHours} />
+        <HoursProgress hours={b.hours} required={b.placement.required_hours} pending={b.pendingHours} />
       </Card>
 
       <Card title="Attendance summary">
@@ -89,6 +89,7 @@ export default async function TraineePage(props: PageProps & { params: Promise<{
                     </div>
                   </div>
                   {r.review_reason && <p className="mt-1 text-xs text-muted">Reason: {r.review_reason}</p>}
+                  {r.attendance_note && <p className="mt-1 text-xs text-muted">Attendance note: {r.attendance_note}</p>}
                   <form action={reviewTimeRecord} className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
                     <input type="hidden" name="placement_id" value={b.placement.id} />
                     <input type="hidden" name="dtr_id" value={r.id} />
@@ -137,7 +138,9 @@ export default async function TraineePage(props: PageProps & { params: Promise<{
                 <form action={verifyJournal} className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
                   <input type="hidden" name="placement_id" value={b.placement.id} />
                   <input type="hidden" name="journal_id" value={j.id} />
-                  {j.rep_status === "pending" ? (
+                  {j.status === "acknowledged" ? (
+                    <p className="text-xs text-muted">Acknowledged by the adviser. This week is closed.</p>
+                  ) : j.rep_status === "pending" ? (
                     <>
                       <Input name="reason" placeholder="Reason (optional)" maxLength={500} />
                       <div className="flex gap-2">

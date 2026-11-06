@@ -28,7 +28,7 @@ export default async function FacultyStudentPage(props: PageProps & { params: Pr
       <Card title={b.student.full_name} action={<StatusPill status={b.placement.status} />}>
         <PlacementFacts b={b} />
         <div className="mt-5">
-          <HoursProgress hours={b.hours} required={b.placement.required_hours} verified={b.verifiedHours} />
+          <HoursProgress hours={b.hours} required={b.placement.required_hours} pending={b.pendingHours} />
         </div>
       </Card>
 
@@ -53,13 +53,18 @@ export default async function FacultyStudentPage(props: PageProps & { params: Pr
                   </div>
                   <p className="mt-2 whitespace-pre-wrap text-xs text-muted">{j.content}</p>
                   {j.adviser_remarks && <p className="mt-2 text-xs text-ink">Your remarks: {j.adviser_remarks}</p>}
+                  {j.status === "submitted" && b.placement.supervisor_id && j.rep_status !== "approved" && (
+                    <p className="mt-3 text-xs text-muted">
+                      {j.rep_status === "rejected" ? "The HTE supervisor rejected this week. The student needs to resubmit it." : "Waiting for the HTE supervisor to approve this week before you can acknowledge it."}
+                    </p>
+                  )}
                   {j.status === "submitted" && (
                     <form action={reviewJournal} className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end">
                       <input type="hidden" name="placement_id" value={b.placement.id} />
                       <input type="hidden" name="journal_id" value={j.id} />
                       <Input name="remarks" placeholder="Remarks (required when returning)" maxLength={1000} />
                       <div className="flex gap-2">
-                        <Button name="decision" value="acknowledged" variant="success">
+                        <Button name="decision" value="acknowledged" variant="success" disabled={Boolean(b.placement.supervisor_id) && j.rep_status !== "approved"}>
                           Acknowledge
                         </Button>
                         <Button name="decision" value="returned" variant="danger">

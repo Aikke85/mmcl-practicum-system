@@ -5,7 +5,7 @@ import { Button, Empty, Field, Flash, Input, Select } from "@/components/ui/Form
 import { getStudentBundle } from "@/lib/student";
 import { formatDate, type PageProps } from "@/lib/flash";
 import { ENDORSEMENT_LABEL } from "@/lib/constants";
-import { reportEndorsementOutcome, requestEndorsement } from "@/app/student/actions";
+import { reportEndorsementOutcome, requestEndorsement, withdrawEndorsement } from "@/app/student/actions";
 import { listCompanies } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -79,6 +79,14 @@ export default async function StudentEndorsementsPage(props: PageProps) {
                     </div>
                     <Pill tone={tone}>{label}</Pill>
                   </div>
+                  {e.status === "requested" && (
+                    <form action={withdrawEndorsement} className="mt-3">
+                      <input type="hidden" name="endorsement_id" value={e.id} />
+                      <Button variant="secondary" confirm="Withdraw this endorsement request?">
+                        Withdraw request
+                      </Button>
+                    </form>
+                  )}
                   {e.status === "issued" && (
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <Link href={`/endorsement/${e.id}`} target="_blank" className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface">
@@ -86,10 +94,10 @@ export default async function StudentEndorsementsPage(props: PageProps) {
                       </Link>
                       <form action={reportEndorsementOutcome} className="flex gap-2">
                         <input type="hidden" name="endorsement_id" value={e.id} />
-                        <Button name="outcome" value="accepted" variant="success">
+                        <Button name="outcome" value="accepted" variant="success" confirm="Confirm that this company accepted you? Your coordinator will be notified and this can't be undone here.">
                           I was accepted
                         </Button>
-                        <Button name="outcome" value="not_accepted" variant="secondary">
+                        <Button name="outcome" value="not_accepted" variant="secondary" confirm="Confirm that this company did not accept you?">
                           Not accepted
                         </Button>
                       </form>

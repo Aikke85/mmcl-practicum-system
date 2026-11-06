@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { safePath } from "@/lib/paths";
+import { TIME_ZONE } from "@/lib/time";
 
 export type SearchParams = { ok?: string; error?: string; [key: string]: string | undefined };
 
@@ -60,12 +61,14 @@ export function num(form: FormData, key: string) {
 
 export function formatDate(value: string | null | undefined) {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "numeric" });
+  // A plain YYYY-MM-DD is a calendar date; show it as is, whatever the server's time zone.
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00+08:00`) : new Date(value);
+  return date.toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "numeric", timeZone: TIME_ZONE });
 }
 
 export function formatDateTime(value: string | null | undefined) {
   if (!value) return "—";
-  return new Date(value).toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" });
+  return new Date(value).toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short", timeZone: TIME_ZONE });
 }
 
 /** Comma-separated tags from a text field: trimmed, de-duplicated, max 20. */

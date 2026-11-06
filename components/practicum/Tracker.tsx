@@ -10,18 +10,21 @@ export function StatusPill({ status }: { status: PlacementStatus }) {
   return <Pill tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</Pill>;
 }
 
-export function HoursProgress({ hours, required, verified }: { hours: number; required: number | null; verified?: number }) {
+/** Progress toward required hours. Only approved days count; pending hours are shown separately. */
+export function HoursProgress({ hours, required, pending }: { hours: number; required: number | null; pending?: number }) {
   const pct = hoursPercent(hours, required);
   return (
     <div>
       <div className="mb-1.5 flex justify-between text-xs">
         <span className="font-medium text-ink">
-          {hours.toFixed(1)} {required ? `of ${required}` : ""} hours rendered
+          {hours.toFixed(1)} {required ? `of ${required}` : ""} approved hours
         </span>
         <span className="text-muted-light">{pct === null ? "Required hours not set" : `${pct}%`}</span>
       </div>
       <Bar value={pct ?? 0} tone={pct !== null && pct >= 100 ? "green" : "red"} />
-      {verified !== undefined && <p className="mt-1 text-[11px] text-muted-light">{verified.toFixed(1)} hours verified by the HTE supervisor</p>}
+      {pending !== undefined && pending > 0 && (
+        <p className="mt-1 text-[11px] text-muted">{pending.toFixed(1)} more hours logged and waiting for the HTE supervisor</p>
+      )}
     </div>
   );
 }

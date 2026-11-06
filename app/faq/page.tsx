@@ -35,11 +35,11 @@ const SECTIONS: { title: string; items: [string, string][] }[] = [
     items: [
       [
         "How do I review time records and journals?",
-        "Open a trainee from My Trainees. Approve or reject each day or journal, with an optional reason, or approve all pending days at once. You can undo a decision.",
+        "Open a trainee from My Trainees. Approve or reject each day or journal, with an optional reason, or approve all pending days at once. You can undo a decision until the adviser acknowledges the journal.",
       ],
       [
         "How do I record lateness or an absence?",
-        "On the trainee's page, use the attendance summary form. Mark a logged day as late, or record an absence; an absence on a day with no time record is saved as a 0-hour day.",
+        "On the trainee's page, use the attendance summary form. Mark a logged day as late, or record an absence. An absence always counts as 0 hours, whether or not the trainee logged that day.",
       ],
       ["Where do I submit the performance evaluation?", "At the bottom of the trainee's page. You can update it later."],
     ],

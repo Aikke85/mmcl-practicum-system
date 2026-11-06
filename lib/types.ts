@@ -138,7 +138,7 @@ export type Submission = {
   created_at: string;
 };
 
-export type EndorsementStatus = "requested" | "issued" | "declined_by_school" | "accepted" | "not_accepted";
+export type EndorsementStatus = "requested" | "issued" | "declined_by_school" | "accepted" | "not_accepted" | "withdrawn";
 
 export type Endorsement = {
   id: string;
@@ -170,6 +170,7 @@ export type TimeRecord = {
   review_reason: string | null;
   reviewed_at: string | null;
   attendance: Attendance | null;
+  attendance_note: string | null;
 };
 
 /** HTE supervisor decision on a DTR day or a journal. */

@@ -69,7 +69,7 @@ export default async function HteHome(props: PageProps) {
                     ) : (
                       <form action={confirmAcceptance}>
                         <input type="hidden" name="placement_id" value={r.id} />
-                        <Button variant="secondary">Confirm acceptance</Button>
+                        <Button variant="secondary" confirm="Confirm that your company accepted this trainee? The school will be notified.">Confirm acceptance</Button>
                       </form>
                     )}
                   </Td>

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import { getProfile } from "@/lib/db";
 import type { Profile, Role } from "@/lib/types";
+import { ROLE_HOME } from "@/lib/constants";
 
 /** Returns the signed-in user's profile, or null. Verified with Supabase Auth. */
 export async function getCurrentProfile(): Promise<Profile | null> {
@@ -19,7 +20,8 @@ export async function getCurrentProfile(): Promise<Profile | null> {
 export async function requireRole(...roles: Role[]): Promise<Profile> {
   const profile = await getCurrentProfile();
   if (!profile) redirect("/login");
-  if (!roles.includes(profile.role)) redirect("/login?error=forbidden");
+  // Signed in but the wrong role: back to their own dashboard with a message (not the login form).
+  if (!roles.includes(profile.role)) redirect(`${ROLE_HOME[profile.role]}?error=${encodeURIComponent("Your account can't open that page, so you're back on your dashboard.")}`);
   return profile;
 }
 

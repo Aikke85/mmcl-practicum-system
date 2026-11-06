@@ -12,6 +12,7 @@ import { PHASE_LABEL } from "@/lib/constants";
 import { getAssessmentForProgram, recommend } from "@/lib/recommend";
 import { listCompanies } from "@/lib/db";
 import { readUpload } from "@/lib/files";
+import { todayManila } from "@/lib/time";
 import type { Placement, Profile } from "@/lib/types";
 
 
@@ -92,6 +93,7 @@ export async function requestEndorsement(form: FormData) {
   const recipient = str(form, "recipient_name");
   if (!recipient) fail(back, "Enter who the letter should be addressed to.");
 
+  if (companyId && typedName) fail(back, "Choose a listed company or type a company name, not both.");
   if (companyId) {
     const company = await getCompany(companyId);
     if (!company) fail(back, "That company was not found.");
@@ -132,6 +134,24 @@ export async function requestEndorsement(form: FormData) {
   await audit(me, "endorsement.request", "student_hte_preference", created?.preference_id);
   await notify(await staffUserIdsFor(me.program_id), `Endorsement request from ${me.full_name}`, typedName || undefined, "/coordinator/endorsements");
   done(back, "Endorsement request sent to your coordinator.");
+}
+
+/** A student cancels a request the coordinator hasn't acted on yet, which frees an open-request slot. */
+export async function withdrawEndorsement(form: FormData) {
+  const back = "/student/endorsements";
+  const { me, placement } = await studentContext(back);
+  const id = str(form, "endorsement_id");
+  const { data: withdrawn, error } = await db()
+    .from("student_hte_preference")
+    .update({ status: "withdrawn" })
+    .eq("preference_id", id)
+    .eq("placement_id", placement.id)
+    .eq("status", "requested")
+    .select("preference_id");
+  if (error) fail(back, `Could not withdraw the request: ${error.message}`);
+  if (!withdrawn?.length) fail(back, "Only requests still waiting for the coordinator can be withdrawn.");
+  await audit(me, "endorsement.withdraw", "student_hte_preference", id);
+  done(back, "Request withdrawn.");
 }
 
 export async function reportEndorsementOutcome(form: FormData) {
@@ -185,6 +205,7 @@ export async function uploadSubmission(form: FormData) {
     .limit(1)
     .maybeSingle();
   if (last?.status === "approved") fail(back, "This requirement is already approved.");
+  if (last?.status === "pending") fail(back, "Your last upload is still waiting for review. You can upload a new version if it is returned.");
 
   // The type comes from the file's own bytes, not the browser.
   const upload = await readUpload(file, ["pdf", "jpg", "png", "doc", "docx"]);
@@ -238,8 +259,15 @@ export async function addTimeRecord(form: FormData) {
   const timeIn = optional(form, "time_in");
   const timeOut = optional(form, "time_out");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) fail(back, "Pick the date.");
+  if (date > todayManila()) fail(back, "You can't log a day that hasn't happened yet.");
+  if (placement.start_date && date < placement.start_date) fail(back, `Your training starts on ${placement.start_date}. Pick a date from then on.`);
+  if (placement.end_date && date > placement.end_date) fail(back, `Your training ended on ${placement.end_date}. Pick a date within your training period.`);
+  if ((timeIn && !timeOut) || (!timeIn && timeOut)) fail(back, "Enter both time in and time out, or leave both blank and enter the hours.");
   let hours = num(form, "hours");
-  if (timeIn && timeOut) hours = hoursBetween(timeIn, timeOut);
+  if (timeIn && timeOut) {
+    if (timeOut <= timeIn) fail(back, "Time out must be later than time in. For a shift past midnight, log each calendar day separately.");
+    hours = hoursBetween(timeIn, timeOut);
+  }
   if (hours === null || hours <= 0 || hours > 24) fail(back, "Enter time in and time out (or the hours) for that day.");
 
   const { data: existing } = await db().from("dtr").select("dtr_id, verified, status").eq("placement_id", placement.id).eq("date", date).maybeSingle();
@@ -269,8 +297,10 @@ export async function submitJournal(form: FormData) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(weekDate)) fail(back, "Pick the week's start date.");
   if (content.length < 20) fail(back, "Describe the week's work in at least a few sentences.");
 
-  const { data: existing } = await db().from("daily_journal").select("journal_id, status").eq("placement_id", placement.id).eq("week_date", weekDate).maybeSingle();
-  if (existing?.status === "acknowledged") fail(back, "That week was already acknowledged by your adviser.");
+  if (weekDate > todayManila()) fail(back, "Pick a week that has started.");
+  const { data: existing } = await db().from("daily_journal").select("journal_id, status, rep_status").eq("placement_id", placement.id).eq("week_date", weekDate).maybeSingle();
+  // An acknowledged week is final, unless the supervisor rejected it (older records from before the review order was fixed).
+  if (existing?.status === "acknowledged" && existing.rep_status !== "rejected") fail(back, "That week was already acknowledged by your adviser.");
   // One journal per week; resubmitting resets both reviews. Upsert so a double click can't make two.
   check(
     await db()
@@ -295,7 +325,8 @@ export async function submitJournal(form: FormData) {
   );
   const ids = await assignedUserIds(placement);
   await audit(me, "journal.submit", "daily_journal", existing?.journal_id ?? null, { week_date: weekDate });
-  await notify([ids.adviser, ids.supervisor], `${me.full_name} submitted a weekly journal`, `Week of ${weekDate}`);
+  await notify([ids.adviser], `${me.full_name} submitted a weekly journal`, `Week of ${weekDate}`, `/faculty/students/${placement.id}`);
+  await notify([ids.supervisor], `${me.full_name} submitted a weekly journal`, `Week of ${weekDate}`, `/hte/trainees/${placement.id}`);
   done(back, "Journal submitted.");
 }
 

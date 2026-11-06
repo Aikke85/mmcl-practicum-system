@@ -6,7 +6,7 @@ import { staffCovers } from "@/lib/access";
 import { announce, audit, notify } from "@/lib/audit";
 import { CLUSTERS, STATUSES, STATUS_LABEL } from "@/lib/constants";
 import { back as backPath, check, done, fail, num, optional, str } from "@/lib/flash";
-import { ensureCurrentPlacement, getCurrentTerm } from "@/lib/practicum";
+import { ensureCurrentPlacement, ensurePlacementsForTerm, getCurrentTerm } from "@/lib/practicum";
 import type { Placement, PlacementStatus, Profile, Role } from "@/lib/types";
 
 const ROLES: Role[] = ["student", "faculty", "coordinator", "hte", "admin"];
@@ -148,12 +148,22 @@ export async function importStudents(form: FormData) {
   if (!lines.length) fail(back, "Paste at least one line.");
   if (lines.length > 200) fail(back, "Import up to 200 students at a time.");
 
+  // Re-running an import that timed out partway skips the students already created.
+  const emails = lines.map((l) => (l.split(",")[1] ?? "").trim().toLowerCase()).filter((e) => e.includes("@"));
+  const { data: existingUsers } = emails.length ? await db().from("users").select("email").in("email", emails) : { data: [] };
+  const already = new Set((existingUsers ?? []).map((u) => String(u.email).toLowerCase()));
+
   const errors: string[] = [];
   let created = 0;
+  let skipped = 0;
   for (const line of lines) {
     const [name, email, studentNo, section] = line.split(",").map((s) => s?.trim() ?? "");
     if (!name || !email?.includes("@") || !studentNo) {
       errors.push(`"${line}": needs a name, an email and a student number`);
+      continue;
+    }
+    if (already.has(email.toLowerCase())) {
+      skipped += 1;
       continue;
     }
     const error = await createUser(me, {
@@ -172,8 +182,9 @@ export async function importStudents(form: FormData) {
     if (error) errors.push(`${email}: ${error}`);
     else created += 1;
   }
-  if (errors.length) fail(back, `Created ${created}. Problems: ${errors.slice(0, 5).join("; ")}${errors.length > 5 ? "; …" : ""}`);
-  done(back, `Created ${created} student accounts.`);
+  const skippedText = skipped ? ` Skipped ${skipped} already registered.` : "";
+  if (errors.length) fail(back, `Created ${created}.${skippedText} Problems: ${errors.slice(0, 5).join("; ")}${errors.length > 5 ? "; …" : ""}`);
+  done(back, `Created ${created} student accounts.${skippedText}`);
 }
 
 /** Whether an HTE supervisor has supervised a trainee from the program (any term). */
@@ -319,8 +330,17 @@ export async function reviewSubmission(form: FormData) {
   if (decision !== "approved" && decision !== "rejected") fail(back, "Choose approve or return.");
   if (decision === "rejected" && !remarks) fail(back, "Add remarks so the student knows what to fix.");
   const id = str(form, "submission_id");
-  const { data: sub } = await db().from("student_stage_submission").select("stage_id").eq("submission_id", id).eq("placement_id", placement.id).maybeSingle();
+  const { data: sub } = await db().from("student_stage_submission").select("stage_id, version, status").eq("submission_id", id).eq("placement_id", placement.id).maybeSingle();
   if (!sub) fail(back, "Submission not found.");
+  if (sub.status !== "pending") fail(back, "That submission was already reviewed.");
+  const { data: newer } = await db()
+    .from("student_stage_submission")
+    .select("submission_id")
+    .eq("placement_id", placement.id)
+    .eq("stage_id", sub.stage_id)
+    .gt("version", sub.version)
+    .limit(1);
+  if (newer?.length) fail(back, "The student uploaded a newer version. Review that one instead.");
   check(await db().from("student_stage_submission").update({ status: decision, remarks, reviewed_by: me.id, reviewed_at: new Date().toISOString() }).eq("submission_id", id), back);
   const stage = (await listStages()).find((s) => s.id === sub.stage_id);
   await audit(me, `submission.${decision}`, "student_stage_submission", id, { requirement: stage?.title });
@@ -458,7 +478,7 @@ export async function broadcast(form: FormData) {
       if (target === "unplaced") keep = new Set((placements ?? []).filter((p) => !p.hte_id).map((p) => p.student_id));
       else {
         const ids = (placements ?? []).map((p) => p.placement_id);
-        const { data: dtr } = ids.length ? await db().from("dtr").select("placement_id, hours").in("placement_id", ids) : { data: [] };
+        const { data: dtr } = ids.length ? await db().from("dtr").select("placement_id, hours").in("placement_id", ids).eq("status", "approved") : { data: [] };
         const hours = new Map<string, number>();
         for (const r of dtr ?? []) hours.set(r.placement_id, (hours.get(r.placement_id) ?? 0) + Number(r.hours ?? 0));
         keep = new Set((placements ?? []).filter((p) => p.hte_id && p.required_hours && (hours.get(p.placement_id) ?? 0) < p.required_hours).map((p) => p.student_id));
@@ -528,6 +548,7 @@ export async function saveTerm(form: FormData) {
   if (makeCurrent) {
     const { error: switchError } = await db().rpc("set_current_term", { p_term_id: term.term_id });
     if (switchError) fail(back, `${name} was added but could not be made current: ${switchError.message}`);
+    await ensurePlacementsForTerm(term.term_id);
   }
   await audit(me, "term.create", "term", null, { name, current: makeCurrent });
   done(back, `${name} added.`);
@@ -539,8 +560,9 @@ export async function setCurrentTerm(form: FormData) {
   // Both updates run in one database transaction, so there is always exactly one current term.
   const { error } = await db().rpc("set_current_term", { p_term_id: id });
   if (error) fail("/coordinator/settings", `Could not change the current term: ${error.message}`);
-  await audit(me, "term.set_current", "term", id);
-  done("/coordinator/settings", "Current term changed. Students get a new practicum record for it when they next sign in.");
+  const created = await ensurePlacementsForTerm(id);
+  await audit(me, "term.set_current", "term", id, { placements_created: created });
+  done("/coordinator/settings", `Current term changed. ${created} student${created === 1 ? "" : "s"} got a practicum record for it.`);
 }
 
 const PHASE_VALUES = ["pre", "deployment", "monitoring", "evaluation"];

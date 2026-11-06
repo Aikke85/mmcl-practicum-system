@@ -63,11 +63,15 @@ export function RequirementList({
                         {r.title}
                       </p>
                       {r.description && <p className="mt-0.5 text-xs text-muted">{r.description}</p>}
-                      <p className="mt-0.5 text-[11px] text-muted-light">
-                        Reviewed by: {r.responsible ?? "not specified"}
-                        {r.physical_original ? " · Keep the signed original; upload a scanned copy" : ""}
-                      </p>
-                      <SourceNote source={r.source} verification={r.verification} />
+                      {(r.responsible || r.physical_original) && (
+                        <p className="mt-0.5 text-[11px] text-muted">
+                          {r.responsible ? `Reviewed by: ${r.responsible}` : ""}
+                          {r.responsible && r.physical_original ? " · " : ""}
+                          {r.physical_original ? "Keep the signed original; upload a scanned copy" : ""}
+                        </p>
+                      )}
+                      {/* Where a checklist item comes from is for staff; students don't see research notes. */}
+                      {!uploadAction && <SourceNote source={r.source} verification={r.verification} />}
                     </div>
                     <SubmissionStatus s={latest} />
                   </div>
@@ -105,7 +109,11 @@ export function RequirementList({
                     </div>
                   )}
 
-                  {uploadAction && latest?.status !== "approved" && !blocking && (
+                  {uploadAction && latest?.status === "pending" && (
+                    <p className="mt-3 rounded-lg bg-surface px-3 py-2 text-xs text-muted">Waiting for review. You can upload a new version if it is returned.</p>
+                  )}
+
+                  {uploadAction && (!latest || latest.status === "rejected") && !blocking && (
                     <form action={uploadAction} className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                       <input type="hidden" name="requirement_id" value={r.id} />
                       <Input type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" />
