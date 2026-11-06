@@ -10,7 +10,8 @@ import type { Role } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-export default async function AccountsPage({ searchParams }: PageProps) {
+export default async function AccountsPage(props: PageProps) {
+  const searchParams = await props.searchParams;
   const me = await requireStaff();
   const isAdmin = me.role === "admin";
   const roleFilter = (searchParams?.role ?? "") as Role | "";

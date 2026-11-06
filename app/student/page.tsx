@@ -15,7 +15,8 @@ import type { PageProps } from "@/lib/flash";
 
 export const dynamic = "force-dynamic";
 
-export default async function StudentDashboard({ searchParams }: PageProps) {
+export default async function StudentDashboard(props: PageProps) {
+  const searchParams = await props.searchParams;
   const { me, bundle } = await getStudentBundle();
   const assessment = await getLatestAssessment(me.student_id);
 

@@ -8,7 +8,8 @@ import type { PageProps } from "@/lib/flash";
 
 export const dynamic = "force-dynamic";
 
-export default async function CoordinatorCompaniesPage({ searchParams }: PageProps) {
+export default async function CoordinatorCompaniesPage(props: PageProps) {
+  const searchParams = await props.searchParams;
   await requireStaff();
   const stats = await companyStats();
   return (

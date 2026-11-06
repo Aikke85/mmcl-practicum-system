@@ -8,7 +8,8 @@ import type { PageProps } from "@/lib/flash";
 
 export const dynamic = "force-dynamic";
 
-export default async function CoordinatorExportPage({ searchParams }: PageProps) {
+export default async function CoordinatorExportPage(props: PageProps) {
+  const searchParams = await props.searchParams;
   const me = await requireStaff();
   const terms = await listTerms();
   const term = terms.find((t) => t.id === searchParams?.term) ?? terms.find((t) => t.is_current) ?? terms[0];

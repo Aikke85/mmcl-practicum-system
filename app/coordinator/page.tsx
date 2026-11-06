@@ -12,7 +12,8 @@ import type { PageProps } from "@/lib/flash";
 
 export const dynamic = "force-dynamic";
 
-export default async function CoordinatorDashboard({ searchParams }: PageProps) {
+export default async function CoordinatorDashboard(props: PageProps) {
+  const searchParams = await props.searchParams;
   const { me, term, rows } = await coordinatorRows();
   if (!term) {
     return (

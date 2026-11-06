@@ -8,7 +8,8 @@ import { listCriteria } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-export default async function HostEvaluationPage({ searchParams }: PageProps) {
+export default async function HostEvaluationPage(props: PageProps) {
+  const searchParams = await props.searchParams;
   const { bundle } = await getStudentBundle();
   if (!bundle) return <Empty>No practicum term is open yet.</Empty>;
   const criteria = await listCriteria("host", true);

@@ -95,7 +95,8 @@ function PostingForm({ posting, companies, programs, me }: { posting?: Posting; 
   );
 }
 
-export default async function CoordinatorPostingsPage({ searchParams }: PageProps) {
+export default async function CoordinatorPostingsPage(props: PageProps) {
+  const searchParams = await props.searchParams;
   const me = await requireStaff();
   const [postings, companies, programs] = await Promise.all([listPostings(), listCompanies(), listPrograms()]);
   const visible = me.role === "admin" ? postings : postings.filter((p) => p.program_id === null || p.program_id === me.program_id);

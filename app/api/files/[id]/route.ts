@@ -11,7 +11,8 @@ export const dynamic = "force-dynamic";
 // HMAC-SHA256 signature, and decrypting it (Encrypt-then-MAC).
 // /api/files/<submission id>           requirement submission
 // /api/files/<report id>?kind=visit    adviser visit proof
-export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(request: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await getCurrentProfile();
   if (!me) return new NextResponse("Not signed in", { status: 401 });
 

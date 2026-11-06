@@ -10,7 +10,8 @@ import { assignAdviser } from "@/app/coordinator/actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function FacultyAssignmentPage({ searchParams }: PageProps) {
+export default async function FacultyAssignmentPage(props: PageProps) {
+  const searchParams = await props.searchParams;
   const { me, term, rows } = await coordinatorRows();
   const [allAdvisers, { data: allPlacements }] = await Promise.all([
     listProfiles({ role: "faculty", activeOnly: true }),

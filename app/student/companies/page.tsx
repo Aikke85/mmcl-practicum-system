@@ -13,7 +13,8 @@ import { listCompanies, listPostings } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-export default async function CompaniesPage({ searchParams }: PageProps) {
+export default async function CompaniesPage(props: PageProps) {
+  const searchParams = await props.searchParams;
   const me = await requireRole("student");
   const companies = await listCompanies();
   const assessment = await getLatestAssessment(me.student_id);

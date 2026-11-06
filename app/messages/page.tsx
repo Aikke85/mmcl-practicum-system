@@ -11,7 +11,8 @@ import type { Message } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-export default async function MessagesPage({ searchParams }: PageProps) {
+export default async function MessagesPage(props: PageProps) {
+  const searchParams = await props.searchParams;
   const me = await requireRole("student", "faculty", "coordinator", "hte", "admin");
   const contacts = await getContacts(me);
   const other = contacts.find((c) => c.id === searchParams?.with) ?? null;

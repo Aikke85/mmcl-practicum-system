@@ -12,7 +12,8 @@ import type { PageProps } from "@/lib/flash";
 
 export const dynamic = "force-dynamic";
 
-export default async function FacultyHome({ searchParams }: PageProps) {
+export default async function FacultyHome(props: PageProps) {
+  const searchParams = await props.searchParams;
   const me = await requireRole("faculty");
   const term = await getCurrentTerm();
   const rows = term && me.adviser_id ? await listPlacements(term.id, { adviserId: me.adviser_id }) : [];

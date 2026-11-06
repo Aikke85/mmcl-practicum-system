@@ -15,7 +15,8 @@ import { logVisit, reviewJournal, submitAdviserEvaluation } from "@/app/faculty/
 
 export const dynamic = "force-dynamic";
 
-export default async function FacultyStudentPage({ params, searchParams }: PageProps & { params: { id: string } }) {
+export default async function FacultyStudentPage(props: PageProps & { params: Promise<{ id: string }> }) {
+  const [params, searchParams] = await Promise.all([props.params, props.searchParams]);
   const me = await requireRole("faculty");
   const b = await loadPlacementBundle(params.id);
   if (!b || !me.adviser_id || b.placement.adviser_id !== me.adviser_id) notFound();

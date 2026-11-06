@@ -10,7 +10,8 @@ import { decideEndorsement } from "@/app/coordinator/actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function CoordinatorEndorsementsPage({ searchParams }: PageProps) {
+export default async function CoordinatorEndorsementsPage(props: PageProps) {
+  const searchParams = await props.searchParams;
   const { rows } = await coordinatorRows();
   const byPlacement = new Map(rows.map((r) => [r.id, r]));
   const all = await listEndorsements(Array.from(byPlacement.keys()));

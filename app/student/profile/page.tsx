@@ -8,7 +8,8 @@ import { saveProfile } from "@/app/student/actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function StudentProfilePage({ searchParams }: PageProps) {
+export default async function StudentProfilePage(props: PageProps) {
+  const searchParams = await props.searchParams;
   const me = await requireRole("student");
   const program = await getProgram(me.program_id);
 

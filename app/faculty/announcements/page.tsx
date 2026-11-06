@@ -7,7 +7,8 @@ import { postAdviseeAnnouncement } from "@/app/faculty/actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function FacultyAnnouncementsPage({ searchParams }: PageProps) {
+export default async function FacultyAnnouncementsPage(props: PageProps) {
+  const searchParams = await props.searchParams;
   const me = await requireRole("faculty");
   return (
     <>

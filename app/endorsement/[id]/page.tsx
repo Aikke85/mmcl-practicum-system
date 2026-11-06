@@ -10,7 +10,8 @@ export const dynamic = "force-dynamic";
 // Printable endorsement letter. The wording is a project default: the
 // institution's standard letter template (per program) has not been
 // collected yet (matrix row H-5), so replace this text once it is.
-export default async function EndorsementLetterPage({ params }: { params: { id: string } }) {
+export default async function EndorsementLetterPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await getCurrentProfile();
   if (!me) redirect("/login");
   const { data: row } = await db().from("student_hte_preference").select("placement_id").eq("preference_id", params.id).maybeSingle();

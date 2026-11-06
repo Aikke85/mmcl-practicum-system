@@ -8,7 +8,8 @@ import { uploadSubmission } from "@/app/student/actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function StudentRequirementsPage({ searchParams }: PageProps) {
+export default async function StudentRequirementsPage(props: PageProps) {
+  const searchParams = await props.searchParams;
   const { bundle } = await getStudentBundle();
   if (!bundle) return <Empty>No practicum term is open yet.</Empty>;
 

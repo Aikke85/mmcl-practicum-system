@@ -6,7 +6,8 @@ import { formatDateTime, type PageProps } from "@/lib/flash";
 
 export const dynamic = "force-dynamic";
 
-export default async function AuditPage({ searchParams }: PageProps) {
+export default async function AuditPage(props: PageProps) {
+  const searchParams = await props.searchParams;
   await requireStaff();
   const q = searchParams?.q?.trim() ?? "";
   let query = db().from("audit_log").select("*").order("created_at", { ascending: false }).limit(300);

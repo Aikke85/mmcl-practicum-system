@@ -67,7 +67,8 @@ function MoaForm({ moa, companies }: { moa?: Moa; companies: Company[] }) {
   );
 }
 
-export default async function MoaPage({ searchParams }: PageProps) {
+export default async function MoaPage(props: PageProps) {
+  const searchParams = await props.searchParams;
   await requireRole("admin");
   const filter = searchParams?.show ?? "all";
   const [companies, { data }] = await Promise.all([listCompanies(), db().from("moa").select("*").order("expiry_date", { ascending: true, nullsFirst: false })]);

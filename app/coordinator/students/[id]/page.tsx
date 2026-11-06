@@ -18,7 +18,8 @@ import { encodeGrade, reviewSubmission, toggleStep, updatePlacement } from "@/ap
 
 export const dynamic = "force-dynamic";
 
-export default async function CoordinatorStudentPage({ params, searchParams }: PageProps & { params: { id: string } }) {
+export default async function CoordinatorStudentPage(props: PageProps & { params: Promise<{ id: string }> }) {
+  const [params, searchParams] = await Promise.all([props.params, props.searchParams]);
   const me = await requireStaff();
   const b = await loadPlacementBundle(params.id);
   if (!b || !(await staffCovers(me, b.placement.student_id))) notFound();

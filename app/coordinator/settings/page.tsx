@@ -171,7 +171,8 @@ function ProgramForm({ program, departments }: { program?: Program; departments:
   );
 }
 
-export default async function SettingsPage({ searchParams }: PageProps) {
+export default async function SettingsPage(props: PageProps) {
+  const searchParams = await props.searchParams;
   const me = await requireStaff();
   const isAdmin = me.role === "admin";
   const tab = (searchParams?.tab ?? "programs") as keyof typeof TABS;

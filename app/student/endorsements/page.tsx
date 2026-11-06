@@ -11,7 +11,8 @@ import { listCompanies } from "@/lib/db";
 export const dynamic = "force-dynamic";
 
 
-export default async function StudentEndorsementsPage({ searchParams }: PageProps) {
+export default async function StudentEndorsementsPage(props: PageProps) {
+  const searchParams = await props.searchParams;
   const { bundle } = await getStudentBundle();
   if (!bundle) return <Empty>No practicum term is open yet.</Empty>;
   const companies = (await listCompanies()).filter((c) => c.moa_status === "active");

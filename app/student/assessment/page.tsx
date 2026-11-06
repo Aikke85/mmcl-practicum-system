@@ -12,7 +12,8 @@ export const dynamic = "force-dynamic";
 
 const SCALE = ["No experience", "Basic", "Working", "Proficient", "Advanced"];
 
-export default async function AssessmentPage({ searchParams }: PageProps) {
+export default async function AssessmentPage(props: PageProps) {
+  const searchParams = await props.searchParams;
   const me = await requireRole("student");
   const latest = await getLatestAssessment(me.student_id);
   const program = await getProgram(me.program_id);

@@ -5,7 +5,7 @@ import type { Profile, Role } from "@/lib/types";
 
 /** Returns the signed-in user's profile, or null. Verified with Supabase Auth. */
 export async function getCurrentProfile(): Promise<Profile | null> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();

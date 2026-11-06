@@ -16,7 +16,8 @@ const TARGETS = {
   everyone: "Everyone",
 };
 
-export default async function CoordinatorNotificationsPage({ searchParams }: PageProps) {
+export default async function CoordinatorNotificationsPage(props: PageProps) {
+  const searchParams = await props.searchParams;
   const me = await requireStaff();
   const { data } = await db()
     .from("audit_log")

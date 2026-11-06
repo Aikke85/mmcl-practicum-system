@@ -14,7 +14,8 @@ import { recordAttendance, reviewTimeRecord, submitPerformanceEvaluation, verify
 
 export const dynamic = "force-dynamic";
 
-export default async function TraineePage({ params, searchParams }: PageProps & { params: { id: string } }) {
+export default async function TraineePage(props: PageProps & { params: Promise<{ id: string }> }) {
+  const [params, searchParams] = await Promise.all([props.params, props.searchParams]);
   const me = await requireRole("hte");
   const b = await loadPlacementBundle(params.id);
   if (!b || !me.rep_id || b.placement.supervisor_id !== me.rep_id) notFound();

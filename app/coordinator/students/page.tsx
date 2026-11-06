@@ -9,7 +9,8 @@ import type { PageProps } from "@/lib/flash";
 
 export const dynamic = "force-dynamic";
 
-export default async function CoordinatorStudentsPage({ searchParams }: PageProps) {
+export default async function CoordinatorStudentsPage(props: PageProps) {
+  const searchParams = await props.searchParams;
   const { rows } = await coordinatorRows();
   const q = (searchParams?.q ?? "").toLowerCase();
   const status = searchParams?.status ?? "";

@@ -3,36 +3,38 @@
 This file contains the project-specific instructions for developing and maintaining this repository. Its purpose is to preserve the project's architecture decisions, the boundaries of the institutional evidence, the approval requirements, and development safety. It is self-contained: everything needed to work safely in this repository is stated here.
 
 ## 1. Project purpose
-CCIS Practicum Information System: a web app for managing student practicum (internship) placements and supervision. Three roles are represented in the code:
-- **Student:** skill assessment, company discovery, application tracking, messages.
-- **Faculty Adviser:** supervision management, company map, visit logs, reports.
-- **Practicum Coordinator:** student monitoring, faculty assignment, requirements review, export eligibility, notifications.
+Practicum Management System: a web app for managing student practicum (internship) placements and supervision. Five roles:
+- **Student:** progress tracker, skill assessment, company recommendations, endorsement requests, document uploads, daily time record, weekly journal, host evaluation, messages.
+- **Faculty Adviser:** assigned students, journal review, visit logs, P/F/C evaluation, announcements to advisees.
+- **Practicum Coordinator:** students of their program, endorsements, document review, adviser assignment, companies, accounts, reports, settings, final grades.
+- **Administrator:** everything the coordinator has, for every program, plus departments, programs, terms, MOAs and staff accounts.
+- **HTE Supervisor:** trainees, time record and journal review, attendance, performance evaluation.
 
 The project owner has set the target scope to the **whole school**, not only CCIS. "CCIS" in file names and UI text is legacy naming. Do not rename it unless asked.
 
 ## 2. Tech stack (verified from `package.json` and code)
-- Next.js 14.2.35 (App Router), React 18, TypeScript 5, Tailwind CSS 3, lucide-react.
-- Supabase (`@supabase/ssr`, `@supabase/supabase-js`) is the chosen backend (decision A1).
-- **The README still describes Firebase/Firestore. That is outdated. Follow the code and the decision record, not the README.**
+- Next.js 15 (App Router), React 19, TypeScript 5, Tailwind CSS 3, lucide-react, ESLint 9 (`eslint.config.mjs`).
+- In Next.js 15, page `params` and `searchParams`, and `cookies()`, are promises: await them.
+- Supabase (`@supabase/ssr`, `@supabase/supabase-js`): Auth, Postgres and Storage (decision A1).
 - Environment values live in `.env.local` (gitignored). Do not read, print, copy, or modify them unless the task requires it, and never expose their values.
 
 ## 3. Project structure
-- `app/`: routes. `login/`, `student/`, `faculty/`, `coordinator/` (with sub-pages: students, students/[id], faculty, requirements, export, notifications), `supabase-test/` (temporary diagnostic route).
-- `components/layout/AppShell.tsx`: responsive shell (sidebar, top bar, mobile tab bar).
-- `components/ui/`: shared UI pieces (Bar, Card, Logo, MapPanel, Pill).
-- `lib/`: `data.ts`, `coordinator-mock-data.ts` (mock data), `demo-auth.ts` (demo login).
-- `utils/supabase/`: browser, server, and middleware Supabase helpers.
-- `middleware.ts`: route protection.
+- `app/`: routes per role (`student/`, `faculty/`, `coordinator/` (also used by admins), `hte/`), plus `login/`, `messages/`, `faq/`, `endorsement/[id]` (printable letter) and `api/` (file downloads, CSV exports). Server actions live in each role's `actions.ts`.
+- `components/layout/`: `AppShell.tsx` (responsive shell), `PortalLayout.tsx`, `RoleShell.tsx`.
+- `components/ui/`: shared pieces (Card, Pill, Bar, Form fields and buttons, Table, Logo).
+- `components/practicum/`: feature components shared by several roles.
+- `lib/`: `auth.ts` (role checks), `access.ts` (who may see a placement), `db.ts` (queries and row mapping), `practicum.ts` (placement bundle, hours, phase locks), `crypto.ts` (Encrypt-then-MAC), `files.ts` (upload checks), `flash.ts` (form helpers and messages), `paths.ts` (safe redirects), `reports.ts`, `recommend.ts`, `constants.ts` and `types.ts`.
+- `utils/supabase/`: browser, server, middleware and secret-key (`admin.ts`, server-only) clients.
+- `supabase/migrations/`: every database change, timestamp-named. See `SETUP.md`.
 - `docs/architecture/`: decision record, evidence matrix, evidence requests, analysis, collection guide.
 - `docs/evidence/institutional/`: source PDFs (read-only evidence, never edit).
 
 ## 4. Current implementation state
-**Prototype / mock / demo behavior. Do not describe any of this as production-ready:**
-- **Data:** the dashboard and detail pages appear to render from hard-coded mock data. This is inferred from their imports of `lib/data.ts`, `lib/coordinator-mock-data.ts`, and `app/coordinator/students/student-data.ts`, and not every page was read line by line. Confirm for the specific page before relying on it. Those three mock datasets use different status and stage vocabularies.
-- **Login:** a **demo only**. It stores a role in `localStorage` and a client-set cookie and does not call Supabase sign-in. The cookie is user-controlled, so it is **not real security**. The code itself calls it temporary and for UI testing.
-- **Middleware:** `middleware.ts` honors that demo cookie. With no demo cookie, it falls back to a Supabase session check.
-- **Supabase:** client, server, and middleware helpers exist, and sign-out is wired in `AppShell`. No sign-in flow, tables, schema, row-level security, or data-access code exist in the repo. What the remote Supabase project contains is unknown.
-- **Not built:** real authentication, database schema, document upload, notifications backend, export logic, role-based access, field-level encryption.
+- **Auth:** Supabase Auth sign-in. Every portal layout and server action checks the role on the server (`lib/auth.ts`, `lib/access.ts`).
+- **Data:** the database is reached only from the server with the secret key. Row-level security is on for every table with no policies, so the public key can read nothing; all permission rules live in the server code.
+- **Files:** uploads are encrypted (AES-256-CBC + HMAC-SHA256) before they reach the private `documents` bucket and checked before they are opened.
+- **Workflow rules:** statuses, checklists, required hours and similar rules are project settings or working decisions, not confirmed institutional rules (see section 5).
+- **Not built:** password reset by email, email/SMS notifications, automated tests.
 
 Do not describe planned features as implemented.
 
@@ -82,7 +84,7 @@ Approval of one task is not approval of a later one. The untracked `docs/` folde
 Current scripts (`package.json`): `dev`, `build`, `start`, `lint`.
 - **No test runner exists.** Never claim tests passed. State that none exist.
 - After meaningful changes, run `npm run build` (includes the type check). `npx tsc --noEmit` is acceptable as a faster type check.
-- `npm run lint` uses `next lint`, but no ESLint config or ESLint dependency was found, so it may prompt interactive setup. Do not run it blindly. Check the setup first and report what you found.
+- `npm run lint` runs ESLint 9 with `eslint.config.mjs` (Next.js core-web-vitals and TypeScript rules).
 - Written code is not "done". Done means the behavior works, relevant existing behavior still works, and the relevant checks pass. If a check fails, investigate whether the change caused it.
 - Report results honestly, including what could not be verified and why. For UI changes, check the affected routes when feasible.
 - Verify that a fix addresses the underlying cause, not only the visible error.

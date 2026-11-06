@@ -1,7 +1,10 @@
 import { redirect } from "next/navigation";
 import { safePath } from "@/lib/paths";
 
-export type PageProps = { searchParams?: { ok?: string; error?: string; [key: string]: string | undefined } };
+export type SearchParams = { ok?: string; error?: string; [key: string]: string | undefined };
+
+// Next.js 15 passes searchParams (and params) as promises.
+export type PageProps = { searchParams: Promise<SearchParams> };
 
 function withParam(path: string, key: "ok" | "error", message: string) {
   // Keep other query parameters (for example ?tab=), replace any earlier message.

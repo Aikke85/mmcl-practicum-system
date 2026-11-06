@@ -11,7 +11,8 @@ import type { Submission } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-export default async function RequirementsQueuePage({ searchParams }: PageProps) {
+export default async function RequirementsQueuePage(props: PageProps) {
+  const searchParams = await props.searchParams;
   const { rows } = await coordinatorRows();
   const byPlacement = new Map(rows.map((r) => [r.id, r]));
   const [{ data: subs }, stages] = await Promise.all([

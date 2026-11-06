@@ -17,7 +17,8 @@ function mondayOf(date: Date) {
   return d.toISOString().slice(0, 10);
 }
 
-export default async function StudentReportsPage({ searchParams }: PageProps) {
+export default async function StudentReportsPage(props: PageProps) {
+  const searchParams = await props.searchParams;
   const { bundle } = await getStudentBundle();
   if (!bundle) return <Empty>No practicum term is open yet.</Empty>;
   const placed = Boolean(bundle.company);

@@ -18,7 +18,8 @@ const NOTES: Record<ReportKey, string> = {
     "The companies and students each adviser must visit, with visit status. Amounts and the honoraria request itself are not included until that procedure is confirmed.",
 };
 
-export default async function CoordinatorReportsPage({ searchParams }: PageProps) {
+export default async function CoordinatorReportsPage(props: PageProps) {
+  const searchParams = await props.searchParams;
   const me = await requireStaff();
   const requested = searchParams?.r;
   const key: ReportKey = isReportKey(requested) ? requested : "feedback";
