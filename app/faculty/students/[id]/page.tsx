@@ -62,7 +62,7 @@ export default async function FacultyStudentPage(props: PageProps & { params: Pr
                     <form action={reviewJournal} className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end">
                       <input type="hidden" name="placement_id" value={b.placement.id} />
                       <input type="hidden" name="journal_id" value={j.id} />
-                      <Input name="remarks" placeholder="Remarks (required when returning)" maxLength={1000} />
+                      <Input aria-label="Remarks" name="remarks" placeholder="Remarks (required when returning)" maxLength={1000} />
                       <div className="flex gap-2">
                         <Button name="decision" value="acknowledged" variant="success" disabled={Boolean(b.placement.supervisor_id) && j.rep_status !== "approved"}>
                           Acknowledge

@@ -12,6 +12,15 @@ function actionLabel(action: string) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+// "key: value · key: value", leaving out empty values so the table never shows a raw "null".
+function detailsText(details: unknown): string {
+  if (!details || typeof details !== "object") return details ? String(details) : "";
+  return Object.entries(details as Record<string, unknown>)
+    .filter(([, v]) => v !== null && v !== undefined && v !== "")
+    .map(([k, v]) => `${k.replace(/_/g, " ")}: ${typeof v === "object" ? JSON.stringify(v) : String(v)}`)
+    .join(" · ");
+}
+
 export default async function AuditPage(props: PageProps) {
   const searchParams = await props.searchParams;
   await requireStaff();
@@ -24,7 +33,7 @@ export default async function AuditPage(props: PageProps) {
     <Card title="Audit log">
       <p className="mb-3 text-xs text-muted-light">Every key action, with who did it and when. Entries cannot be edited or deleted.</p>
       <form method="get" className="mb-3 flex gap-2">
-        <Input name="q" defaultValue={q} placeholder="Filter by action or email, e.g. submission or login" className="max-w-sm" />
+        <Input aria-label="Filter audit log" name="q" defaultValue={q} placeholder="Filter by action or email, e.g. submission or login" className="max-w-sm" />
         <Button variant="secondary">Filter</Button>
       </form>
       {(data ?? []).length === 0 ? (
@@ -42,12 +51,14 @@ export default async function AuditPage(props: PageProps) {
                 {row.entity as string} {row.entity_id ? `· ${(row.entity_id as string).slice(0, 8)}` : ""}
               </Td>
               <Td className="text-xs text-muted">
-                {row.details ? (
+                {detailsText(row.details) ? (
                   // td ignores max-width in an auto-layout table, so the truncation lives on an inner span.
-                  <span className="inline-block max-w-[220px] sm:max-w-[260px] truncate align-bottom" title={JSON.stringify(row.details)}>
-                    {JSON.stringify(row.details)}
+                  <span className="inline-block max-w-[220px] sm:max-w-[260px] truncate align-bottom" title={detailsText(row.details)}>
+                    {detailsText(row.details)}
                   </span>
-                ) : null}
+                ) : (
+                  "—"
+                )}
               </Td>
             </tr>
           ))}

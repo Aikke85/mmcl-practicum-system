@@ -50,7 +50,7 @@ export default async function CoordinatorEndorsementsPage(props: PageProps) {
                   </div>
                   <form action={decideEndorsement} className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end">
                     <input type="hidden" name="endorsement_id" value={e.id} />
-                    <Input name="remarks" placeholder="Remarks (required when declining)" maxLength={500} />
+                    <Input aria-label="Remarks" name="remarks" placeholder="Remarks (required when declining)" maxLength={500} />
                     <div className="flex gap-2">
                       <Button
                         name="decision"

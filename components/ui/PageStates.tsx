@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import { BUTTON, BUTTON_BASE } from "@/components/ui/SubmitButton";
+import { BUTTON, BUTTON_BASE } from "@/components/ui/button-styles";
 
 /** Shown while a portal page loads its data (each portal's loading.tsx). */
 export function PageLoading() {

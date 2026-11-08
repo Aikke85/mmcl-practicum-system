@@ -105,9 +105,14 @@ export function AppShell({
     router.refresh();
   }
 
-  const isActive = (href: string) => pathname === href || (href !== homeHref && pathname.startsWith(`${href}/`));
+  // The menu item whose path is the longest match for the current page, so detail pages
+  // (e.g. /faculty/students/[id]) still highlight their section, including the home item.
+  const activeHref = items
+    .filter((it) => pathname === it.href || pathname.startsWith(`${it.href}/`))
+    .reduce<string | null>((best, it) => (!best || it.href.length > best.length ? it.href : best), null);
+  const isActive = (href: string) => href === activeHref;
   // On a sub-page (e.g. a student's detail page) the phone top bar shows a back arrow to its section.
-  const parent = items.find((it) => it.href !== pathname && isActive(it.href));
+  const parent = items.find((it) => it.href === activeHref && it.href !== pathname);
   const marked = items.filter((it) => it.mobile);
   const tabs = (marked.length ? marked : items).slice(0, 4);
   const moreActive = !tabs.some((it) => isActive(it.href));
@@ -123,10 +128,10 @@ export function AppShell({
     <Link
       href={`${homeHref}#notifications`}
       aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
-      className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink hover:bg-surface"
+      className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink hover:bg-surface"
     >
       <Bell size={19} />
-      {Boolean(unread) && <span className="absolute right-2 top-1.5 h-2 w-2 rounded-full bg-brand ring-2 ring-white" />}
+      {Boolean(unread) && <span className="absolute right-3 top-2.5 h-2 w-2 rounded-full bg-brand ring-2 ring-white" />}
     </Link>
   );
 
@@ -134,7 +139,7 @@ export function AppShell({
     <div className="flex h-dvh flex-col overflow-hidden bg-surface md:flex-row">
       <header className="fixed inset-x-0 top-0 z-20 flex h-14 items-center gap-2 border-b border-border bg-white px-3 md:h-[92px] md:gap-0 md:px-8">
         {parent && (
-          <Link href={parent.href} aria-label={`Back to ${parent.label}`} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink hover:bg-surface md:hidden">
+          <Link href={parent.href} aria-label={`Back to ${parent.label}`} className="-ml-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink hover:bg-surface md:hidden">
             <ArrowLeft size={19} />
           </Link>
         )}
@@ -243,7 +248,7 @@ export function AppShell({
                 <p className="truncate text-sm font-semibold text-ink">{name}</p>
                 <p className="truncate text-xs text-muted">{sub}</p>
               </div>
-              <button type="button" onClick={() => setMoreOpen(false)} aria-label="Close menu" className="flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-surface">
+              <button type="button" onClick={() => setMoreOpen(false)} aria-label="Close menu" className="flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-surface">
                 <X size={18} />
               </button>
             </div>

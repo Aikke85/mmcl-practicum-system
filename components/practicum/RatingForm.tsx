@@ -36,7 +36,7 @@ export function RatingForm({
           </div>
         </div>
       ))}
-      <Textarea name="comments" rows={3} placeholder="Comments" defaultValue={existing?.comments ?? ""} maxLength={4000} />
+      <Textarea aria-label="Comments" name="comments" rows={3} placeholder="Comments" defaultValue={existing?.comments ?? ""} maxLength={4000} />
       <Button>{submitLabel}</Button>
     </form>
   );

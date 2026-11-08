@@ -95,11 +95,11 @@ export default async function TraineePage(props: PageProps & { params: Promise<{
                     <input type="hidden" name="dtr_id" value={r.id} />
                     {r.status === "pending" ? (
                       <>
-                        <Select name="attendance" defaultValue={r.attendance ?? "present"} className="sm:max-w-[130px]">
+                        <Select aria-label="Attendance" name="attendance" defaultValue={r.attendance ?? "present"} className="sm:max-w-[130px]">
                           <option value="present">Present</option>
                           <option value="late">Late</option>
                         </Select>
-                        <Input name="reason" placeholder="Reason (optional)" maxLength={300} />
+                        <Input aria-label="Reason (optional)" name="reason" placeholder="Reason (optional)" maxLength={300} />
                         <div className="flex gap-2">
                           <Button name="decision" value="approved" variant="success">
                             Approve
@@ -142,7 +142,7 @@ export default async function TraineePage(props: PageProps & { params: Promise<{
                     <p className="text-xs text-muted">Acknowledged by the adviser. This week is closed.</p>
                   ) : j.rep_status === "pending" ? (
                     <>
-                      <Input name="reason" placeholder="Reason (optional)" maxLength={500} />
+                      <Input aria-label="Reason (optional)" name="reason" placeholder="Reason (optional)" maxLength={500} />
                       <div className="flex gap-2">
                         <Button name="decision" value="approved" variant="success">
                           Approve

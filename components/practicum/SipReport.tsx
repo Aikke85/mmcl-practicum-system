@@ -1,4 +1,5 @@
 import { Card } from "@/components/ui/Card";
+import { BUTTON, BUTTON_BASE } from "@/components/ui/button-styles";
 import { Empty, Select, Button } from "@/components/ui/Form";
 import { PrintButton } from "@/components/practicum/PrintButton";
 import type { Term } from "@/lib/types";
@@ -12,7 +13,7 @@ export function SipReport({ rows, terms, termId, path }: { rows: Record<string, 
       title="Student Internship Program (SIP) report"
       action={
         <div className="flex gap-2 print:hidden">
-          <a href={`/api/export/sip?term=${termId}`} className="rounded-full border border-border px-4 py-2 text-xs font-semibold text-ink hover:bg-surface">
+          <a href={`/api/export/sip?term=${termId}`} className={`${BUTTON_BASE} ${BUTTON.secondary}`}>
             Download CSV
           </a>
           <PrintButton />
@@ -20,7 +21,7 @@ export function SipReport({ rows, terms, termId, path }: { rows: Record<string, 
       }
     >
       <form method="get" action={path} className="mb-4 flex items-end gap-2 print:hidden">
-        <Select name="term" defaultValue={termId} className="max-w-xs">
+        <Select aria-label="Term" name="term" defaultValue={termId} className="max-w-xs">
           {terms.map((t) => (
             <option key={t.id} value={t.id}>
               {t.name}

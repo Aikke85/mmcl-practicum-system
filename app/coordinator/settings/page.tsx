@@ -22,7 +22,7 @@ const TABS = {
 
 function ActiveSelect({ value }: { value?: boolean }) {
   return (
-    <Select name="active" defaultValue={value === false ? "0" : "1"}>
+    <Select aria-label="Visibility" name="active" defaultValue={value === false ? "0" : "1"}>
       <option value="1">Active</option>
       <option value="0">Hidden</option>
     </Select>
@@ -222,8 +222,8 @@ export default async function SettingsPage(props: PageProps) {
             </Table>
             {isAdmin && (
               <form action={saveDepartment} className="mt-4 grid gap-2 md:grid-cols-[120px_1fr_auto]">
-                <Input name="code" required placeholder="Code" maxLength={20} />
-                <Input name="name" required placeholder="Department or college name" maxLength={200} />
+                <Input aria-label="Department code" name="code" required placeholder="Code" maxLength={20} />
+                <Input aria-label="Department or college name" name="name" required placeholder="Department or college name" maxLength={200} />
                 <Button>Add department</Button>
               </form>
             )}
@@ -266,7 +266,9 @@ export default async function SettingsPage(props: PageProps) {
                     {isAdmin && !t.is_current && (
                       <form action={setCurrentTerm}>
                         <input type="hidden" name="id" value={t.id} />
-                        <button className="text-xs font-semibold text-brand">Make current</button>
+                        <Button variant="secondary" pendingText="Switching…" confirm={`Make ${t.name} the current term? Every portal will switch to this term.`}>
+                          Make current
+                        </Button>
                       </form>
                     )}
                   </Td>
@@ -345,13 +347,13 @@ export default async function SettingsPage(props: PageProps) {
               isAdmin ? (
                 <form key={c.id} action={saveCriterion} className="grid gap-2 rounded-lg border border-border p-2 md:grid-cols-[130px_1fr_70px_1fr_110px_auto]">
                   <input type="hidden" name="id" value={c.id} />
-                  <Select name="kind" defaultValue={c.kind}>
+                  <Select aria-label="Criterion type" name="kind" defaultValue={c.kind}>
                     <option value="performance">Performance</option>
                     <option value="host">Host</option>
                   </Select>
-                  <Input name="label" defaultValue={c.label} required maxLength={300} />
-                  <Input type="number" name="sort" defaultValue={c.sort} />
-                  <Input name="source" defaultValue={c.source ?? ""} placeholder="Source" maxLength={300} />
+                  <Input aria-label="Criterion" name="label" defaultValue={c.label} required maxLength={300} />
+                  <Input aria-label="Sort order" type="number" name="sort" defaultValue={c.sort} />
+                  <Input aria-label="Source" name="source" defaultValue={c.source ?? ""} placeholder="Source" maxLength={300} />
                   <ActiveSelect value={c.active} />
                   <Button variant="secondary">Save</Button>
                 </form>
@@ -363,13 +365,13 @@ export default async function SettingsPage(props: PageProps) {
             )}
             {isAdmin && (
               <form action={saveCriterion} className="grid gap-2 rounded-lg border border-dashed border-border p-2 md:grid-cols-[130px_1fr_70px_1fr_110px_auto]">
-                <Select name="kind" defaultValue="performance">
+                <Select aria-label="Criterion type" name="kind" defaultValue="performance">
                   <option value="performance">Performance</option>
                   <option value="host">Host</option>
                 </Select>
-                <Input name="label" placeholder="New criterion" required maxLength={300} />
-                <Input type="number" name="sort" defaultValue={0} />
-                <Input name="source" placeholder="Source" maxLength={300} />
+                <Input aria-label="New criterion" name="label" placeholder="New criterion" required maxLength={300} />
+                <Input aria-label="Sort order" type="number" name="sort" defaultValue={0} />
+                <Input aria-label="Source" name="source" placeholder="Source" maxLength={300} />
                 <ActiveSelect />
                 <Button>Add</Button>
               </form>
@@ -395,14 +397,15 @@ export default async function SettingsPage(props: PageProps) {
                 <form action={saveAssessment} className="mt-3 space-y-2">
                   <input type="hidden" name="program_id" value={program.id} />
                   {assessment && <input type="hidden" name="assessment_id" value={assessment.id} />}
-                  <Input name="title" defaultValue={assessment?.title ?? `${program.code} skill assessment`} maxLength={200} />
+                  <Input aria-label="Assessment title" name="title" defaultValue={assessment?.title ?? `${program.code} skill assessment`} maxLength={200} />
                   <Textarea
+                    aria-label="Assessment items, one per line"
                     name="items"
                     rows={10}
                     defaultValue={(assessment?.items ?? []).map((i) => `${i.cluster}: ${i.prompt}`).join("\n")}
                     placeholder={"software: I can build a working application from a written requirement."}
                   />
-                  <Input name="source" defaultValue={assessment?.source ?? ""} placeholder="Source of the items" maxLength={300} />
+                  <Input aria-label="Source of the items" name="source" defaultValue={assessment?.source ?? ""} placeholder="Source of the items" maxLength={300} />
                   <Button>Save assessment</Button>
                 </form>
               </details>

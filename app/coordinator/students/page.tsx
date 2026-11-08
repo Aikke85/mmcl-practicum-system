@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BUTTON, BUTTON_BASE } from "@/components/ui/button-styles";
 import { Card } from "@/components/ui/Card";
 import { Button, Empty, Input, Select, Table, Td } from "@/components/ui/Form";
 import { StatusPill } from "@/components/practicum/Tracker";
@@ -26,8 +27,8 @@ export default async function CoordinatorStudentsPage(props: PageProps) {
   return (
     <Card title={`Students (${filtered.length})`}>
       <form method="get" className="mb-4 grid gap-2 sm:grid-cols-[1fr_180px_140px_auto]">
-        <Input name="q" placeholder="Search name, number, company, email" defaultValue={searchParams?.q ?? ""} />
-        <Select name="status" defaultValue={status}>
+        <Input aria-label="Search students" name="q" placeholder="Search name, number, company, email" defaultValue={searchParams?.q ?? ""} />
+        <Select aria-label="Status" name="status" defaultValue={status}>
           <option value="">All statuses</option>
           {STATUSES.map((s) => (
             <option key={s} value={s}>
@@ -35,7 +36,7 @@ export default async function CoordinatorStudentsPage(props: PageProps) {
             </option>
           ))}
         </Select>
-        <Select name="program" defaultValue={program}>
+        <Select aria-label="Program" name="program" defaultValue={program}>
           <option value="">All programs</option>
           {programs.map((p) => (
             <option key={p}>{p}</option>
@@ -67,8 +68,8 @@ export default async function CoordinatorStudentsPage(props: PageProps) {
                 </Td>
                 <Td>{r.final_grade ?? r.adviser_eval ?? "—"}</Td>
                 <Td>
-                  <Link href={`/coordinator/students/${r.id}`} className="text-xs font-semibold text-brand">
-                    Manage
+                  <Link href={`/coordinator/students/${r.id}`} className={`${BUTTON_BASE} ${BUTTON.secondary} whitespace-nowrap`} aria-label={`Open ${r.student.full_name}`}>
+                    Open
                   </Link>
                 </Td>
               </tr>

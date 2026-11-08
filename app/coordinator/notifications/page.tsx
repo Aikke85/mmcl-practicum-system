@@ -50,7 +50,9 @@ export default async function CoordinatorNotificationsPage(props: PageProps) {
             </Field>
           </div>
           <div>
-            <Button>Send</Button>
+            <Button pendingText="Sending…" confirm="Send this announcement now? Everyone in the selected audience will see it.">
+              Send
+            </Button>
           </div>
         </form>
       </Card>

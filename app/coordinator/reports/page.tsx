@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
+import { BUTTON, BUTTON_BASE } from "@/components/ui/button-styles";
 import { Button, Empty, Select } from "@/components/ui/Form";
 import { PrintButton } from "@/components/practicum/PrintButton";
 import { requireStaff } from "@/lib/auth";
@@ -38,7 +39,8 @@ export default async function CoordinatorReportsPage(props: PageProps) {
           <Link
             key={k}
             href={`/coordinator/reports?r=${k}&term=${term.id}`}
-            className={`rounded-full px-3 py-1.5 font-semibold ${k === key ? "bg-brand text-white" : "border border-border bg-white text-ink hover:bg-surface"}`}
+            aria-current={k === key ? "page" : undefined}
+            className={`inline-flex min-h-10 items-center rounded-full px-3 py-1.5 font-semibold ${k === key ? "bg-brand text-white" : "border border-border bg-white text-ink hover:bg-surface"}`}
           >
             {REPORTS[k]}
           </Link>
@@ -48,7 +50,7 @@ export default async function CoordinatorReportsPage(props: PageProps) {
         title={REPORTS[key]}
         action={
           <div className="flex gap-2 print:hidden">
-            <a href={`/api/export/report?${query}`} className="rounded-full border border-border px-4 py-2 text-xs font-semibold text-ink hover:bg-surface">
+            <a href={`/api/export/report?${query}`} className={`${BUTTON_BASE} ${BUTTON.secondary}`}>
               Download CSV
             </a>
             <PrintButton />
@@ -57,7 +59,7 @@ export default async function CoordinatorReportsPage(props: PageProps) {
       >
         <form method="get" action="/coordinator/reports" className="mb-4 flex flex-wrap items-end gap-2 print:hidden">
           <input type="hidden" name="r" value={key} />
-          <Select name="term" defaultValue={term.id} className="max-w-xs">
+          <Select aria-label="Term" name="term" defaultValue={term.id} className="max-w-xs">
             {terms.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.name}
@@ -65,7 +67,7 @@ export default async function CoordinatorReportsPage(props: PageProps) {
             ))}
           </Select>
           {key === "feedback" && (
-            <Select name="moa" defaultValue={moa} className="max-w-xs">
+            <Select aria-label="MOA filter" name="moa" defaultValue={moa} className="max-w-xs">
               <option value="">With or without MOA</option>
               <option value="with">With an active MOA</option>
               <option value="without">Without an active MOA</option>

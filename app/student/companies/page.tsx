@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Building2, MapPin } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
+import { BUTTON, BUTTON_BASE } from "@/components/ui/button-styles";
 import { Button, Empty, Flash, Input, Select } from "@/components/ui/Form";
 import { CompanyMap } from "@/components/practicum/CompanyMap";
 import { SkillTags } from "@/components/practicum/CompanyTable";
@@ -87,7 +88,7 @@ export default async function CompaniesPage(props: PageProps) {
                   <div className="flex items-center gap-2">
                     {assessment.state === "ok" && match !== null && <Pill tone={meetsAll ? "green" : match >= 75 ? "amber" : "neutral"}>{match}% match</Pill>}
                     {match === null && <Pill>No documented requirements</Pill>}
-                    <Link href={`/student/endorsements?company=${c.id}${match !== null && assessment.state === "ok" ? "&source=sba_recommended" : ""}`} className="rounded-full bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">
+                    <Link href={`/student/endorsements?company=${c.id}${match !== null && assessment.state === "ok" ? "&source=sba_recommended" : ""}`} className={`${BUTTON_BASE} ${BUTTON.primary}`}>
                       Request endorsement
                     </Link>
                   </div>
@@ -117,8 +118,8 @@ export default async function CompaniesPage(props: PageProps) {
 
       <Card title="Internship postings">
         <form method="get" action="/student/companies" className="mb-4 grid gap-2 sm:grid-cols-4 sm:items-center">
-          <Input name="q" defaultValue={searchParams?.q ?? ""} placeholder="Search title, company or skill" />
-          <Select name="tag" defaultValue={tag}>
+          <Input aria-label="Search postings" name="q" defaultValue={searchParams?.q ?? ""} placeholder="Search title, company or skill" />
+          <Select aria-label="Skill" name="tag" defaultValue={tag}>
             <option value="">Any skill</option>
             {allTags.map((t) => (
               <option key={t} value={t}>
@@ -126,7 +127,7 @@ export default async function CompaniesPage(props: PageProps) {
               </option>
             ))}
           </Select>
-          <Select name="type" defaultValue={type}>
+          <Select aria-label="OJT type" name="type" defaultValue={type}>
             <option value="">Any OJT type</option>
             {Object.entries(OJT_TYPE_LABEL).map(([k, v]) => (
               <option key={k} value={k}>
@@ -158,7 +159,7 @@ export default async function CompaniesPage(props: PageProps) {
                     {assessment.state === "ok" && match !== null && <Pill tone={meetsAll ? "green" : match >= 75 ? "amber" : "neutral"}>{match}% match</Pill>}
                     <Link
                       href={`/student/endorsements?company=${c.id}${match !== null && assessment.state === "ok" ? "&source=sba_recommended" : ""}`}
-                      className="rounded-full bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+                      className={`${BUTTON_BASE} ${BUTTON.primary}`}
                     >
                       Request endorsement
                     </Link>

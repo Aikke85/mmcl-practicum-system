@@ -121,7 +121,7 @@ export default async function MoaPage(props: PageProps) {
                 <tr key={m.id}>
                   <Td className="font-medium text-ink">{names.get(m.company_id) ?? "Unknown company"}</Td>
                   <Td>
-                    <Pill tone={MOA_TONE[status]}>{status}</Pill>
+                    <Pill tone={MOA_TONE[status]}>{status.charAt(0).toUpperCase() + status.slice(1)}</Pill>
                   </Td>
                   <Td>{formatDate(m.date_signed)}</Td>
                   <Td>

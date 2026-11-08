@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BUTTON, BUTTON_BASE } from "@/components/ui/button-styles";
 import { Card } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
 import { Button, Empty, Flash, Table, Td } from "@/components/ui/Form";
@@ -75,7 +76,7 @@ export default async function HteHome(props: PageProps) {
                   </Td>
                   <Td>{evaluated.has(r.id) ? <Pill tone="green">Submitted</Pill> : <Pill>Pending</Pill>}</Td>
                   <Td>
-                    <Link href={`/hte/trainees/${r.id}`} className="text-xs font-semibold text-brand">
+                    <Link href={`/hte/trainees/${r.id}`} className={`${BUTTON_BASE} ${BUTTON.secondary} whitespace-nowrap`} aria-label={`Open ${r.student.full_name}`}>
                       Open
                     </Link>
                   </Td>

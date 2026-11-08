@@ -37,7 +37,8 @@ export default async function MessagesPage(props: PageProps) {
     <>
       <Flash searchParams={searchParams} />
       <div className="grid gap-5 lg:grid-cols-3">
-        <Card title="Contacts" className="lg:col-span-1">
+        {/* On a phone an open conversation takes the screen; "All contacts" goes back to the list. */}
+        <Card title="Contacts" className={`lg:col-span-1 ${other ? "hidden lg:block" : ""}`}>
           {contacts.length === 0 ? (
             <Empty>No contacts yet. Contacts appear once you are assigned.</Empty>
           ) : (
@@ -69,9 +70,13 @@ export default async function MessagesPage(props: PageProps) {
             <Empty>Choose a contact to read or send messages.</Empty>
           ) : (
             <>
-              <div className="mb-4 max-h-[420px] space-y-3 overflow-y-auto">
+              <Link href="/messages" className="-mt-1 mb-3 inline-flex min-h-10 items-center text-xs font-semibold text-info lg:hidden">
+                ← All contacts
+              </Link>
+              {/* Newest message first in a reversed column, so the scroller opens at the latest message. */}
+              <div className="mb-4 flex max-h-[60dvh] flex-col-reverse gap-3 overflow-y-auto lg:max-h-[420px]">
                 {thread.length === 0 && <Empty>No messages yet.</Empty>}
-                {thread.map((m) => (
+                {[...thread].reverse().map((m) => (
                   <div key={m.id} className={`flex ${m.sender_id === me.id ? "justify-end" : "justify-start"}`}>
                     <div className={`max-w-[80%] rounded-xl px-3.5 py-2 text-sm ${m.sender_id === me.id ? "bg-navy text-white" : "bg-surface text-ink"}`}>
                       <p className="whitespace-pre-wrap">{m.body}</p>
@@ -82,7 +87,7 @@ export default async function MessagesPage(props: PageProps) {
               </div>
               <form action={sendMessage} className="flex items-end gap-2">
                 <input type="hidden" name="to" value={other.id} />
-                <Textarea name="body" rows={2} placeholder="Write a message" required maxLength={4000} />
+                <Textarea aria-label="Message" name="body" rows={2} placeholder="Write a message" required maxLength={4000} />
                 <Button>Send</Button>
               </form>
             </>

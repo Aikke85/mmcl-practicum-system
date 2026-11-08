@@ -60,7 +60,7 @@ export default async function RequirementsQueuePage(props: PageProps) {
                     <input type="hidden" name="submission_id" value={s.id} />
                     <input type="hidden" name="placement_id" value={s.placement_id} />
                     <input type="hidden" name="back" value="/coordinator/requirements" />
-                    <Input name="remarks" placeholder="Remarks (required when returning)" maxLength={1000} />
+                    <Input aria-label="Remarks" name="remarks" placeholder="Remarks (required when returning)" maxLength={1000} />
                     <div className="flex gap-2">
                       <Button name="decision" value="approved" variant="success">
                         Approve

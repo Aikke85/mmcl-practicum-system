@@ -77,8 +77,8 @@ export default async function AccountsPage(props: PageProps) {
             </Field>
             <Field label="Section / year level">
               <div className="flex gap-2">
-                <Input name="section" maxLength={40} placeholder="Section" />
-                <Input type="number" name="year_level" min={1} max={6} placeholder="Year" className="w-20" />
+                <Input aria-label="Section" name="section" maxLength={40} placeholder="Section" />
+                <Input aria-label="Year level" type="number" name="year_level" min={1} max={6} placeholder="Year" className="w-20" />
               </div>
             </Field>
             <Field label="Position" hint="HTE supervisors only.">
@@ -111,7 +111,7 @@ export default async function AccountsPage(props: PageProps) {
 
       <Card title={`Accounts (${visible.length})`}>
         <form method="get" className="mb-3 flex gap-2">
-          <Select name="role" defaultValue={roleFilter} className="max-w-xs">
+          <Select aria-label="Role filter" name="role" defaultValue={roleFilter} className="max-w-xs">
             <option value="">All roles</option>
             {(Object.keys(ROLE_LABEL) as Role[]).map((r) => (
               <option key={r} value={r}>
@@ -138,13 +138,19 @@ export default async function AccountsPage(props: PageProps) {
                     <form action={setAccountActive}>
                       <input type="hidden" name="id" value={p.id} />
                       <input type="hidden" name="active" value={p.active ? "0" : "1"} />
-                      <button className="text-xs font-semibold text-brand">{p.active ? "Deactivate" : "Reactivate"}</button>
+                      <Button
+                        variant={p.active ? "danger" : "secondary"}
+                        pendingText={p.active ? "Deactivating…" : "Reactivating…"}
+                        confirm={p.active ? `Deactivate ${p.full_name}? They will not be able to sign in until the account is reactivated.` : undefined}
+                      >
+                        {p.active ? "Deactivate" : "Reactivate"}
+                      </Button>
                     </form>
                     <details>
                       <summary className="cursor-pointer text-xs font-semibold text-info">Reset password</summary>
                       <form action={resetPassword} className="mt-2 flex gap-2">
                         <input type="hidden" name="id" value={p.id} />
-                        <Input name="password" placeholder="New password" minLength={8} maxLength={72} required className="w-40" />
+                        <Input aria-label="New password" name="password" placeholder="New password" minLength={8} maxLength={72} required className="w-40" />
                         <Button variant="secondary">Set</Button>
                       </form>
                     </details>

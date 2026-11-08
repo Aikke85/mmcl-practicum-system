@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BUTTON, BUTTON_BASE } from "@/components/ui/button-styles";
 import { Card, StatCard } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
 import { Empty, Flash, Table, Td } from "@/components/ui/Form";
@@ -62,7 +63,7 @@ export default async function FacultyHome(props: PageProps) {
                     </Td>
                     <Td>{pendingBy.get(r.id) ? <Pill tone="amber">{pendingBy.get(r.id)}</Pill> : "—"}</Td>
                     <Td>
-                      <Link href={`/faculty/students/${r.id}`} className="text-xs font-semibold text-brand">
+                      <Link href={`/faculty/students/${r.id}`} className={`${BUTTON_BASE} ${BUTTON.secondary} whitespace-nowrap`} aria-label={`Open ${r.student.full_name}`}>
                         Open
                       </Link>
                     </Td>

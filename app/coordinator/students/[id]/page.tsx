@@ -9,7 +9,7 @@ import { EvaluationView, VisitList } from "@/components/practicum/Evaluations";
 import { listCompanies, listCriteria, listProfiles } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
 import { staffCovers } from "@/lib/access";
-import { ENDORSEMENT_LABEL, JOURNAL_STATUS, MOA_LABEL, STATUSES, STATUS_LABEL } from "@/lib/constants";
+import { CLUSTER_LABEL, ENDORSEMENT_LABEL, JOURNAL_STATUS, MOA_LABEL, STATUSES, STATUS_LABEL } from "@/lib/constants";
 import { openForDisplay } from "@/lib/crypto";
 import { loadPlacementBundle } from "@/lib/practicum";
 import { getLatestAssessment } from "@/lib/recommend";
@@ -181,7 +181,7 @@ export default async function CoordinatorStudentPage(props: PageProps & { params
             <ul className="space-y-1 text-xs">
               {Object.entries(assessment.result.scores).map(([k, v]) => (
                 <li key={k} className="flex justify-between border-b border-border py-1">
-                  <span className="text-muted">{k}</span>
+                  <span className="text-muted">{CLUSTER_LABEL[k] ?? k}</span>
                   <span className="font-semibold">{v.toFixed(2)} / 5</span>
                 </li>
               ))}

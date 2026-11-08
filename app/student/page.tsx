@@ -3,6 +3,7 @@ import { Circle } from "lucide-react";
 import { Card, StatCard } from "@/components/ui/Card";
 import { Empty, Flash } from "@/components/ui/Form";
 import { Pill } from "@/components/ui/Pill";
+import { BUTTON, BUTTON_BASE } from "@/components/ui/button-styles";
 import { db } from "@/lib/db";
 import { PHASES } from "@/lib/constants";
 import { phaseLocks } from "@/lib/practicum";
@@ -97,12 +98,12 @@ export default async function StudentDashboard(props: PageProps) {
           )}
           <div className="mt-4 flex flex-wrap gap-2">
             {uploadsOpen && (
-              <Link href="/student/requirements" className="rounded-full bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">
+              <Link href="/student/requirements" className={`${BUTTON_BASE} ${BUTTON.primary}`}>
                 Upload documents
               </Link>
             )}
             {assessment.state === "none" && (
-              <Link href="/student/assessment" className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface">
+              <Link href="/student/assessment" className={`${BUTTON_BASE} ${BUTTON.secondary}`}>
                 Take the skill assessment
               </Link>
             )}
@@ -110,7 +111,7 @@ export default async function StudentDashboard(props: PageProps) {
         </Card>
       </div>
 
-      <details className="group">
+      <details className="group" open={(unread ?? 0) > 0}>
         <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl border border-border bg-white px-5 py-3.5 sm:px-6">
           <span className="text-sm font-medium text-ink">
             <span className="mr-2 inline-block text-brand transition-transform group-open:rotate-90">›</span>

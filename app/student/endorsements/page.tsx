@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
+import { BUTTON, BUTTON_BASE } from "@/components/ui/button-styles";
 import { Button, Empty, Field, Flash, Input, Select } from "@/components/ui/Form";
 import { getStudentBundle } from "@/lib/student";
 import { formatDate, type PageProps } from "@/lib/flash";
@@ -88,7 +89,7 @@ export default async function StudentEndorsementsPage(props: PageProps) {
                   )}
                   {e.status === "issued" && (
                     <div className="mt-3 flex flex-wrap items-center gap-2">
-                      <Link href={`/endorsement/${e.id}`} target="_blank" className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface">
+                      <Link href={`/endorsement/${e.id}`} target="_blank" className={`${BUTTON_BASE} ${BUTTON.secondary}`}>
                         View / print letter
                       </Link>
                       <form action={reportEndorsementOutcome} className="flex gap-2">

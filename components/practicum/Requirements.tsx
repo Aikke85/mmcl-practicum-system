@@ -116,8 +116,8 @@ export function RequirementList({
                   {uploadAction && (!latest || latest.status === "rejected") && !blocking && (
                     <form action={uploadAction} className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                       <input type="hidden" name="requirement_id" value={r.id} />
-                      <Input type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" />
-                      <Input name="note" placeholder="Note (optional)" maxLength={300} />
+                      <Input aria-label="File to upload" type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" />
+                      <Input aria-label="Note (optional)" name="note" placeholder="Note (optional)" maxLength={300} />
                       <Button>{latest ? "Resubmit" : "Upload"}</Button>
                     </form>
                   )}
@@ -127,7 +127,7 @@ export function RequirementList({
                       <input type="hidden" name="submission_id" value={latest.id} />
                       <input type="hidden" name="placement_id" value={placementId} />
                       <input type="hidden" name="back" value={back} />
-                      <Textarea name="remarks" rows={2} placeholder="Remarks (required when returning)" maxLength={1000} />
+                      <Textarea aria-label="Remarks" name="remarks" rows={2} placeholder="Remarks (required when returning)" maxLength={1000} />
                       <div className="flex gap-2">
                         <Button name="decision" value="approved" variant="success">
                           Approve
