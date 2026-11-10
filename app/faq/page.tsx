@@ -73,7 +73,7 @@ const SECTIONS: { title: string; roles: Role[]; items: [string, string][] }[] = 
   },
   {
     title: "Everyone",
-    roles: ["student", "faculty", "hte", "coordinator", "admin"],
+    roles: ["student", "faculty", "hte", "coordinator", "admin", "ospge"],
     items: [
       ["I can't sign in or my account is wrong.", "Contact your practicum coordinator or the administrator. They manage accounts."],
       ["Where are practicum policies and deadlines?", "Ask your coordinator. This system does not replace the official guidelines of your program."],
@@ -83,7 +83,7 @@ const SECTIONS: { title: string; roles: Role[]; items: [string, string][] }[] = 
 
 // Each person sees the questions for their own role; staff see every section.
 export default async function FaqPage() {
-  const me = await requireRole("student", "faculty", "coordinator", "hte", "admin");
+  const me = await requireRole("student", "faculty", "coordinator", "hte", "admin", "ospge");
   return (
     <>
       {SECTIONS.filter((s) => s.roles.includes(me.role)).map((s) => (

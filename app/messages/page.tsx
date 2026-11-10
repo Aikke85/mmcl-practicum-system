@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export default async function MessagesPage(props: PageProps) {
   const searchParams = await props.searchParams;
-  const me = await requireRole("student", "faculty", "coordinator", "hte", "admin");
+  const me = await requireRole("student", "faculty", "coordinator", "hte", "admin", "ospge");
   const contacts = await getContacts(me);
   const other = contacts.find((c) => c.id === searchParams?.with) ?? null;
   const db = createAdminClient();
