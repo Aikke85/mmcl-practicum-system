@@ -1,6 +1,5 @@
-import { Download, FileText, ListChecks } from "lucide-react";
+import { Download, Send } from "lucide-react";
 import { Card } from "@/components/ui/Card";
-import { Pill } from "@/components/ui/Pill";
 import { BUTTON, BUTTON_BASE } from "@/components/ui/button-styles";
 import { Button, Empty, Flash, Input, Select, SourceNote } from "@/components/ui/Form";
 import { listPrograms, listStages } from "@/lib/db";
@@ -48,56 +47,63 @@ export default async function ChecklistPage(props: PageProps) {
               {items.map((s, i) => (
                 <li key={s.id} className="rounded-xl border border-border p-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="flex min-w-0 gap-3">
+                    <div className="flex min-w-0 flex-1 gap-3">
                       <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface text-xs font-semibold text-muted">{i + 1}</span>
                       <div className="min-w-0">
                         <h3 className="text-sm font-semibold text-ink">
                           {s.code ? `${s.code} · ` : ""}
                           {s.title}
                         </h3>
-                        <div className="mt-1 flex flex-wrap gap-1.5">
-                          <Pill tone={s.requires_file ? "blue" : "neutral"}>
-                            {s.requires_file ? <FileText size={11} className="mr-1 inline" /> : <ListChecks size={11} className="mr-1 inline" />}
-                            {s.requires_file ? "Document the student submits" : s.auto_key ? "Step (updates automatically)" : "Step the coordinator ticks"}
-                          </Pill>
-                          {s.physical_original && <Pill tone="amber">Signed original kept on paper</Pill>}
-                          {isAdmin && <Pill>{s.program_id ? code.get(s.program_id) : "All programs"}</Pill>}
-                        </div>
-                        {s.description && <p className="mt-2 text-sm text-muted">{s.description}</p>}
-                        {s.responsible && <p className="mt-1 text-xs text-muted">Handled by: {s.responsible}</p>}
+                        {isAdmin && <p className="mt-0.5 text-[11px] text-muted-light">{s.program_id ? code.get(s.program_id) : "All programs"}</p>}
+                        {s.description && <p className="mt-1 text-sm text-muted">{s.description}</p>}
+                        {/* The source stays so the coordinator can check the item against the school's current mandate. */}
                         <p className="mt-1">
                           <SourceNote source={s.source} verification={s.verification} />
                         </p>
                       </div>
                     </div>
-                    {s.template_name ? (
-                      <a href={`/api/templates/${s.id}`} className={`${BUTTON_BASE} ${BUTTON.secondary} whitespace-nowrap`}>
-                        <Download size={14} className="mr-1.5" /> Download form
-                      </a>
-                    ) : (
-                      <span className="text-[11px] text-muted-light">No blank form uploaded yet</span>
-                    )}
+                    {/* Send and Download appear only on items that are forms (documents the student submits). */}
+                    {s.requires_file &&
+                      (s.template_name ? (
+                        <div className="flex shrink-0 gap-2">
+                          <details className="group">
+                            <summary className={`${BUTTON_BASE} ${BUTTON.secondary} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
+                              <Send size={14} className="mr-1.5" /> Send
+                            </summary>
+                            <form action={sendStageTemplate} className="mt-2 grid w-[min(80vw,320px)] gap-2 rounded-xl border border-border bg-white p-3 text-left">
+                              <input type="hidden" name="stage_id" value={s.id} />
+                              <Select aria-label="Send to" name="target" required defaultValue="">
+                                <option value="" disabled>
+                                  Send to…
+                                </option>
+                                <option value="students">My student interns</option>
+                                <option value="advisers">Practicum advisers</option>
+                                <option value="supervisors">Company supervisors of my interns</option>
+                              </Select>
+                              <Input aria-label="Note (optional)" name="note" maxLength={500} placeholder="Note (optional), e.g. Submit by Friday" />
+                              <Button pendingText="Sending…" confirm="Send this form to everyone in the selected group now?">
+                                Send form
+                              </Button>
+                            </form>
+                          </details>
+                          <a href={`/api/templates/${s.id}`} className={`${BUTTON_BASE} ${BUTTON.primary} whitespace-nowrap`}>
+                            <Download size={14} className="mr-1.5" /> Download
+                          </a>
+                        </div>
+                      ) : (
+                        <div className="shrink-0 text-right">
+                          <div className="flex gap-2" title="The admin hasn't uploaded this form yet">
+                            <button type="button" disabled className={`${BUTTON_BASE} ${BUTTON.secondary} cursor-not-allowed opacity-50`}>
+                              <Send size={14} className="mr-1.5" /> Send
+                            </button>
+                            <button type="button" disabled className={`${BUTTON_BASE} ${BUTTON.primary} cursor-not-allowed opacity-50`}>
+                              <Download size={14} className="mr-1.5" /> Download
+                            </button>
+                          </div>
+                          <p className="mt-1 text-[11px] text-muted-light">The admin hasn&apos;t uploaded this form yet.</p>
+                        </div>
+                      ))}
                   </div>
-                  {s.template_name && (
-                    <details className="mt-3">
-                      <summary className="cursor-pointer text-xs font-semibold text-brand">Send this form to…</summary>
-                      <form action={sendStageTemplate} className="mt-3 grid gap-2 sm:grid-cols-[220px_1fr_auto]">
-                        <input type="hidden" name="stage_id" value={s.id} />
-                        <Select aria-label="Send to" name="target" required defaultValue="">
-                          <option value="" disabled>
-                            Send to…
-                          </option>
-                          <option value="students">My student interns</option>
-                          <option value="advisers">Practicum advisers</option>
-                          <option value="supervisors">Company supervisors of my interns</option>
-                        </Select>
-                        <Input aria-label="Note (optional)" name="note" maxLength={500} placeholder="Note (optional), e.g. Submit by Friday" />
-                        <Button variant="secondary" pendingText="Sending…" confirm="Send this form to everyone in the selected group now?">
-                          Send
-                        </Button>
-                      </form>
-                    </details>
-                  )}
                 </li>
               ))}
             </ol>
