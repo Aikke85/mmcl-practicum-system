@@ -3,12 +3,13 @@
 This file contains the project-specific instructions for developing and maintaining this repository. Its purpose is to preserve the project's architecture decisions, the boundaries of the institutional evidence, the approval requirements, and development safety. It is self-contained: everything needed to work safely in this repository is stated here.
 
 ## 1. Project purpose
-Practicum Management System: a web app for managing student practicum (internship) placements and supervision. Five roles:
-- **Student:** progress tracker, skill assessment, company recommendations, endorsement requests, document uploads, daily time record, weekly journal, host evaluation, messages.
-- **Faculty Adviser:** assigned students, journal review, visit logs, P/F/C evaluation, announcements to advisees.
-- **Practicum Coordinator:** students of their program, endorsements, document review, adviser assignment, companies, accounts, reports, settings, final grades.
-- **Administrator:** everything the coordinator has, for every program, plus departments, programs, terms, MOAs and staff accounts.
-- **HTE Supervisor:** trainees, time record and journal review, attendance, performance evaluation.
+Practicum Management System: a web app for managing student practicum (internship) placements and supervision. Six roles (names follow the seniors' E-Practicum, decided by the owner 2026-11-10; role keys in code are unchanged):
+- **Student Intern** (`student`): progress tracker, skill assessment, company recommendations, endorsement requests, document uploads, daily time record, weekly journal, host evaluation, messages.
+- **Practicum Adviser** (`faculty`): assigned students, journal review, visit logs, P/F/C evaluation, announcements to advisees.
+- **Practicum Coordinator** (`coordinator`): students of their program, endorsements, document review, adviser assignment, companies, postings, accounts, reports, settings, final grades.
+- **OSPGE Staff** (`ospge`): the Office for Strategic Partnerships and Global Engagement (formerly OEP): partner companies, MOAs and internship postings, for every program. Uses the coordinator portal but only those pages (`requireCompanyStaff`, `requireMoaStaff` in `lib/auth.ts`).
+- **Administrator** (`admin`): everything the coordinator has, for every program, plus departments, programs, terms and staff accounts; keeps MOA access as a backup.
+- **Company Supervisor** (`hte`): trainees, time record and journal review, attendance, performance evaluation.
 
 The project owner has set the target scope to the **whole school**, not only CCIS. "CCIS" in file names and UI text is legacy naming. Do not rename it unless asked.
 

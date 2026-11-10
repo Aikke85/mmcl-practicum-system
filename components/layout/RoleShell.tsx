@@ -29,7 +29,7 @@ import type { Role } from "@/lib/types";
 
 const NAV: Record<Exclude<Role, "admin">, { tag: string; items: NavItem[] }> = {
   student: {
-    tag: "Student Portal",
+    tag: "Student Intern Portal",
     items: [
       { label: "Dashboard", href: "/student", icon: LayoutDashboard, mobile: true, short: "Home" },
       { label: "Skill Assessment", href: "/student/assessment", icon: ClipboardCheck, group: "Placement" },
@@ -44,7 +44,7 @@ const NAV: Record<Exclude<Role, "admin">, { tag: string; items: NavItem[] }> = {
     ],
   },
   faculty: {
-    tag: "Faculty Adviser Portal",
+    tag: "Practicum Adviser Portal",
     items: [
       { label: "My Students", href: "/faculty", icon: Users, mobile: true, short: "Students" },
       { label: "Visit Logs", href: "/faculty/visits", icon: MapPin, group: "Supervision", mobile: true, short: "Visits" },
@@ -54,7 +54,7 @@ const NAV: Record<Exclude<Role, "admin">, { tag: string; items: NavItem[] }> = {
     ],
   },
   coordinator: {
-    tag: "Coordinator Portal",
+    tag: "Practicum Coordinator Portal",
     items: [
       { label: "Dashboard", href: "/coordinator", icon: LayoutDashboard, mobile: true, short: "Home" },
       { label: "Students", href: "/coordinator/students", icon: Users, group: "Students", mobile: true },
@@ -74,9 +74,20 @@ const NAV: Record<Exclude<Role, "admin">, { tag: string; items: NavItem[] }> = {
     ],
   },
   hte: {
-    tag: "HTE Supervisor Portal",
+    tag: "Company Supervisor Portal",
     items: [
       { label: "My Trainees", href: "/hte", icon: Users, short: "Trainees" },
+      { label: "Messages", href: "/messages", icon: MessageSquare, group: "Support" },
+      { label: "FAQ", href: "/faq", icon: HelpCircle, group: "Support" },
+    ],
+  },
+  // Office for Strategic Partnerships and Global Engagement: partner companies, MOAs and postings.
+  ospge: {
+    tag: "OSPGE Portal",
+    items: [
+      { label: "MOA", href: "/coordinator/moa", icon: FileText, mobile: true },
+      { label: "Companies", href: "/coordinator/companies", icon: Building2, group: "Partners", mobile: true },
+      { label: "Postings", href: "/coordinator/postings", icon: Briefcase, group: "Partners", mobile: true },
       { label: "Messages", href: "/messages", icon: MessageSquare, group: "Support" },
       { label: "FAQ", href: "/faq", icon: HelpCircle, group: "Support" },
     ],
@@ -98,7 +109,7 @@ export function RoleShell({
 }) {
   const pathname = usePathname();
   // Admins use the coordinator portal with every program in scope.
-  // The MOA page is the OEP's function, given to admins only.
+  // MOAs are the OSPGE's job (formerly OEP); admins keep the MOA page as a backup.
   const { tag, items } =
     role === "admin"
       ? { tag: "Admin Portal", items: NAV.coordinator.items.flatMap((it) => (it.href === "/coordinator/companies" ? [it, { label: "MOA", href: "/coordinator/moa", icon: FileText, group: "Companies" }] : [it])) }

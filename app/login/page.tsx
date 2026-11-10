@@ -85,7 +85,7 @@ function LoginForm() {
             />
           </div>
           <p id="email-hint" className={css.hint}>
-            HTE supervisors use the email the practicum office registered for you.
+            Company supervisors use the email the practicum office registered for you.
           </p>
         </div>
 

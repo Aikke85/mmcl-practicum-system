@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 const NOTES: Record<ReportKey, string> = {
   feedback: "One row per company with trainees this term: student host evaluations and what advisers recorded at their visits.",
-  summary: "One row per student. Hours approved, late and absent come from the HTE supervisor's review of the time records.",
+  summary: "One row per student. Hours approved, late and absent come from the company supervisor's review of the time records.",
   visits: "One row per adviser and student, with the visits logged this term.",
   honoraria:
     "The companies and students each adviser must visit, with visit status. Amounts and the honoraria request itself are not included until that procedure is confirmed.",

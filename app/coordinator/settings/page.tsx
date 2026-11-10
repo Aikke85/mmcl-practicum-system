@@ -348,7 +348,7 @@ export default async function SettingsPage(props: PageProps) {
       {tab === "evaluation" && (
         <Card title="Evaluation criteria">
           <p className="mb-4 text-xs text-muted-light">
-            Performance criteria are rated by the HTE supervisor; host criteria by the student. Replace the placeholders with the items on the current forms.
+            Performance criteria are rated by the company supervisor; host criteria by the student. Replace the placeholders with the items on the current forms.
             {isAdmin ? "" : " Only an administrator can change them."}
           </p>
           <div className="space-y-2">

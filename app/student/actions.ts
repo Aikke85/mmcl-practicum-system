@@ -23,7 +23,7 @@ async function studentContext(back: string): Promise<{ me: Profile; placement: P
   return { me, placement };
 }
 
-/** users.user_id of the placement's adviser and HTE supervisor. */
+/** users.user_id of the placement's adviser and company supervisor. */
 async function assignedUserIds(placement: Placement) {
   const [advisers, reps] = await Promise.all([
     profilesByEntity("faculty", [placement.adviser_id]),

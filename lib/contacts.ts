@@ -6,10 +6,16 @@ import type { Profile } from "@/lib/types";
 export async function getContacts(me: Profile): Promise<Profile[]> {
   if (me.role === "admin") return (await listProfiles({ activeOnly: true })).filter((p) => p.id !== me.id);
 
-  if (me.role === "coordinator") {
-    // Everyone in their program, plus HTE supervisors and admins.
+  if (me.role === "ospge") {
+    // OSPGE staff work with the practicum offices: coordinators, admins and each other.
     const all = await listProfiles({ activeOnly: true });
-    return all.filter((p) => p.id !== me.id && (p.role === "hte" || p.role === "admin" || p.role === "coordinator" || p.program_id === me.program_id));
+    return all.filter((p) => p.id !== me.id && (p.role === "coordinator" || p.role === "admin" || p.role === "ospge"));
+  }
+
+  if (me.role === "coordinator") {
+    // Everyone in their program, plus company supervisors, admins and OSPGE staff.
+    const all = await listProfiles({ activeOnly: true });
+    return all.filter((p) => p.id !== me.id && (p.role === "hte" || p.role === "admin" || p.role === "ospge" || p.role === "coordinator" || p.program_id === me.program_id));
   }
 
   const ids = new Set<string>();

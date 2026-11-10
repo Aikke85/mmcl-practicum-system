@@ -56,7 +56,8 @@ async function ensureUser(email, name, role, roleRow = {}) {
   }
   await must(db("users").insert({ user_id: id, name, email, role, status: "active" }), `users ${email}`);
   const table = { student: "student", faculty: "faculty_adviser", coordinator: "practicum_coordinator", hte: "hte_representative", admin: "admin" }[role];
-  await must(db(table).insert({ user_id: id, ...roleRow }), `${table} ${email}`);
+  // OSPGE staff have only a users row (no role table).
+  if (table) await must(db(table).insert({ user_id: id, ...roleRow }), `${table} ${email}`);
   return id;
 }
 
@@ -210,6 +211,9 @@ async function seedAssessments(pid) {
 // ------------------------------------------------------------------ demo data
 
 async function seedDemo(pid) {
+  // Added after the first demo seed (2026-11-10), so it is checked on its own.
+  const { data: ospge } = await db("users").select("user_id").eq("email", "2099oospge@live.mcl.edu.ph").maybeSingle();
+  if (!ospge) await ensureUser("2099oospge@live.mcl.edu.ph", "Olive OSPGE (demo)", "ospge");
   const { data: marker } = await db("users").select("user_id").eq("email", "2099mcoordinator@live.mcl.edu.ph").maybeSingle();
   if (marker) {
     console.log("demo: already seeded, skipping");

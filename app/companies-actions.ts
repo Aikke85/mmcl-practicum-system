@@ -1,14 +1,14 @@
 "use server";
 
 import { db, getCompany } from "@/lib/db";
-import { requireRole, requireStaff } from "@/lib/auth";
+import { requireCompanyStaff, requireMoaStaff } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { CLUSTERS } from "@/lib/constants";
 import { back as backPath, done, fail, num, optional, str, tags } from "@/lib/flash";
 
 // Partner company (HTE) records and their MOA. Coordinators and admins may edit them.
 export async function saveCompany(form: FormData) {
-  const me = await requireStaff();
+  const me = await requireCompanyStaff();
   const back = backPath(form, "/coordinator/companies");
   const id = optional(form, "id");
   const name = str(form, "name");
@@ -71,7 +71,7 @@ export async function saveCompany(form: FormData) {
 // MOA records (the OEP's function). Admin only: coordinators keep the
 // single MOA status on the company form.
 export async function saveMoa(form: FormData) {
-  const me = await requireRole("admin");
+  const me = await requireMoaStaff();
   const back = "/coordinator/moa";
   const id = optional(form, "id");
   const hteId = str(form, "hte_id");
@@ -101,7 +101,7 @@ export async function saveMoa(form: FormData) {
 
 // Internship postings. Coordinators post for their own program; admins for any or all programs.
 export async function savePosting(form: FormData) {
-  const me = await requireStaff();
+  const me = await requireCompanyStaff();
   const back = "/coordinator/postings";
   const id = optional(form, "id");
   const hteId = str(form, "hte_id");

@@ -12,7 +12,7 @@ const SECTIONS: { title: string; roles: Role[]; items: [string, string][] }[] = 
     items: [
       [
         "How do I log my time?",
-        "Open Weekly Reports, enter the date with your time in and time out (or the hours), and save. Your HTE supervisor approves or rejects each day. Approved days are locked; a rejected day can be corrected and saved again.",
+        "Open Weekly Reports, enter the date with your time in and time out (or the hours), and save. Your company supervisor approves or rejects each day. Approved days are locked; a rejected day can be corrected and saved again.",
       ],
       [
         "Why was a time record or journal rejected?",
@@ -34,7 +34,7 @@ const SECTIONS: { title: string; roles: Role[]; items: [string, string][] }[] = 
     ],
   },
   {
-    title: "HTE supervisors",
+    title: "Company supervisors",
     roles: ["hte", "coordinator", "admin"],
     items: [
       [
@@ -49,7 +49,7 @@ const SECTIONS: { title: string; roles: Role[]; items: [string, string][] }[] = 
     ],
   },
   {
-    title: "Faculty advisers",
+    title: "Practicum advisers",
     roles: ["faculty", "coordinator", "admin"],
     items: [
       ["How do I log a company visit?", "Open a student from My Students and use Log a company visit. You can attach proof of the visit."],

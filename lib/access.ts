@@ -3,7 +3,7 @@ import type { Placement, Profile } from "@/lib/types";
 
 /**
  * Whether a user may see a placement's records.
- * Students: their own. Advisers and HTE supervisors: assigned ones.
+ * Students: their own. Advisers and company supervisors: assigned ones.
  * Coordinators: students of their program. Admins: everyone.
  */
 export async function canViewPlacement(me: Profile, placement: Placement) {

@@ -3,7 +3,7 @@ import { Card, StatCard } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
 import { Button, Empty, Field, Flash, Input, Select, Table, Td, Textarea } from "@/components/ui/Form";
 import { db, listCompanies, mapMoa } from "@/lib/db";
-import { requireRole } from "@/lib/auth";
+import { requireMoaStaff } from "@/lib/auth";
 import { MOA_TONE } from "@/lib/constants";
 import { formatDate, type PageProps } from "@/lib/flash";
 import { saveMoa } from "@/app/companies-actions";
@@ -70,7 +70,7 @@ function MoaForm({ moa, companies }: { moa?: Moa; companies: Company[] }) {
 
 export default async function MoaPage(props: PageProps) {
   const searchParams = await props.searchParams;
-  await requireRole("admin");
+  await requireMoaStaff();
   const filter = searchParams?.show ?? "all";
   const [companies, { data }] = await Promise.all([listCompanies(), db().from("moa").select("*").order("expiry_date", { ascending: true, nullsFirst: false })]);
   const names = new Map(companies.map((c) => [c.id, c.name]));

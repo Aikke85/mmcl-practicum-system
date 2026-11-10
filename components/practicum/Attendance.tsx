@@ -17,7 +17,7 @@ export function ReviewPill({ status }: { status: ReviewStatus }) {
   return <Pill tone={tone}>{label}</Pill>;
 }
 
-/** Late and absent history as marked by the HTE supervisor. */
+/** Late and absent history as marked by the company supervisor. */
 export function AttendanceSummary({ records }: { records: TimeRecord[] }) {
   const c = attendanceCounts(records);
   const flagged = records.filter((r) => r.attendance === "late" || r.attendance === "absent");

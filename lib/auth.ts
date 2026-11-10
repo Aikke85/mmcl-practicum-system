@@ -33,3 +33,13 @@ export async function requireRole(...roles: Role[]): Promise<Profile> {
 export async function requireStaff() {
   return requireRole("coordinator", "admin");
 }
+
+/** Who manages partner companies and internship postings: coordinators, admins and OSPGE staff. */
+export async function requireCompanyStaff() {
+  return requireRole("coordinator", "admin", "ospge");
+}
+
+/** MOAs are the OSPGE's job; admins keep access as a backup. */
+export async function requireMoaStaff() {
+  return requireRole("ospge", "admin");
+}

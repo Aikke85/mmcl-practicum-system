@@ -21,7 +21,7 @@ export function sipRows(rows: PlacementRow[]) {
     "End date (YYYY-MM-DD)": r.end_date ?? "",
     "Hours rendered (approved)": r.hours.toFixed(1),
     "Required hours": r.required_hours?.toString() ?? "",
-    "Faculty adviser": r.adviser?.full_name ?? "",
+    "Practicum adviser": r.adviser?.full_name ?? "",
     "Final grade": r.final_grade ?? "",
   }));
 }
@@ -119,8 +119,8 @@ export async function buildReport(key: ReportKey, termId: string, studentIds: st
         "Student no.": r.student.student_no ?? "",
         Program: r.program?.code ?? "",
         Company: r.company?.name ?? "",
-        "Faculty adviser": r.adviser?.full_name ?? "",
-        "HTE supervisor": r.supervisor?.full_name ?? "",
+        "Practicum adviser": r.adviser?.full_name ?? "",
+        "Company supervisor": r.supervisor?.full_name ?? "",
         "Hours rendered (approved)": r.hours.toFixed(1),
         "Hours waiting for review": own.filter((t) => t.status === "pending").reduce((s, t) => s + t.hours, 0).toFixed(1),
         "Required hours": r.required_hours?.toString() ?? "",
@@ -141,7 +141,7 @@ export async function buildReport(key: ReportKey, termId: string, studentIds: st
         const vs = visitsOf(r.id);
         const last = vs[vs.length - 1];
         return {
-          "Faculty adviser": r.adviser!.full_name,
+          "Practicum adviser": r.adviser!.full_name,
           Student: r.student.full_name,
           Program: r.program?.code ?? "",
           Company: r.company?.name ?? "",
@@ -169,7 +169,7 @@ export async function buildReport(key: ReportKey, termId: string, studentIds: st
         const dates = list.flatMap((r) => visitsOf(r.id).map((v) => v.visit_date ?? "")).filter(Boolean).sort();
         const c = list[0].company!;
         return {
-          "Faculty adviser": list[0].adviser!.full_name,
+          "Practicum adviser": list[0].adviser!.full_name,
           Company: c.name,
           "Company address": [c.address, c.city].filter(Boolean).join(", "),
           Students: list.map((r) => r.student.full_name).join(", "),

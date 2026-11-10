@@ -18,8 +18,8 @@ export default async function AccountsPage(props: PageProps) {
   const [people, programs, companies] = await Promise.all([listProfiles(roleFilter ? { role: roleFilter } : {}), listPrograms(), listCompanies()]);
   const programCode = new Map(programs.map((p) => [p.id, p.code]));
   const companyName = new Map(companies.map((c) => [c.id, c.name]));
-  const creatable: Role[] = isAdmin ? ["student", "faculty", "coordinator", "hte", "admin"] : ["student", "faculty", "hte"];
-  const visible = people.filter((p) => isAdmin || p.role === "hte" || p.role === "admin" || p.role === "coordinator" || p.program_id === me.program_id);
+  const creatable: Role[] = isAdmin ? ["student", "faculty", "coordinator", "hte", "ospge", "admin"] : ["student", "faculty", "hte"];
+  const visible = people.filter((p) => isAdmin || p.role === "hte" || p.role === "admin" || p.role === "ospge" || p.role === "coordinator" || p.program_id === me.program_id);
   const manageable = (role: Role, programId: string | null) => isAdmin || role === "hte" || ((role === "student" || role === "faculty") && programId === me.program_id);
 
   const programSelect = isAdmin ? (
@@ -62,7 +62,7 @@ export default async function AccountsPage(props: PageProps) {
             <Field label="Program" hint="Students, advisers and coordinators.">
               {programSelect}
             </Field>
-            <Field label="Company" hint="HTE supervisors only.">
+            <Field label="Company" hint="Company supervisors only.">
               <Select name="company_id" defaultValue="">
                 <option value="">None</option>
                 {companies.map((c) => (
@@ -81,7 +81,7 @@ export default async function AccountsPage(props: PageProps) {
                 <Input aria-label="Year level" type="number" name="year_level" min={1} max={6} placeholder="Year" className="w-20" />
               </div>
             </Field>
-            <Field label="Position" hint="HTE supervisors only.">
+            <Field label="Position" hint="Company supervisors only.">
               <Input name="position" maxLength={100} />
             </Field>
             <Field label="Maximum advisees" hint="Advisers only. Default 5 (2016 IRR, unconfirmed).">

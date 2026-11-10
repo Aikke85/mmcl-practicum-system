@@ -30,7 +30,7 @@ export default async function FacultyAssignmentPage(props: PageProps) {
           <Empty>Every student has an adviser.</Empty>
         ) : (
           <form action={assignAdviser} className="space-y-4">
-            <Field label="Faculty adviser">
+            <Field label="Practicum adviser">
               <Select name="adviser_id" required defaultValue="">
                 <option value="" disabled>
                   Choose an adviser
@@ -66,7 +66,7 @@ export default async function FacultyAssignmentPage(props: PageProps) {
           unconfirmed (matrix W-5).
         </p>
         {advisers.length === 0 ? (
-          <Empty>No faculty adviser accounts yet. Create them in Accounts.</Empty>
+          <Empty>No practicum adviser accounts yet. Create them in Accounts.</Empty>
         ) : (
           <Table head={["Adviser", "Load", "Students"]}>
             {advisers.map((a) => {

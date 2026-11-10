@@ -263,13 +263,13 @@ export const AUTO_KEYS: { key: string; label: string }[] = [
   { key: "", label: "Manual (ticked by the coordinator)" },
   { key: "endorsement_issued", label: "An endorsement letter is issued" },
   { key: "acceptance_confirmed", label: "The HTE acceptance is confirmed" },
-  { key: "adviser_assigned", label: "A faculty adviser is assigned" },
+  { key: "adviser_assigned", label: "A practicum adviser is assigned" },
   { key: "phase_requirements:pre", label: "All pre-practicum documents approved" },
   { key: "phase_requirements:deployment", label: "All deployment documents approved" },
   { key: "phase_requirements:evaluation", label: "All completion documents approved" },
   { key: "weekly_reports", label: "A weekly journal is acknowledged" },
   { key: "visit_logged", label: "An adviser visit is logged" },
-  { key: "performance_evaluated", label: "The HTE supervisor submits the performance evaluation" },
+  { key: "performance_evaluated", label: "The company supervisor submits the performance evaluation" },
   { key: "host_evaluated", label: "The student submits the host evaluation" },
   { key: "hours_completed", label: "Required hours are reached" },
   { key: "presentation_scored", label: "The presentation is scored" },
@@ -300,7 +300,7 @@ export function hoursPercent(hours: number, required: number | null) {
 
 /**
  * Approved DTR hours per placement, for list views, exports and eligibility.
- * Pending and rejected days don't count until the HTE supervisor approves them.
+ * Pending and rejected days don't count until the company supervisor approves them.
  */
 export async function hoursByPlacement(placementIds: string[]) {
   const totals = new Map<string, number>();

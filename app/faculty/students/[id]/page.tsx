@@ -55,7 +55,7 @@ export default async function FacultyStudentPage(props: PageProps & { params: Pr
                   {j.adviser_remarks && <p className="mt-2 text-xs text-ink">Your remarks: {j.adviser_remarks}</p>}
                   {j.status === "submitted" && b.placement.supervisor_id && j.rep_status !== "approved" && (
                     <p className="mt-3 text-xs text-muted">
-                      {j.rep_status === "rejected" ? "The HTE supervisor rejected this week. The student needs to resubmit it." : "Waiting for the HTE supervisor to approve this week before you can acknowledge it."}
+                      {j.rep_status === "rejected" ? "The company supervisor rejected this week. The student needs to resubmit it." : "Waiting for the company supervisor to approve this week before you can acknowledge it."}
                     </p>
                   )}
                   {j.status === "submitted" && (
@@ -149,7 +149,7 @@ export default async function FacultyStudentPage(props: PageProps & { params: Pr
           <EvaluationView
             evaluation={b.evaluations.find((e) => e.kind === "performance")}
             criteria={criteria}
-            emptyText="The HTE supervisor has not submitted the performance evaluation yet."
+            emptyText="The company supervisor has not submitted the performance evaluation yet."
           />
         </Card>
         <Card title="Student's host evaluation">

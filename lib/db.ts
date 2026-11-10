@@ -29,7 +29,7 @@ export const db = () => createAdminClient();
 
 // ------------------------------------------------------------------ people
 
-const ROLE_TABLE: Record<Exclude<Role, "admin">, { table: string; key: string }> = {
+const ROLE_TABLE: Record<Exclude<Role, "admin" | "ospge">, { table: string; key: string }> = {
   student: { table: "student", key: "student_id" },
   faculty: { table: "faculty_adviser", key: "adviser_id" },
   coordinator: { table: "practicum_coordinator", key: "coordinator_id" },
@@ -123,7 +123,7 @@ export async function listProfiles(filter: { role?: Role; activeOnly?: boolean }
 }
 
 /** Profiles keyed by a role-entity id (student_id, adviser_id, rep_id or coordinator_id). */
-export async function profilesByEntity(role: Exclude<Role, "admin">, entityIds: (string | null)[]) {
+export async function profilesByEntity(role: Exclude<Role, "admin" | "ospge">, entityIds: (string | null)[]) {
   const ids = Array.from(new Set(entityIds.filter((x): x is string => Boolean(x))));
   const map = new Map<string, Profile>();
   if (!ids.length) return map;

@@ -9,7 +9,7 @@ import { back as backPath, check, done, fail, num, optional, str } from "@/lib/f
 import { ensureCurrentPlacement, ensurePlacementsForTerm, getCurrentTerm } from "@/lib/practicum";
 import type { Placement, PlacementStatus, Profile, Role } from "@/lib/types";
 
-const ROLES: Role[] = ["student", "faculty", "coordinator", "hte", "admin"];
+const ROLES: Role[] = ["student", "faculty", "coordinator", "hte", "admin", "ospge"];
 
 async function staffPlacement(placementId: string, back: string): Promise<{ me: Profile; placement: Placement; student: Profile }> {
   const me = await requireStaff();
@@ -99,7 +99,7 @@ export async function createAccount(form: FormData) {
   const back = "/coordinator/accounts";
   const role = str(form, "role") as Role;
   if (!ROLES.includes(role)) fail(back, "Choose a role.");
-  if (me.role === "coordinator" && (role === "coordinator" || role === "admin")) fail(back, "Only an administrator can create coordinator and admin accounts.");
+  if (me.role === "coordinator" && (role === "coordinator" || role === "admin" || role === "ospge")) fail(back, "Only an administrator can create coordinator, OSPGE and admin accounts.");
   const email = str(form, "email").toLowerCase();
   const name = str(form, "full_name");
   const password = str(form, "password");
@@ -112,14 +112,14 @@ export async function createAccount(form: FormData) {
   const studentNumber = optional(form, "student_no");
   if (role === "student" && !studentNumber) fail(back, "Students need a student number.");
   const hteId = optional(form, "company_id");
-  if (role === "hte" && !hteId) fail(back, "HTE supervisors need a company.");
+  if (role === "hte" && !hteId) fail(back, "Company supervisors need a company.");
 
   const error = await createUser(me, {
     role,
     name,
     email,
     password,
-    program_id: role === "hte" || role === "admin" ? null : programId,
+    program_id: role === "hte" || role === "admin" || role === "ospge" ? null : programId,
     student_number: studentNumber,
     section: optional(form, "section"),
     year_level: num(form, "year_level"),
@@ -187,7 +187,7 @@ export async function importStudents(form: FormData) {
   done(back, `Created ${created} student accounts.${skippedText}`);
 }
 
-/** Whether an HTE supervisor has supervised a trainee from the program (any term). */
+/** Whether an company supervisor has supervised a trainee from the program (any term). */
 async function supervisesProgram(repId: string | null, programId: string | null) {
   if (!repId || !programId) return false;
   const { data: placements } = await db().from("placement").select("student_id").eq("rep_id", repId);
@@ -203,7 +203,7 @@ async function supervisesProgram(repId: string | null, programId: string | null)
 
 /**
  * Admins manage every account. Coordinators manage students and advisers of their
- * own program, and HTE supervisors only when one of the program's students is
+ * own program, and company supervisors only when one of the program's students is
  * assigned to them (so a coordinator can't take over another program's supervisor).
  */
 async function canManageAccount(me: Profile, target: Profile | null) {
@@ -258,7 +258,7 @@ export async function updatePlacement(form: FormData) {
   const repId = optional(form, "supervisor_id");
   if (adviserId && !(await adviserInProgram(adviserId, student.program_id))) fail(back, "That adviser is not in the student's program.");
   if (repId && (!companyId || !(await supervisorAtCompany(repId, companyId)))) {
-    fail(back, "That HTE supervisor does not work at the chosen company. Save the company first, then pick its supervisor.");
+    fail(back, "That company supervisor does not work at the chosen company. Save the company first, then pick its supervisor.");
   }
   let warning = "";
   if (adviserId && adviserId !== placement.adviser_id) {
@@ -293,7 +293,7 @@ export async function updatePlacement(form: FormData) {
   if (status !== placement.status) await notify([student.id], `Your practicum status is now: ${STATUS_LABEL[status]}`, undefined, "/student");
   if (adviserId && adviserId !== placement.adviser_id) {
     await notify([await userIdOf("faculty", adviserId)], "A practicum student was assigned to you", undefined, `/faculty/students/${placement.id}`);
-    await notify([student.id], "Your faculty adviser was assigned", undefined, "/student");
+    await notify([student.id], "Your practicum adviser was assigned", undefined, "/student");
   }
   if (repId && repId !== placement.supervisor_id) {
     await notify([await userIdOf("hte", repId)], "A trainee was assigned to you", undefined, `/hte/trainees/${placement.id}`);
@@ -444,7 +444,7 @@ export async function assignAdviser(form: FormData) {
     if (!(await adviserInProgram(adviserId, student.program_id))) fail(back, `That adviser is not in ${student.full_name}'s program.`);
     const { error } = await db().from("placement").update({ adviser_id: adviserId, updated_at: new Date().toISOString() }).eq("placement_id", placement.id);
     if (error) fail(back, error.message);
-    await notify([student.id], "Your faculty adviser was assigned", undefined, "/student");
+    await notify([student.id], "Your practicum adviser was assigned", undefined, "/student");
   }
   await notify([await userIdOf("faculty", adviserId)], `${ids.length} practicum student${ids.length > 1 ? "s were" : " was"} assigned to you`, undefined, "/faculty");
   await audit(me, "adviser.assign", "faculty_adviser", adviserId, { placements: ids.length });

@@ -11,8 +11,8 @@ const TARGETS = {
   students: "All my students",
   unplaced: "Students without a company",
   unfinished: "Placed students short on hours",
-  faculty: "All faculty advisers",
-  hte: "All HTE supervisors",
+  faculty: "All practicum advisers",
+  hte: "All company supervisors",
   everyone: "Everyone",
 };
 

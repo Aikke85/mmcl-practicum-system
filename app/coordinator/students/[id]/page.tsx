@@ -96,7 +96,7 @@ export default async function CoordinatorStudentPage(props: PageProps & { params
               ))}
             </Select>
           </Field>
-          <Field label="Faculty adviser">
+          <Field label="Practicum adviser">
             <Select name="adviser_id" defaultValue={p.adviser_id ?? ""}>
               <option value="">Unassigned</option>
               {advisers
@@ -108,7 +108,7 @@ export default async function CoordinatorStudentPage(props: PageProps & { params
                 ))}
             </Select>
           </Field>
-          <Field label="HTE supervisor">
+          <Field label="Company supervisor">
             <Select name="supervisor_id" defaultValue={p.supervisor_id ?? ""}>
               <option value="">Unassigned</option>
               {supervisors

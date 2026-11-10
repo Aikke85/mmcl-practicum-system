@@ -2,7 +2,7 @@ import { Card } from "@/components/ui/Card";
 import { Flash } from "@/components/ui/Form";
 import { CompanyTable } from "@/components/practicum/CompanyTable";
 import { CompanyForm } from "@/components/practicum/CompanyForm";
-import { requireStaff } from "@/lib/auth";
+import { requireCompanyStaff } from "@/lib/auth";
 import { companyStats } from "@/lib/reports";
 import type { PageProps } from "@/lib/flash";
 
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export default async function CoordinatorCompaniesPage(props: PageProps) {
   const searchParams = await props.searchParams;
-  await requireStaff();
+  await requireCompanyStaff();
   const stats = await companyStats();
   return (
     <>

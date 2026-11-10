@@ -24,7 +24,7 @@ export function HoursProgress({ hours, required, pending }: { hours: number; req
       </div>
       <Bar value={pct ?? 0} tone={pct !== null && pct >= 100 ? "green" : "red"} />
       {pending !== undefined && pending > 0 && (
-        <p className="mt-1 text-[11px] text-muted">{pending.toFixed(1)} more hours logged and waiting for the HTE supervisor</p>
+        <p className="mt-1 text-[11px] text-muted">{pending.toFixed(1)} more hours logged and waiting for the company supervisor</p>
       )}
     </div>
   );
@@ -145,8 +145,8 @@ export function PlacementFacts({ b }: { b: PlacementBundle }) {
     ["Term", b.term?.name ?? "—"],
     ["Company (HTE)", b.company?.name ?? "Not yet placed"],
     ["Position / OJT type", [b.placement.position, b.placement.ojt_type && OJT_TYPE_LABEL[b.placement.ojt_type]].filter(Boolean).join(" · ") || "—"],
-    ["Faculty adviser", b.adviser?.full_name ?? "Not assigned"],
-    ["HTE supervisor", b.supervisor?.full_name ?? "Not assigned"],
+    ["Practicum adviser", b.adviser?.full_name ?? "Not assigned"],
+    ["Company supervisor", b.supervisor?.full_name ?? "Not assigned"],
     ["Training period", b.placement.start_date ? `${formatDate(b.placement.start_date)} to ${b.placement.end_date ? formatDate(b.placement.end_date) : "not set"}` : "—"],
   ];
   return (

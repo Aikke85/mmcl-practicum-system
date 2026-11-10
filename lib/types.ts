@@ -1,7 +1,7 @@
 // App-level shapes. They are mapped from the team schema in lib/db.ts, so
 // pages do not depend on raw table and column names.
 
-export type Role = "student" | "faculty" | "coordinator" | "hte" | "admin";
+export type Role = "student" | "faculty" | "coordinator" | "hte" | "admin" | "ospge";
 export type Phase = "pre" | "deployment" | "monitoring" | "evaluation";
 
 export type Profile = {
@@ -19,7 +19,7 @@ export type Profile = {
   phone_enc: string | null;
   address_enc: string | null;
   guardian_enc: string | null;
-  // faculty adviser
+  // practicum adviser
   adviser_id: string | null;
   max_load: number | null;
   // coordinator
@@ -173,7 +173,7 @@ export type TimeRecord = {
   attendance_note: string | null;
 };
 
-/** HTE supervisor decision on a DTR day or a journal. */
+/** company supervisor decision on a DTR day or a journal. */
 export type ReviewStatus = "pending" | "approved" | "rejected";
 export type Attendance = "present" | "late" | "absent";
 

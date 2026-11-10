@@ -26,13 +26,13 @@ export default async function StudentReportsPage(props: PageProps) {
       <Flash searchParams={searchParams} />
       <Card title="Hours">
         <HoursProgress hours={bundle.hours} required={bundle.placement.required_hours} pending={bundle.pendingHours} />
-        <p className="mt-2 text-[11px] text-muted">Only days your HTE supervisor approves count toward your required hours.</p>
+        <p className="mt-2 text-[11px] text-muted">Only days your company supervisor approves count toward your required hours.</p>
       </Card>
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title={editing ? `Fix your time record for ${formatDate(editing.date)}` : "Daily time record"}>
           <p className="mb-4 text-xs text-muted">
-            Log each working day. Your HTE supervisor approves or rejects each entry. Saving a day again updates it and sends it back for review, until it is approved. Hours are
+            Log each working day. Your company supervisor approves or rejects each entry. Saving a day again updates it and sends it back for review, until it is approved. Hours are
             worked out from time in and time out; use the hours box only if you leave both times blank.
           </p>
           <form id="dtr" action={addTimeRecord} className="grid gap-3 sm:grid-cols-2" key={editing?.id ?? "new"}>

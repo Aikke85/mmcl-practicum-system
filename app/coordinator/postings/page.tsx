@@ -3,7 +3,7 @@ import { Pill } from "@/components/ui/Pill";
 import { Button, Empty, Field, Flash, Input, Select, Table, Td, Textarea } from "@/components/ui/Form";
 import { SkillTags } from "@/components/practicum/CompanyTable";
 import { listCompanies, listPostings, listPrograms } from "@/lib/db";
-import { requireStaff } from "@/lib/auth";
+import { requireCompanyStaff } from "@/lib/auth";
 import { CLUSTERS, MOA_LABEL, OJT_TYPE_LABEL, POSTING_STATUS } from "@/lib/constants";
 import { formatDate, type PageProps } from "@/lib/flash";
 import { savePosting } from "@/app/companies-actions";
@@ -33,7 +33,7 @@ function PostingForm({ posting, companies, programs, me }: { posting?: Posting; 
         <Field label="Position / title">
           <Input name="title" required maxLength={150} defaultValue={posting?.title} placeholder="e.g. Web Development Intern" />
         </Field>
-        {me.role === "admin" ? (
+        {me.role !== "coordinator" ? (
           <Field label="Program">
             <Select name="program_id" defaultValue={posting?.program_id ?? ""}>
               <option value="">All programs</option>
@@ -97,9 +97,11 @@ function PostingForm({ posting, companies, programs, me }: { posting?: Posting; 
 
 export default async function CoordinatorPostingsPage(props: PageProps) {
   const searchParams = await props.searchParams;
-  const me = await requireStaff();
+  const me = await requireCompanyStaff();
+  // Admins and OSPGE staff work across every program; coordinators only their own.
+  const wide = me.role !== "coordinator";
   const [postings, companies, programs] = await Promise.all([listPostings(), listCompanies(), listPrograms()]);
-  const visible = me.role === "admin" ? postings : postings.filter((p) => p.program_id === null || p.program_id === me.program_id);
+  const visible = wide ? postings : postings.filter((p) => p.program_id === null || p.program_id === me.program_id);
   const companyName = new Map(companies.map((c) => [c.id, c.name]));
   const programCode = new Map(programs.map((p) => [p.id, p.code]));
 
@@ -117,7 +119,7 @@ export default async function CoordinatorPostingsPage(props: PageProps) {
           <Table head={["Posting", "Company", "Program", "Slots", "Status", ""]}>
             {visible.map((p) => {
               const [label, tone] = POSTING_STATUS[p.status];
-              const editable = me.role === "admin" || p.program_id === me.program_id;
+              const editable = wide || p.program_id === me.program_id;
               return (
                 <tr key={p.id}>
                   <Td>

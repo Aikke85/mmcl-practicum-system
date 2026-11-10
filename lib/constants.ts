@@ -1,11 +1,12 @@
 import type { Phase, PlacementStatus, Role } from "@/lib/types";
 
 export const ROLE_LABEL: Record<Role, string> = {
-  student: "Student",
-  faculty: "Faculty Adviser",
-  coordinator: "Practicum Coordinator / Program Chair",
-  hte: "HTE Supervisor",
+  student: "Student Intern",
+  faculty: "Practicum Adviser",
+  coordinator: "Practicum Coordinator",
+  hte: "Company Supervisor",
   admin: "Administrator",
+  ospge: "OSPGE Staff",
 };
 
 export const ROLE_HOME: Record<Role, string> = {
@@ -14,6 +15,7 @@ export const ROLE_HOME: Record<Role, string> = {
   coordinator: "/coordinator",
   hte: "/hte",
   admin: "/coordinator",
+  ospge: "/coordinator/moa",
 };
 
 export const PHASE_LABEL: Record<Phase, string> = {
@@ -87,7 +89,7 @@ export const ENDORSE_NEXT_BATCH = {
   undecided: ["Undecided", "neutral"],
 } as const;
 
-// HTE supervisor decision on a DTR day or a weekly journal.
+// company supervisor decision on a DTR day or a weekly journal.
 export const REVIEW_STATUS = {
   pending: ["Waiting for supervisor", "amber"],
   approved: ["Approved", "green"],
