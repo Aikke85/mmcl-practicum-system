@@ -1,6 +1,6 @@
 # System improvements, 2026-11-10
 
-Branch: `claude/jarvis-improve-2026-11-10`, built on `fix/legion`. It has not been merged into `feature/coordinator` (the branch the live site uses).
+Branches: the work was done and tested on `claude/jarvis-improve-2026-11-10` (built on `fix/legion`), which stays as the testing branch. On 2026-11-10 the same commits were pushed to `feature/coordinator`, the main branch the live Vercel site uses.
 
 This file is the source for the documentation of this round of changes. Each section says what changed, why, where it is in the code, and how to check it.
 
