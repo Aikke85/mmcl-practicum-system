@@ -1,5 +1,6 @@
 import { Check, Circle } from "lucide-react";
 import { Bar } from "@/components/ui/Bar";
+import { Empty } from "@/components/ui/Form";
 import { Pill } from "@/components/ui/Pill";
 import { OJT_TYPE_LABEL, PHASES, PHASE_LABEL, STATUS_LABEL, STATUS_TONE } from "@/lib/constants";
 import { formatDate } from "@/lib/flash";
@@ -45,7 +46,7 @@ export function StepTracker({
   placementId?: string;
   progressive?: boolean;
 }) {
-  if (!steps.length) return <p className="text-sm text-muted">No workflow steps are configured for this program yet.</p>;
+  if (!steps.length) return <Empty>No workflow steps are configured for this program yet.</Empty>;
   const groups = PHASES.map((phase) => ({ phase, list: steps.filter((s) => s.phase === phase) })).filter((g) => g.list.length);
 
   if (progressive) {
@@ -111,7 +112,9 @@ function StepList({
               <input type="hidden" name="done" value={s.manual ? "0" : "1"} />
               <button
                 title={s.manual ? "Mark as not done" : "Mark as done"}
-                className={`mt-0.5 flex h-4 w-4 items-center justify-center rounded border ${
+                aria-label={`${s.manual ? "Mark as not done" : "Mark as done"}: ${s.title}`}
+                aria-pressed={s.done}
+                className={`relative mt-0.5 flex h-4 w-4 after:absolute after:-inset-3 after:content-[''] items-center justify-center rounded border ${
                   s.done ? "border-success bg-success text-white" : "border-border bg-white"
                 }`}
               >

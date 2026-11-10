@@ -22,7 +22,7 @@ export default async function FacultyAnnouncementsPage(props: PageProps) {
           <Field label="Details">
             <Textarea name="body" rows={4} maxLength={2000} />
           </Field>
-          <Button>Send</Button>
+          <Button pendingText="Sending…" confirm="Send this announcement to all your advisees now? It can't be recalled.">Send</Button>
         </form>
       </Card>
       <Announcements author={me.id} title="Sent announcements" limit={20} />

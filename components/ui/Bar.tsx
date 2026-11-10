@@ -19,7 +19,7 @@ export function Bar({
   return (
     <div
       style={{ height: h }}
-      className="w-full rounded-full overflow-hidden bg-[#EFF0F3]"
+      className="w-full rounded-full overflow-hidden bg-track"
     >
       <div
         style={{ width: `${value}%`, height: h }}

@@ -1,7 +1,7 @@
 import { Bell } from "lucide-react";
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
-import { Empty } from "@/components/ui/Form";
+import { Button, Empty } from "@/components/ui/Form";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { markNotificationsRead } from "@/app/actions";
 import { formatDateTime } from "@/lib/flash";
@@ -26,7 +26,9 @@ export async function Notifications({ userId, back, className = "" }: { userId: 
         unread ? (
           <form action={markNotificationsRead}>
             <input type="hidden" name="back" value={back} />
-            <button className="text-xs font-semibold text-brand">Mark all read</button>
+            <Button variant="secondary" pendingText="Marking…" className="!min-h-9 !px-3 !py-1 text-xs">
+              Mark all read
+            </Button>
           </form>
         ) : undefined
       }
@@ -45,7 +47,8 @@ export async function Notifications({ userId, back, className = "" }: { userId: 
                 <Bell size={14} />
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-medium leading-snug text-ink">
+                <p className={`text-xs leading-snug text-ink ${n.read_at ? "font-medium" : "font-semibold"}`}>
+                  {!n.read_at && <span className="sr-only">Unread: </span>}
                   {n.link ? (
                     <Link href={n.link} className="hover:underline">
                       {n.title}

@@ -70,6 +70,7 @@ export default async function StudentReportsPage(props: PageProps) {
               <Textarea name="content" rows={5} required minLength={20} maxLength={8000} placeholder="Mon: ... Tue: ..." />
             </Field>
             <Button disabled={!placed}>Submit journal</Button>
+            {!placed && <p className="mt-2 text-[11px] text-muted-light">Available once you are placed with a company.</p>}
           </form>
         </Card>
       </div>

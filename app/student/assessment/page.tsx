@@ -64,14 +64,14 @@ export default async function AssessmentPage(props: PageProps) {
                         <p className="mb-2 text-sm text-ink">{item.prompt}</p>
                         <div className="flex flex-wrap gap-2">
                           {SCALE.map((label, idx) => (
-                            <label key={label} className="flex cursor-pointer items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs has-[:checked]:border-brand has-[:checked]:bg-brand-soft has-[:checked]:text-brand">
+                            <label key={label} className="flex cursor-pointer items-center gap-1.5 min-h-10 rounded-full border border-border px-3 py-2 text-xs has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-info has-[:checked]:border-brand has-[:checked]:bg-brand-soft has-[:checked]:text-brand">
                               <input
                                 type="radio"
                                 name={`item_${item.id}`}
                                 value={idx + 1}
                                 required
                                 defaultChecked={latest.state === "ok" && latest.result.answers[item.id] === idx + 1}
-                                className="accent-[#C8102E]"
+                                className="accent-brand"
                               />
                               {idx + 1} · {label}
                             </label>

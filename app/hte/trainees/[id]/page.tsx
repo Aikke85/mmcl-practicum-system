@@ -76,7 +76,7 @@ export default async function TraineePage(props: PageProps & { params: Promise<{
             )}
             <ul className="divide-y divide-border text-sm">
               {b.timeRecords.map((r) => (
-                <li key={r.id} className="py-3">
+                <li key={r.id} id={`dtr-${r.id}`} className="scroll-mt-20 py-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span>
                       {formatDate(r.date)} · {r.time_in?.slice(0, 5) ?? "—"} to {r.time_out?.slice(0, 5) ?? "—"} · {r.hours.toFixed(2)} h
@@ -128,7 +128,7 @@ export default async function TraineePage(props: PageProps & { params: Promise<{
         ) : (
           <ul className="space-y-3">
             {b.journals.map((j) => (
-              <li key={j.id} className="rounded-xl border border-border p-4">
+              <li key={j.id} id={`journal-${j.id}`} className="scroll-mt-20 rounded-xl border border-border p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm font-semibold text-ink">Week of {formatDate(j.week_date)}</p>
                   <ReviewPill status={j.rep_status} />

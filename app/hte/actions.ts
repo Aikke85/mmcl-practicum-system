@@ -79,7 +79,7 @@ export async function reviewTimeRecord(form: FormData) {
   if (decision === "rejected") {
     await notify([student.id], `Your time record for ${row.date} was rejected`, reason ?? "Check it with your supervisor, then save the day again.", "/student/reports");
   }
-  done(back, decision === "pending" ? "Decision removed." : `Time record ${decision}.`);
+  done(`${back}#dtr-${id}`, decision === "pending" ? "Decision removed." : `Time record ${decision}.`);
 }
 
 /** Marks a day late or absent. An absence with no logged time is recorded as a 0-hour day. */
@@ -162,7 +162,7 @@ export async function verifyJournal(form: FormData) {
   if (error) fail(back, error.message);
   await audit(me, `journal.rep_${decision}`, "daily_journal", id);
   if (decision === "rejected") await notify([student.id], "Your supervisor rejected a weekly journal", reason ?? undefined, "/student/reports");
-  done(back, decision === "pending" ? "Decision removed." : `Journal ${decision}.`);
+  done(`${back}#journal-${id}`, decision === "pending" ? "Decision removed." : `Journal ${decision}.`);
 }
 
 export async function submitPerformanceEvaluation(form: FormData) {

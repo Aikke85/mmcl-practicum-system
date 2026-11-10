@@ -1,6 +1,6 @@
 import { FileText } from "lucide-react";
 import { Pill } from "@/components/ui/Pill";
-import { Button, Input, SourceNote, Textarea } from "@/components/ui/Form";
+import { Button, Empty, Input, SourceNote, Textarea } from "@/components/ui/Form";
 import { PHASES, PHASE_LABEL } from "@/lib/constants";
 import { formatDateTime } from "@/lib/flash";
 import type { RequirementState } from "@/lib/practicum";
@@ -43,7 +43,7 @@ export function RequirementList({
   /** Locked phase -> the earlier phase that must be approved first (student view). */
   locks?: Map<Phase, Phase>;
 }) {
-  if (!items.length) return <p className="text-sm text-muted">No requirements are configured for this program yet.</p>;
+  if (!items.length) return <Empty>No requirements are configured for this program yet.</Empty>;
   return (
     <div className="space-y-6">
       {PHASES.map((phase) => {
@@ -52,7 +52,7 @@ export function RequirementList({
         const blocking = locks?.get(phase);
         return (
           <section key={phase}>
-            <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">{PHASE_LABEL[phase]}</h4>
+            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">{PHASE_LABEL[phase]}</h3>
             <ul className="space-y-3">
               {list.map(({ requirement: r, latest, history }) => (
                 <li key={r.id} className="rounded-xl border border-border p-4">
@@ -118,7 +118,7 @@ export function RequirementList({
                       <input type="hidden" name="requirement_id" value={r.id} />
                       <Input aria-label="File to upload" type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" />
                       <Input aria-label="Note (optional)" name="note" placeholder="Note (optional)" maxLength={300} />
-                      <Button>{latest ? "Resubmit" : "Upload"}</Button>
+                      <Button pendingText="Uploading…">{latest ? "Resubmit" : "Upload"}</Button>
                     </form>
                   )}
 

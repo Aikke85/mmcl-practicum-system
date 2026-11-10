@@ -88,7 +88,7 @@ export default async function MessagesPage(props: PageProps) {
               <form action={sendMessage} className="flex items-end gap-2">
                 <input type="hidden" name="to" value={other.id} />
                 <Textarea aria-label="Message" name="body" rows={2} placeholder="Write a message" required maxLength={4000} />
-                <Button>Send</Button>
+                <Button pendingText="Sending…">Send</Button>
               </form>
             </>
           )}

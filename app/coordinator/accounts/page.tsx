@@ -1,6 +1,6 @@
 import { Card } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
-import { Button, Field, Flash, Input, Select, Table, Td, Textarea } from "@/components/ui/Form";
+import { Button, Empty, Field, Flash, Input, Select, Table, Td, Textarea } from "@/components/ui/Form";
 import { listCompanies, listPrograms, listProfiles } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
 import { ROLE_LABEL } from "@/lib/constants";
@@ -121,6 +121,9 @@ export default async function AccountsPage(props: PageProps) {
           </Select>
           <Button variant="secondary">Filter</Button>
         </form>
+        {visible.length === 0 ? (
+          <Empty>No accounts match this filter.</Empty>
+        ) : (
         <Table head={["Name", "Role", "Email", "Program / company", "Status", "Actions"]}>
           {visible.map((p) => (
             <tr key={p.id}>
@@ -160,6 +163,7 @@ export default async function AccountsPage(props: PageProps) {
             </tr>
           ))}
         </Table>
+        )}
       </Card>
     </>
   );

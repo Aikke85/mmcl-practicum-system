@@ -45,7 +45,7 @@ export default async function FacultyAssignmentPage(props: PageProps) {
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {unassigned.map((r) => (
                 <label key={r.id} className="flex items-start gap-2 rounded-lg border border-border p-3 text-sm has-[:checked]:border-brand has-[:checked]:bg-brand-soft">
-                  <input type="checkbox" name="placement_id" value={r.id} className="mt-1 accent-[#C8102E]" />
+                  <input type="checkbox" name="placement_id" value={r.id} className="mt-1 accent-brand" />
                   <span>
                     <span className="block font-medium text-ink">{r.student.full_name}</span>
                     <span className="block text-[11px] text-muted">

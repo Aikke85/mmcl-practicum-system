@@ -8,7 +8,7 @@ import { CompanyMap } from "@/components/practicum/CompanyMap";
 import { SkillTags } from "@/components/practicum/CompanyTable";
 import { requireRole } from "@/lib/auth";
 import { CLUSTER_LABEL, OJT_TYPE_LABEL } from "@/lib/constants";
-import { alignment, getLatestAssessment, recommend } from "@/lib/recommend";
+import { alignment, compareFit, getLatestAssessment, recommend } from "@/lib/recommend";
 import { formatDate, type PageProps } from "@/lib/flash";
 import { listCompanies, listPostings } from "@/lib/db";
 import { todayManila } from "@/lib/time";
@@ -46,7 +46,7 @@ export default async function CompaniesPage(props: PageProps) {
       const reqs = Object.keys(p.competency_requirements).length ? p.competency_requirements : company.competency_requirements;
       return { posting: p, company, ...alignment(scores, reqs) };
     })
-    .sort((a, b) => (b.match ?? -1) - (a.match ?? -1) || a.posting.title.localeCompare(b.posting.title));
+    .sort((a, b) => compareFit(a, b) || a.posting.title.localeCompare(b.posting.title));
 
   return (
     <>
@@ -69,7 +69,7 @@ export default async function CompaniesPage(props: PageProps) {
           <Empty>No partner companies with an active MOA are listed yet.</Empty>
         ) : (
           <ul className="space-y-3">
-            {recs.map(({ company: c, match, meetsAll, gaps }) => (
+            {recs.map(({ company: c, match, meetsAll, gaps, strength }) => (
               <li key={c.id} className="rounded-xl border border-border p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex min-w-0 items-start gap-3">
@@ -86,7 +86,7 @@ export default async function CompaniesPage(props: PageProps) {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    {assessment.state === "ok" && match !== null && <Pill tone={meetsAll ? "green" : match >= 75 ? "amber" : "neutral"}>{match}% match</Pill>}
+                    {assessment.state === "ok" && match !== null && <MatchPill match={match} meetsAll={meetsAll} strength={strength} />}
                     {match === null && <Pill>No documented requirements</Pill>}
                     <Link href={`/student/endorsements?company=${c.id}${match !== null && assessment.state === "ok" ? "&source=sba_recommended" : ""}`} className={`${BUTTON_BASE} ${BUTTON.primary}`}>
                       Request endorsement
@@ -143,7 +143,7 @@ export default async function CompaniesPage(props: PageProps) {
           <Empty>{open.length ? "No postings match your filters." : "No open internship postings yet."}</Empty>
         ) : (
           <ul className="space-y-3">
-            {postings.map(({ posting: p, company: c, match, meetsAll }) => (
+            {postings.map(({ posting: p, company: c, match, meetsAll, strength }) => (
               <li key={p.id} className="rounded-xl border border-border p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -156,7 +156,7 @@ export default async function CompaniesPage(props: PageProps) {
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    {assessment.state === "ok" && match !== null && <Pill tone={meetsAll ? "green" : match >= 75 ? "amber" : "neutral"}>{match}% match</Pill>}
+                    {assessment.state === "ok" && match !== null && <MatchPill match={match} meetsAll={meetsAll} strength={strength} />}
                     <Link
                       href={`/student/endorsements?company=${c.id}${match !== null && assessment.state === "ok" ? "&source=sba_recommended" : ""}`}
                       className={`${BUTTON_BASE} ${BUTTON.primary}`}
@@ -178,4 +178,16 @@ export default async function CompaniesPage(props: PageProps) {
       </Card>
     </>
   );
+}
+
+/** "Meets all" plus the student's level in the skills the company asks for, so fully met companies don't all read "100%". */
+function MatchPill({ match, meetsAll, strength }: { match: number; meetsAll: boolean; strength: number | null }) {
+  if (meetsAll) {
+    return (
+      <Pill tone="green">
+        Meets all requirements{strength !== null ? ` · skill fit ${strength}%` : ""}
+      </Pill>
+    );
+  }
+  return <Pill tone={match >= 75 ? "amber" : "neutral"}>{match}% match</Pill>;
 }

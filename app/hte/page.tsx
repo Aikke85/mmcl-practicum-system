@@ -48,7 +48,7 @@ export default async function HteHome(props: PageProps) {
             <>
             {totalPending > 0 && (
               <p className="mb-3 rounded-lg border border-warn/20 bg-warn-soft px-4 py-2.5 text-sm text-warn">
-                {totalPending} time record{totalPending > 1 ? "s and journals are" : " or journal is"} waiting for your review.
+                {totalPending} item{totalPending > 1 ? "s are" : " is"} waiting for your review (time records and journals).
               </p>
             )}
             <Table head={["Trainee", "Program", "Hours", "To review", "Late / absent", "Acceptance", "Evaluation", ""]}>

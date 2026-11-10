@@ -16,6 +16,7 @@ const config: Config = {
           soft: "#FBE7EA",
         },
         surface: "#F3F5F7",
+        track: "#EFF0F3",
         border: "#E7E9EE",
         ink: "#171B24",
         muted: "#6B7280",

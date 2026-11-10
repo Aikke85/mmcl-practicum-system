@@ -23,13 +23,13 @@ export function RatingForm({
       {criteria.map((c) => (
         <div key={c.id} className="flex flex-col gap-2 rounded-lg border border-border p-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-ink">{c.label}</p>
-          <div className="flex gap-1.5">
+          <div role="radiogroup" aria-label={c.label} className="flex gap-1.5">
             {[1, 2, 3, 4, 5].map((n) => (
               <label
                 key={n}
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-border text-xs has-[:checked]:border-brand has-[:checked]:bg-brand has-[:checked]:text-white"
+                className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-border text-sm has-[:checked]:border-brand has-[:checked]:bg-brand has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-info has-[:focus-visible]:ring-offset-1"
               >
-                <input type="radio" name={`c_${c.id}`} value={n} required defaultChecked={existing?.ratings?.[c.id] === n} className="sr-only" />
+                <input type="radio" name={`c_${c.id}`} value={n} required defaultChecked={existing?.ratings?.[c.id] === n} aria-label={`${n} of 5`} className="sr-only" />
                 {n}
               </label>
             ))}

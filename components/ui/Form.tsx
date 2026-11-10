@@ -37,7 +37,7 @@ export function Flash({ searchParams }: { searchParams?: { ok?: string; error?: 
     );
   }
   if (searchParams?.ok) {
-    return <p className="rounded-lg border border-success/20 bg-success-soft px-4 py-2.5 text-sm text-success">{searchParams.ok}</p>;
+    return <p role="status" className="rounded-lg border border-success/20 bg-success-soft px-4 py-2.5 text-sm text-success">{searchParams.ok}</p>;
   }
   return null;
 }

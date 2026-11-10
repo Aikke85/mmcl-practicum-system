@@ -8,13 +8,14 @@ export type SearchParams = { ok?: string; error?: string; [key: string]: string 
 export type PageProps = { searchParams: Promise<SearchParams> };
 
 function withParam(path: string, key: "ok" | "error", message: string) {
-  // Keep other query parameters (for example ?tab=), replace any earlier message.
-  const [base, query = ""] = path.split("?");
+  // Keep other query parameters (for example ?tab=) and any #anchor, replace any earlier message.
+  const [beforeHash, hash] = path.split("#");
+  const [base, query = ""] = beforeHash.split("?");
   const params = new URLSearchParams(query);
   params.delete("ok");
   params.delete("error");
   params.set(key, message);
-  return `${base}?${params.toString()}`;
+  return `${base}?${params.toString()}${hash ? `#${hash}` : ""}`;
 }
 
 /** Redirects back with a success message. */

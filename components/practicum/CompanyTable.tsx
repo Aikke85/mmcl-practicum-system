@@ -55,7 +55,7 @@ export function CompanyTable({ stats, back }: { stats: CompanyStats[]; back: str
           <Td>
             <details>
               <summary className="cursor-pointer text-xs font-semibold text-brand">Details / edit</summary>
-              <div className="mt-3 w-[min(80vw,900px)] rounded-xl border border-border bg-white p-4">
+              <div className="mt-3 w-full rounded-xl border border-border bg-white p-4 text-left sm:w-[min(80vw,900px)]">
                 {s.comments.length > 0 && (
                   <div className="mb-4">
                     <p className="text-xs font-medium text-ink">Comments from students and advisers</p>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
-import { Button, Field, Flash, Input, Select, SourceNote, Table, Td, Textarea } from "@/components/ui/Form";
+import { Button, Empty, Field, Flash, Input, Select, SourceNote, Table, Td, Textarea } from "@/components/ui/Form";
 import { db, listCriteria, listPrograms, listStages } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
 import { CLUSTERS, PHASES, PHASE_LABEL } from "@/lib/constants";
@@ -201,7 +201,8 @@ export default async function SettingsPage(props: PageProps) {
           <Link
             key={k}
             href={`/coordinator/settings?tab=${k}`}
-            className={`rounded-full px-4 py-1.5 text-xs font-semibold ${tab === k ? "bg-navy text-white" : "border border-border bg-white text-ink"}`}
+            aria-current={tab === k ? "page" : undefined}
+            className={`inline-flex min-h-10 items-center rounded-full px-4 py-1.5 text-xs font-semibold ${tab === k ? "bg-navy text-white" : "border border-border bg-white text-ink hover:bg-surface"}`}
           >
             {v}
           </Link>
@@ -212,6 +213,9 @@ export default async function SettingsPage(props: PageProps) {
         <>
           {!isAdmin && <p className="text-xs text-muted">Only an administrator can change departments, programs and terms.</p>}
           <Card title="Departments">
+            {departments.length === 0 ? (
+              <Empty>No departments yet.</Empty>
+            ) : (
             <Table head={["Code", "Name"]}>
               {departments.map((d) => (
                 <tr key={d.id}>
@@ -220,6 +224,7 @@ export default async function SettingsPage(props: PageProps) {
                 </tr>
               ))}
             </Table>
+            )}
             {isAdmin && (
               <form action={saveDepartment} className="mt-4 grid gap-2 md:grid-cols-[120px_1fr_auto]">
                 <Input aria-label="Department code" name="code" required placeholder="Code" maxLength={20} />
@@ -254,6 +259,9 @@ export default async function SettingsPage(props: PageProps) {
             </div>
           </Card>
           <Card title="Terms">
+            {terms.length === 0 ? (
+              <Empty>No terms yet.</Empty>
+            ) : (
             <Table head={["Term", "Dates", "Current", ""]}>
               {terms.map((t) => (
                 <tr key={t.id}>
@@ -275,6 +283,7 @@ export default async function SettingsPage(props: PageProps) {
                 </tr>
               ))}
             </Table>
+            )}
             {isAdmin && (
               <form action={saveTerm} className="mt-4 grid gap-2 md:grid-cols-5">
                 <Field label="New term name">

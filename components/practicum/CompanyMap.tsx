@@ -1,4 +1,5 @@
 import { MapPin } from "lucide-react";
+import { Empty } from "@/components/ui/Form";
 import type { Company } from "@/lib/types";
 
 /**
@@ -8,7 +9,7 @@ import type { Company } from "@/lib/types";
  */
 export function CompanyMap({ companies, height = 280 }: { companies: Pick<Company, "id" | "name" | "city" | "lat" | "lng">[]; height?: number }) {
   const located = companies.filter((c) => c.lat !== null && c.lng !== null) as (Pick<Company, "id" | "name" | "city"> & { lat: number; lng: number })[];
-  if (!located.length) return <p className="text-sm text-muted">No company coordinates recorded yet.</p>;
+  if (!located.length) return <Empty>No company coordinates recorded yet.</Empty>;
 
   const pad = 0.05;
   const minLat = Math.min(...located.map((c) => c.lat)) - pad;

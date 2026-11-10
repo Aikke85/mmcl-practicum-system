@@ -40,7 +40,7 @@ export default async function CoordinatorReportsPage(props: PageProps) {
             key={k}
             href={`/coordinator/reports?r=${k}&term=${term.id}`}
             aria-current={k === key ? "page" : undefined}
-            className={`inline-flex min-h-10 items-center rounded-full px-3 py-1.5 font-semibold ${k === key ? "bg-brand text-white" : "border border-border bg-white text-ink hover:bg-surface"}`}
+            className={`inline-flex min-h-10 items-center rounded-full px-3 py-1.5 font-semibold ${k === key ? "bg-navy text-white" : "border border-border bg-white text-ink hover:bg-surface"}`}
           >
             {REPORTS[k]}
           </Link>

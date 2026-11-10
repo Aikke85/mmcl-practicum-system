@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Card } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
-import { Button, Field, Flash, Input, Select, Textarea } from "@/components/ui/Form";
+import { Button, Empty, Field, Flash, Input, Select, Textarea } from "@/components/ui/Form";
 import { HoursProgress, StatusPill, StepTracker } from "@/components/practicum/Tracker";
 import { RequirementList } from "@/components/practicum/Requirements";
 import { EvaluationView, VisitList } from "@/components/practicum/Evaluations";
@@ -159,7 +159,7 @@ export default async function CoordinatorStudentPage(props: PageProps & { params
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title="Endorsements">
           {b.endorsements.length === 0 ? (
-            <p className="text-sm text-muted">No endorsement requests.</p>
+            <Empty>No endorsement requests.</Empty>
           ) : (
             <ul className="space-y-2 text-sm">
               {b.endorsements.map((e) => (
@@ -187,7 +187,7 @@ export default async function CoordinatorStudentPage(props: PageProps & { params
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-muted">{assessment.state === "tampered" ? "The stored result failed its integrity check." : "Not taken yet."}</p>
+            <Empty>{assessment.state === "tampered" ? "The stored result failed its integrity check." : "Not taken yet."}</Empty>
           )}
         </Card>
       </div>
@@ -198,7 +198,7 @@ export default async function CoordinatorStudentPage(props: PageProps & { params
             {b.timeRecords.length} days logged · {b.hours.toFixed(1)} h approved by the HTE · {b.pendingHours.toFixed(1)} h waiting
           </p>
           {b.journals.length === 0 ? (
-            <p className="text-sm text-muted">No journals.</p>
+            <Empty>No journals.</Empty>
           ) : (
             <ul className="space-y-1 text-xs">
               {b.journals.map((j) => (

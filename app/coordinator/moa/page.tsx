@@ -104,7 +104,8 @@ export default async function MoaPage(props: PageProps) {
             <Link
               key={key}
               href={`/coordinator/moa?show=${key}`}
-              className={`rounded-full px-3 py-1.5 font-semibold ${filter === key ? "bg-brand text-white" : "border border-border text-ink hover:bg-surface"}`}
+              aria-current={filter === key ? "page" : undefined}
+              className={`inline-flex min-h-10 items-center rounded-full px-3 py-1.5 font-semibold ${filter === key ? "bg-navy text-white" : "border border-border bg-white text-ink hover:bg-surface"}`}
             >
               {label}
             </Link>
@@ -132,7 +133,7 @@ export default async function MoaPage(props: PageProps) {
                   <Td>
                     <details>
                       <summary className="cursor-pointer text-xs font-semibold text-brand">Edit / renew</summary>
-                      <div className="mt-3 w-[min(80vw,820px)] rounded-xl border border-border bg-white p-4">
+                      <div className="mt-3 w-full rounded-xl border border-border bg-white p-4 text-left sm:w-[min(80vw,820px)]">
                         {m.notes && <p className="mb-3 text-xs text-muted">Notes: {m.notes}</p>}
                         <MoaForm moa={m} companies={companies} />
                       </div>
