@@ -6,9 +6,9 @@ This file contains the project-specific instructions for developing and maintain
 Practicum Management System: a web app for managing student practicum (internship) placements and supervision. Six roles (names follow the seniors' E-Practicum, decided by the owner 2026-11-10; role keys in code are unchanged):
 - **Student Intern** (`student`): progress tracker, skill assessment, company recommendations, endorsement requests, document uploads, daily time record, weekly journal, host evaluation, messages.
 - **Practicum Adviser** (`faculty`): assigned students, journal review, visit logs, P/F/C evaluation, announcements to advisees.
-- **Practicum Coordinator** (`coordinator`): students of their program, endorsements, document review, adviser assignment, companies, postings, accounts, reports, settings, final grades.
-- **OSPGE Staff** (`ospge`): the Office for Strategic Partnerships and Global Engagement (formerly OEP): partner companies, MOAs and internship postings, for every program. Uses the coordinator portal but only those pages (`requireCompanyStaff`, `requireMoaStaff` in `lib/auth.ts`).
-- **Administrator** (`admin`): everything the coordinator has, for every program, plus departments, programs, terms and staff accounts; keeps MOA access as a backup.
+- **Practicum Coordinator** (`coordinator`): students of their program, endorsements, document review, adviser assignment, accounts, reports, settings, final grades. No companies, postings or MOA pages (owner decision 2026-11-10: those belong to the OSPGE).
+- **OSPGE Staff** (`ospge`): the Office for Strategic Partnerships and Global Engagement (formerly OEP): partner companies, MOAs and internship postings, for every program. Uses the coordinator portal shell (`requirePortalStaff`) but only those pages (`requireCompanyStaff`, `requireMoaStaff` in `lib/auth.ts`).
+- **Administrator** (`admin`): everything the coordinator has, for every program, plus departments, programs, terms and staff accounts; keeps companies, postings and MOA access as a backup.
 - **Company Supervisor** (`hte`): trainees, time record and journal review, attendance, performance evaluation.
 
 The project owner has set the target scope to the **whole school**, not only CCIS. "CCIS" in file names and UI text is legacy naming. Do not rename it unless asked.

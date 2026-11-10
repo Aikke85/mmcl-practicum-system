@@ -61,8 +61,6 @@ const NAV: Record<Exclude<Role, "admin">, { tag: string; items: NavItem[] }> = {
       { label: "Endorsements", href: "/coordinator/endorsements", icon: FileSignature, group: "Students" },
       { label: "Requirements", href: "/coordinator/requirements", icon: ClipboardList, group: "Students" },
       { label: "Faculty Assignment", href: "/coordinator/faculty", icon: UserCog, group: "Students", mobile: true, short: "Faculty" },
-      { label: "Companies", href: "/coordinator/companies", icon: Building2, group: "Companies" },
-      { label: "Postings", href: "/coordinator/postings", icon: Briefcase, group: "Companies" },
       { label: "Announcements", href: "/coordinator/notifications", icon: Megaphone, group: "Communication" },
       { label: "Messages", href: "/messages", icon: MessageSquare, group: "Communication" },
       { label: "SIP Report", href: "/coordinator/export", icon: FileDown, group: "Reports", mobile: true },
@@ -108,11 +106,17 @@ export function RoleShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  // Admins use the coordinator portal with every program in scope.
-  // MOAs are the OSPGE's job (formerly OEP); admins keep the MOA page as a backup.
+  // Admins use the coordinator portal with every program in scope. Partner companies,
+  // postings and MOAs are the OSPGE's job (formerly OEP), not the coordinator's (owner
+  // decision 2026-11-10); admins keep those pages as a backup, inserted after Faculty Assignment.
   const { tag, items } =
     role === "admin"
-      ? { tag: "Admin Portal", items: NAV.coordinator.items.flatMap((it) => (it.href === "/coordinator/companies" ? [it, { label: "MOA", href: "/coordinator/moa", icon: FileText, group: "Companies" }] : [it])) }
+      ? {
+          tag: "Admin Portal",
+          items: NAV.coordinator.items.flatMap((it) =>
+            it.href === "/coordinator/faculty" ? [it, ...NAV.ospge.items.filter((o) => o.href.startsWith("/coordinator/")).map((o) => ({ ...o, group: "Companies", mobile: false }))] : [it],
+          ),
+        }
       : NAV[role];
   const withBadges = items.map((it) => (it.href === items[0].href && unread ? { ...it, badge: unread } : it));
   const current =

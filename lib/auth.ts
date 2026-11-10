@@ -34,8 +34,14 @@ export async function requireStaff() {
   return requireRole("coordinator", "admin");
 }
 
-/** Who manages partner companies and internship postings: coordinators, admins and OSPGE staff. */
+/** Who manages partner companies and internship postings: OSPGE staff, with admins as a backup.
+ *  Coordinators lost these pages on 2026-11-10 (owner decision: the OSPGE handles companies). */
 export async function requireCompanyStaff() {
+  return requireRole("ospge", "admin");
+}
+
+/** Everyone who uses the coordinator portal shell. Each page and action still checks its own role. */
+export async function requirePortalStaff() {
   return requireRole("coordinator", "admin", "ospge");
 }
 

@@ -66,9 +66,9 @@ const SECTIONS: { title: string; roles: Role[]; items: [string, string][] }[] = 
       ],
       [
         "Who manages MOAs?",
-        "Administrators use the MOA page to record agreements, renewals and expiry dates. Coordinators see the MOA status on Companies.",
+        "OSPGE staff (the Office for Strategic Partnerships and Global Engagement) record agreements, renewals and expiry dates on the MOA page, and manage partner companies and postings. Coordinators see a company's MOA status on endorsement requests and when placing a student.",
       ],
-      ["Who can post internships?", "Coordinators post for their own program; administrators can post for any or all programs."],
+      ["Who can post internships?", "OSPGE staff post internships for any or all programs. Ask them to add a company or an opening for your students."],
     ],
   },
   {

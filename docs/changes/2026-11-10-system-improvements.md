@@ -47,8 +47,8 @@ The owner decided on 2026-11-10 to name the roles the way the seniors' E-Practic
 |---|---|---|---|---|---|---|
 | Own portal | Yes | Yes | Yes | Yes | Yes | Yes |
 | Students, endorsements, requirements, adviser assignment, reports, announcements | No | Own advisees | Own program | Own trainees | No | All programs |
-| Companies | Browse only | No | Own program | No | All | All |
-| Internship postings | Browse only | No | Own program | No | All programs | All programs |
+| Companies | Browse only | No | No | No | All | All (backup) |
+| Internship postings | Browse only | No | No | No | All programs | All programs (backup) |
 | MOA | No | No | No | No | Yes | Yes (backup) |
 | Accounts, settings, audit log | No | No | Accounts for own program | No | No | Yes |
 | Messages, FAQ | Yes | Yes | Yes | Yes | Yes | Yes |
@@ -57,14 +57,16 @@ Only an Administrator can create Practicum Coordinator, OSPGE Staff and Administ
 
 OSPGE Staff can message coordinators, administrators and other OSPGE staff. Coordinators can now also message OSPGE staff.
 
+**Follow-up the same day (owner decision):** Practicum Coordinators no longer have the Companies and Postings pages, because the OSPGE handles partner companies. Coordinators still see each company's name and MOA status where they need it: on endorsement requests and when placing a student. Postings that coordinators created earlier stay visible to students and can be edited by OSPGE staff or an administrator.
+
 ### Where it is in the code
 
 - `lib/types.ts`: `Role` includes `"ospge"`.
 - `lib/constants.ts`: `ROLE_LABEL` (names on screen) and `ROLE_HOME` (landing page).
-- `lib/auth.ts`: `requireCompanyStaff()` (coordinator, admin, ospge) and `requireMoaStaff()` (ospge, admin), next to the existing `requireStaff()` (coordinator, admin).
-- `app/coordinator/layout.tsx`: the coordinator portal now admits OSPGE staff. This is safe because every other coordinator page and action still checks `requireStaff()` itself, directly or through `coordinatorRows()` in `lib/coordinator.ts`.
+- `lib/auth.ts`: `requireCompanyStaff()` (ospge, admin), `requireMoaStaff()` (ospge, admin) and `requirePortalStaff()` (coordinator, admin, ospge: the portal shell only), next to the existing `requireStaff()` (coordinator, admin).
+- `app/coordinator/layout.tsx`: the coordinator portal shell now admits OSPGE staff. This is safe because every other coordinator page and action still checks `requireStaff()` itself, directly or through `coordinatorRows()` in `lib/coordinator.ts`.
 - `app/coordinator/companies/page.tsx`, `app/coordinator/postings/page.tsx`, `app/coordinator/moa/page.tsx`, `app/companies-actions.ts`: use the new checks. OSPGE staff work across every program, like an administrator.
-- `components/layout/RoleShell.tsx`: the OSPGE menu (MOA, Companies, Postings, Messages, FAQ).
+- `components/layout/RoleShell.tsx`: the OSPGE menu (MOA, Companies, Postings, Messages, FAQ). The coordinator menu no longer has Companies or Postings; the admin menu adds MOA, Companies and Postings after Faculty Assignment.
 - `lib/contacts.ts`: who OSPGE staff can message.
 - `app/coordinator/accounts/page.tsx`, `app/coordinator/actions.ts`: administrators can create OSPGE accounts. OSPGE staff have a `users` row only, with no extra role table, like administrators.
 - `app/messages/*`, `app/faq/*`: OSPGE staff allowed.
