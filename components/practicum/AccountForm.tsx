@@ -1,0 +1,135 @@
+"use client";
+
+import { useState } from "react";
+import { Button, Field, Input, Select } from "@/components/ui/Form";
+import { ROLE_LABEL } from "@/lib/constants";
+import type { Role } from "@/lib/types";
+
+type Option = { id: string; label: string };
+
+/** Which extra fields each role needs. Name, email and temporary password are always shown. */
+const FIELDS: Record<Role, { program?: boolean; student?: boolean; adviser?: boolean; company?: boolean }> = {
+  student: { program: true, student: true },
+  faculty: { program: true, adviser: true },
+  coordinator: { program: true },
+  hte: { company: true },
+  ospge: {},
+  admin: {},
+};
+
+const ROLE_HINT: Record<Role, string> = {
+  student: "A student taking the practicum in this program.",
+  faculty: "A faculty member who supervises interns in this program.",
+  coordinator: "Runs the practicum for one program.",
+  hte: "The intern's supervisor at a partner company.",
+  ospge: "Office for Strategic Partnerships and Global Engagement: partner companies, MOAs and postings.",
+  admin: "Full access to every program and the school-wide settings.",
+};
+
+/**
+ * "Create an account" form that only shows the fields the chosen role needs, so a
+ * coordinator is never asked for a company when creating a student, and so on.
+ * Fields that are hidden are not rendered, so nothing stale is sent. The server action
+ * (createAccount) still checks every rule, including which roles this user may create.
+ */
+export function AccountForm({
+  action,
+  roles,
+  programs,
+  companies,
+  fixedProgram,
+}: {
+  action: (form: FormData) => Promise<void>;
+  roles: Role[];
+  programs: Option[];
+  companies: Option[];
+  /** A coordinator's own program, shown instead of a picker. */
+  fixedProgram: string | null;
+}) {
+  const [role, setRole] = useState<Role>(roles[0]);
+  const show = FIELDS[role];
+
+  return (
+    <form action={action} className="grid gap-3 sm:grid-cols-2">
+      <div className="sm:col-span-2">
+        <Field label="Role" hint={ROLE_HINT[role]}>
+          <Select name="role" value={role} onChange={(e) => setRole(e.target.value as Role)}>
+            {roles.map((r) => (
+              <option key={r} value={r}>
+                {ROLE_LABEL[r]}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      </div>
+      <Field label="Full name">
+        <Input name="full_name" required maxLength={150} />
+      </Field>
+      <Field label="Email (login)">
+        <Input type="email" name="email" required maxLength={200} />
+      </Field>
+      <Field label="Temporary password" hint="At least 8 characters. Share it with the person; they can change it later.">
+        <Input name="password" required minLength={8} maxLength={72} />
+      </Field>
+
+      {show.program && (
+        <Field label="Program">
+          {fixedProgram ? (
+            <Input value={fixedProgram} disabled />
+          ) : (
+            <Select name="program_id" required defaultValue="">
+              <option value="">Choose a program</option>
+              {programs.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+      )}
+
+      {show.student && (
+        <>
+          <Field label="Student number">
+            <Input name="student_no" required maxLength={40} />
+          </Field>
+          <Field label="Section / year level">
+            <div className="flex gap-2">
+              <Input aria-label="Section" name="section" maxLength={40} placeholder="Section" />
+              <Input aria-label="Year level" type="number" name="year_level" min={1} max={6} placeholder="Year" className="w-20" />
+            </div>
+          </Field>
+        </>
+      )}
+
+      {show.adviser && (
+        <Field label="Maximum advisees" hint="Default 5 (2016 IRR, unconfirmed).">
+          <Input type="number" name="max_load" min={1} max={50} placeholder="5" />
+        </Field>
+      )}
+
+      {show.company && (
+        <>
+          <Field label="Company">
+            <Select name="company_id" required defaultValue="">
+              <option value="">Choose a company</option>
+              {companies.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Position">
+            <Input name="position" maxLength={100} placeholder="e.g. IT Manager" />
+          </Field>
+        </>
+      )}
+
+      <div className="sm:col-span-2">
+        <Button>Create {ROLE_LABEL[role]} account</Button>
+      </div>
+    </form>
+  );
+}

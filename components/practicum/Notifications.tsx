@@ -49,7 +49,12 @@ export async function Notifications({ userId, back, className = "" }: { userId: 
               <div className="min-w-0">
                 <p className={`text-xs leading-snug text-ink ${n.read_at ? "font-medium" : "font-semibold"}`}>
                   {!n.read_at && <span className="sr-only">Unread: </span>}
-                  {n.link ? (
+                  {n.link?.startsWith("/api/") ? (
+                    // File downloads (for example a blank form a coordinator sent) are plain links, not page navigation.
+                    <a href={n.link} className="hover:underline">
+                      {n.title}
+                    </a>
+                  ) : n.link ? (
                     <Link href={n.link} className="hover:underline">
                       {n.title}
                     </Link>

@@ -66,7 +66,7 @@ const NAV: Record<Exclude<Role, "admin">, { tag: string; items: NavItem[] }> = {
       { label: "SIP Report", href: "/coordinator/export", icon: FileDown, group: "Reports", mobile: true },
       { label: "Reports", href: "/coordinator/reports", icon: BarChart3, group: "Reports" },
       { label: "Accounts", href: "/coordinator/accounts", icon: User, group: "Administration" },
-      { label: "Settings", href: "/coordinator/settings", icon: Settings, group: "Administration" },
+      { label: "Checklist and documents", href: "/coordinator/checklist", icon: ListChecks, group: "Administration", short: "Checklist" },
       { label: "Audit Log", href: "/coordinator/audit", icon: History, group: "Administration" },
       { label: "FAQ", href: "/faq", icon: HelpCircle, group: "Support" },
     ],
@@ -114,7 +114,11 @@ export function RoleShell({
       ? {
           tag: "Admin Portal",
           items: NAV.coordinator.items.flatMap((it) =>
-            it.href === "/coordinator/faculty" ? [it, ...NAV.ospge.items.filter((o) => o.href.startsWith("/coordinator/")).map((o) => ({ ...o, group: "Companies", mobile: false }))] : [it],
+            it.href === "/coordinator/faculty"
+              ? [it, ...NAV.ospge.items.filter((o) => o.href.startsWith("/coordinator/")).map((o) => ({ ...o, group: "Companies", mobile: false }))]
+              : it.href === "/coordinator/checklist"
+                ? [{ label: "Settings", href: "/coordinator/settings", icon: Settings, group: "Administration" }]
+                : [it],
           ),
         }
       : NAV[role];

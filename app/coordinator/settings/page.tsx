@@ -3,7 +3,8 @@ import { Card } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
 import { Button, Empty, Field, Flash, Input, Select, SourceNote, Table, Td, Textarea } from "@/components/ui/Form";
 import { db, listCriteria, listPrograms, listStages } from "@/lib/db";
-import { requireStaff } from "@/lib/auth";
+import { requireRole } from "@/lib/auth";
+import { removeStageTemplate, uploadStageTemplate } from "@/app/coordinator/forms-actions";
 import { CLUSTERS, PHASES, PHASE_LABEL } from "@/lib/constants";
 import { AUTO_KEYS, listTerms } from "@/lib/practicum";
 import { getAssessmentForProgram } from "@/lib/recommend";
@@ -173,7 +174,8 @@ function ProgramForm({ program, departments }: { program?: Program; departments:
 
 export default async function SettingsPage(props: PageProps) {
   const searchParams = await props.searchParams;
-  const me = await requireStaff();
+  // Settings hold the school's mandates, so only an administrator opens them (owner decision 2026-11-10).
+  const me = await requireRole("admin");
   const isAdmin = me.role === "admin";
   const tab = (searchParams?.tab ?? "programs") as keyof typeof TABS;
   const [programs, terms, stages, criteria, { data: deptRows }] = await Promise.all([
@@ -333,6 +335,35 @@ export default async function SettingsPage(props: PageProps) {
                 {(isAdmin || s.program_id === me.program_id) && (
                   <div className="mt-3">
                     <StageForm stage={s} programs={programs} lockedProgram={isAdmin ? null : me.program_id} />
+                  </div>
+                )}
+                {isAdmin && (
+                  // Blank form for this item. Coordinators download it or send it from /coordinator/checklist.
+                  <div className="mt-3 rounded-lg bg-surface p-3">
+                    <p className="text-xs font-medium text-ink">Blank form</p>
+                    {s.template_name ? (
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                        <a href={`/api/templates/${s.id}`} className="font-semibold text-brand hover:underline">
+                          {s.template_name}
+                        </a>
+                        <form action={removeStageTemplate}>
+                          <input type="hidden" name="stage_id" value={s.id} />
+                          <Button variant="secondary" pendingText="Removing…" confirm="Remove this form? Coordinators will no longer be able to download it." className="!min-h-9 !px-3 !py-1 text-xs">
+                            Remove
+                          </Button>
+                        </form>
+                      </div>
+                    ) : (
+                      <p className="mt-1 text-[11px] text-muted-light">None yet. Upload the school&apos;s blank form so coordinators can download and send it.</p>
+                    )}
+                    <form action={uploadStageTemplate} className="mt-2 flex flex-wrap items-center gap-2">
+                      <input type="hidden" name="stage_id" value={s.id} />
+                      <Input aria-label={`Blank form for ${s.title}`} type="file" name="file" required accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" className="max-w-xs" />
+                      <Button variant="secondary" pendingText="Uploading…">
+                        {s.template_name ? "Replace form" : "Upload form"}
+                      </Button>
+                    </form>
+                    <p className="mt-1 text-[11px] text-muted-light">PDF, Word, JPG or PNG, up to 4 MB.</p>
                   </div>
                 )}
               </details>

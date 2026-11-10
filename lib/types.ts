@@ -118,6 +118,8 @@ export type Stage = {
   source: string | null;
   verification: string | null;
   active: boolean;
+  /** Blank form uploaded by an administrator (file name), or null when there is none. */
+  template_name: string | null;
 };
 
 export type Submission = {

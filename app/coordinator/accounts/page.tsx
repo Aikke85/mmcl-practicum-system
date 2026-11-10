@@ -1,4 +1,5 @@
 import { Card } from "@/components/ui/Card";
+import { AccountForm } from "@/components/practicum/AccountForm";
 import { Pill } from "@/components/ui/Pill";
 import { Button, Empty, Field, Flash, Input, Select, Table, Td, Textarea } from "@/components/ui/Form";
 import { listCompanies, listPrograms, listProfiles } from "@/lib/db";
@@ -40,57 +41,13 @@ export default async function AccountsPage(props: PageProps) {
       <Flash searchParams={searchParams} />
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title="Create an account">
-          <form action={createAccount} className="grid gap-3 sm:grid-cols-2">
-            <Field label="Role">
-              <Select name="role" defaultValue="student">
-                {creatable.map((r) => (
-                  <option key={r} value={r}>
-                    {ROLE_LABEL[r]}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Full name">
-              <Input name="full_name" required maxLength={150} />
-            </Field>
-            <Field label="Email (login)">
-              <Input type="email" name="email" required maxLength={200} />
-            </Field>
-            <Field label="Temporary password" hint="At least 8 characters.">
-              <Input name="password" required minLength={8} maxLength={72} />
-            </Field>
-            <Field label="Program" hint="Students, advisers and coordinators.">
-              {programSelect}
-            </Field>
-            <Field label="Company" hint="Company supervisors only.">
-              <Select name="company_id" defaultValue="">
-                <option value="">None</option>
-                {companies.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Student number" hint="Students only (required).">
-              <Input name="student_no" maxLength={40} />
-            </Field>
-            <Field label="Section / year level">
-              <div className="flex gap-2">
-                <Input aria-label="Section" name="section" maxLength={40} placeholder="Section" />
-                <Input aria-label="Year level" type="number" name="year_level" min={1} max={6} placeholder="Year" className="w-20" />
-              </div>
-            </Field>
-            <Field label="Position" hint="Company supervisors only.">
-              <Input name="position" maxLength={100} />
-            </Field>
-            <Field label="Maximum advisees" hint="Advisers only. Default 5 (2016 IRR, unconfirmed).">
-              <Input type="number" name="max_load" min={1} max={50} placeholder="5" />
-            </Field>
-            <div>
-              <Button>Create account</Button>
-            </div>
-          </form>
+          <AccountForm
+            action={createAccount}
+            roles={creatable}
+            programs={programs.map((p) => ({ id: p.id, label: `${p.code} · ${p.name}` }))}
+            companies={companies.map((c) => ({ id: c.id, label: c.name }))}
+            fixedProgram={isAdmin ? null : (programCode.get(me.program_id ?? "") ?? "Your program")}
+          />
         </Card>
 
         <Card title="Import students">

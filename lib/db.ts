@@ -294,6 +294,7 @@ export function mapStage(r: Row): Stage {
     source: r.source ?? null,
     verification: r.verification ?? null,
     active: r.active ?? true,
+    template_name: r.template_path ? (r.template_name ?? "form") : null,
   };
 }
 

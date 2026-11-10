@@ -567,8 +567,10 @@ export async function setCurrentTerm(form: FormData) {
 
 const PHASE_VALUES = ["pre", "deployment", "monitoring", "evaluation"];
 
+// Checklist items and the skill assessment are school mandates: only an administrator
+// changes them (owner decision 2026-11-10). Coordinators read them on /coordinator/checklist.
 export async function saveStage(form: FormData) {
-  const me = await requireStaff();
+  const me = await requireRole("admin");
   const back = "/coordinator/settings?tab=checklist";
   const id = optional(form, "id");
   const phase = str(form, "phase");
@@ -617,7 +619,7 @@ export async function saveCriterion(form: FormData) {
 
 /** Saves a program's assessment items. One item per line: "<cluster key>: <statement>". */
 export async function saveAssessment(form: FormData) {
-  const me = await requireStaff();
+  const me = await requireRole("admin");
   const back = "/coordinator/settings?tab=assessment";
   const programId = str(form, "program_id");
   if (me.role === "coordinator" && programId !== me.program_id) fail(back, "Coordinators can only edit their own program's assessment.");

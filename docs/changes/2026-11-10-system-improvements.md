@@ -15,6 +15,7 @@ This file is the source for the documentation of this round of changes. Each sec
 7. [How it was tested](#7-how-it-was-tested)
 8. [Open decisions](#8-open-decisions)
 9. [Commits](#9-commits)
+10. [Later the same day: accounts form, Settings and Checklist and documents](#10-later-the-same-day-accounts-form-settings-and-checklist-and-documents)
 
 ## 1. Summary
 
@@ -188,3 +189,43 @@ Not checked: color contrast, print layouts, and saving forms as the OSPGE role. 
 | 80c46d7 | Role names follow E-Practicum; OSPGE role |
 | 9a11c8e | OSPGE can open Messages and FAQ; migration file named after the applied version |
 | (this commit) | This document and code comments |
+
+## 10. Later the same day: accounts form, Settings and Checklist and documents
+
+Owner decisions on 2026-11-10, built on the testing branch only.
+
+**Create an account changes with the role.** You pick the role first, and only that role's fields appear. Every role gets name, email and a temporary password.
+
+| Role | Extra fields |
+|---|---|
+| Student Intern | Program, student number, section, year level |
+| Practicum Adviser | Program, maximum advisees |
+| Practicum Coordinator | Program |
+| Company Supervisor | Company, position |
+| OSPGE Staff, Administrator | None |
+
+A coordinator sees their own program filled in instead of a picker, and is offered only Student Intern, Practicum Adviser and Company Supervisor. The server action (`createAccount`) still checks every rule. Code: `components/practicum/AccountForm.tsx`.
+
+**Settings is Administrator-only.** The school sets the checklist, evaluation criteria and skill assessment; the Practicum Coordinator follows them. Coordinators lost Settings, including the checklist and skill assessment they could edit before (`saveStage` and `saveAssessment` now require an admin).
+
+**Checklist and documents (new coordinator page, `/coordinator/checklist`).** It replaces Settings in the coordinator menu, as a read-only reminder of what the school requires, like the IRR but inside the system. For each step and document, grouped by phase, it shows the form code, what it is, whether the student submits a document or the coordinator ticks a step, whether a signed paper original is kept, who handles it, and where the requirement comes from.
+
+**Blank forms: download and send.**
+- The Administrator uploads the school's blank form for a checklist item in Settings > Checklist and documents (PDF, Word, JPG or PNG, up to 4 MB). It is encrypted in storage like every other file. It can be replaced or removed.
+- On Checklist and documents, an item with a form has **Download form** and **Send this form to…**: the coordinator's student interns, the practicum advisers in their program, or the company supervisors of their interns, with an optional note. Sending creates an announcement whose notification links to the download.
+- Any signed-in user can download a form from its link (`/api/templates/<item id>`), because blank school forms hold no personal data.
+- Code: `app/coordinator/forms-actions.ts`, `app/api/templates/[id]/route.ts`, `app/coordinator/checklist/page.tsx`, the Settings checklist tab, and `components/practicum/Notifications.tsx` (download links open as plain links).
+
+**Database change:** `supabase/migrations/20261110140611_stage_templates.sql` adds four optional columns to `pre_deployment_stage` (`template_path`, `template_hmac`, `template_name`, `template_mime`). Applied to `practicum-dev` on 2026-11-10 with the owner's approval. No existing data changed. To undo: drop the four columns.
+
+**Tested on a production build:**
+- Administrator uploaded a test PDF to a checklist item.
+- Coordinator saw it on Checklist and documents (24 items) and downloaded it (200, application/pdf, the original file name).
+- Coordinator sent it to "Practicum advisers": 1 person.
+- The adviser got the notification and downloaded the form from its link.
+- The test form was then removed again.
+- The coordinator is sent back from Settings.
+- The account form shows the right fields for every role, for both a coordinator and an admin.
+- Every menu page for all six roles loads, with no errors.
+
+**Not built:** students do not yet see a "Download blank form" link on their own Requirements page; they get forms only when a coordinator sends them.
