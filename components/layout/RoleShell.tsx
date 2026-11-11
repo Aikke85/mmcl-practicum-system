@@ -25,6 +25,7 @@ import {
   BarChart3,
 } from "lucide-react";
 import { AppShell, type NavItem } from "@/components/layout/AppShell";
+import { MESSAGING_ENABLED } from "@/lib/constants";
 import type { Role } from "@/lib/types";
 
 const NAV: Record<Exclude<Role, "admin">, { tag: string; items: NavItem[] }> = {
@@ -122,7 +123,8 @@ export function RoleShell({
           ),
         }
       : NAV[role];
-  const withBadges = items.map((it) => (it.href === items[0].href && unread ? { ...it, badge: unread } : it));
+  const shown = MESSAGING_ENABLED ? items : items.filter((it) => it.href !== "/messages");
+  const withBadges = shown.map((it) => (it.href === items[0].href && unread ? { ...it, badge: unread } : it));
   const current =
     [...items].sort((a, b) => b.href.length - a.href.length).find((it) => pathname === it.href || pathname.startsWith(`${it.href}/`)) ??
     items[0];

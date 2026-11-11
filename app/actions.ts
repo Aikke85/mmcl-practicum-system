@@ -7,6 +7,7 @@ import { getCurrentProfile } from "@/lib/auth";
 import { getContacts } from "@/lib/contacts";
 import { notify } from "@/lib/audit";
 import { back as backPath, fail, str } from "@/lib/flash";
+import { MESSAGING_ENABLED } from "@/lib/constants";
 
 export async function markNotificationsRead(form: FormData) {
   const me = await getCurrentProfile();
@@ -20,6 +21,7 @@ export async function markNotificationsRead(form: FormData) {
 export async function sendMessage(form: FormData) {
   const me = await getCurrentProfile();
   if (!me) redirect("/login");
+  if (!MESSAGING_ENABLED) fail("/", "Messages are not part of the system. Use Announcements instead.");
   const to = str(form, "to");
   const body = str(form, "body");
   const back = `/messages?with=${to}`;

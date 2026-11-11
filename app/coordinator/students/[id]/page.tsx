@@ -9,7 +9,7 @@ import { EvaluationView, VisitList } from "@/components/practicum/Evaluations";
 import { listCompanies, listCriteria, listProfiles } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
 import { staffCovers } from "@/lib/access";
-import { CLUSTER_LABEL, ENDORSEMENT_LABEL, JOURNAL_STATUS, MOA_LABEL, STATUSES, STATUS_LABEL } from "@/lib/constants";
+import { CLUSTER_LABEL, ENDORSEMENT_LABEL, MESSAGING_ENABLED, JOURNAL_STATUS, MOA_LABEL, STATUSES, STATUS_LABEL } from "@/lib/constants";
 import { openForDisplay } from "@/lib/crypto";
 import { loadPlacementBundle } from "@/lib/practicum";
 import { getLatestAssessment } from "@/lib/recommend";
@@ -41,9 +41,11 @@ export default async function CoordinatorStudentPage(props: PageProps & { params
         title={b.student.full_name}
         action={
           <div className="flex items-center gap-2">
-            <Link href={`/messages?with=${b.student.id}`} className="text-xs font-semibold text-brand">
-              Message
-            </Link>
+            {MESSAGING_ENABLED && (
+              <Link href={`/messages?with=${b.student.id}`} className="text-xs font-semibold text-brand">
+                Message
+              </Link>
+            )}
             <StatusPill status={p.status} />
           </div>
         }

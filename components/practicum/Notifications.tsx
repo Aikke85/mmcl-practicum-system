@@ -5,6 +5,7 @@ import { Button, Empty } from "@/components/ui/Form";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { markNotificationsRead } from "@/app/actions";
 import { formatDateTime } from "@/lib/flash";
+import { MESSAGING_ENABLED } from "@/lib/constants";
 import type { Notification } from "@/lib/types";
 
 export async function Notifications({ userId, back, className = "" }: { userId: string; back: string; className?: string }) {
@@ -14,7 +15,10 @@ export async function Notifications({ userId, back, className = "" }: { userId: 
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
     .limit(8);
-  const items: Notification[] = (data ?? []).map((n) => ({ ...n, id: n.notification_id }));
+  // Old "New message from…" notifications are hidden while Messages are turned off.
+  const items: Notification[] = (data ?? [])
+    .map((n) => ({ ...n, id: n.notification_id }))
+    .filter((n) => MESSAGING_ENABLED || !n.link?.startsWith("/messages"));
   const unread = items.some((n) => !n.read_at);
 
   return (

@@ -5,7 +5,7 @@ import { Empty, Flash } from "@/components/ui/Form";
 import { Pill } from "@/components/ui/Pill";
 import { BUTTON, BUTTON_BASE } from "@/components/ui/button-styles";
 import { db } from "@/lib/db";
-import { PHASES } from "@/lib/constants";
+import { MESSAGING_ENABLED, PHASES } from "@/lib/constants";
 import { phaseLocks } from "@/lib/practicum";
 import { Notifications } from "@/components/practicum/Notifications";
 import { Announcements } from "@/components/practicum/Announcements";
@@ -33,11 +33,14 @@ export default async function StudentDashboard(props: PageProps) {
   const nextSteps = bundle.steps.filter((s) => s.phase === current && !s.done).slice(0, 3);
   const locks = phaseLocks(bundle.requirements, bundle.program?.phase_lock ?? false);
   const uploadsOpen = bundle.requirements.some((r) => r.latest?.status !== "approved" && r.latest?.status !== "pending" && !locks.has(r.requirement.phase));
-  const { count: unread } = await db()
+  let unreadQuery = db()
     .from("notification")
     .select("notification_id", { count: "exact", head: true })
     .eq("user_id", me.id)
     .is("read_at", null);
+  // Same rule as the bell: old message notifications don't count while Messages are off.
+  if (!MESSAGING_ENABLED) unreadQuery = unreadQuery.or("link.is.null,link.not.like./messages*");
+  const { count: unread } = await unreadQuery;
 
   return (
     <>

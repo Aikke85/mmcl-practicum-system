@@ -4,7 +4,7 @@ This file contains the project-specific instructions for developing and maintain
 
 ## 1. Project purpose
 Practicum Management System: a web app for managing student practicum (internship) placements and supervision. Six roles (names follow the seniors' E-Practicum, decided by the owner 2026-11-10; role keys in code are unchanged):
-- **Student Intern** (`student`): progress tracker, skill assessment, company recommendations, endorsement requests, document uploads, daily time record, weekly journal, host evaluation, messages.
+- **Student Intern** (`student`): progress tracker, skill assessment, company recommendations, endorsement requests, document uploads, daily time record, weekly journal, host evaluation. (One-to-one Messages are turned off by `MESSAGING_ENABLED` in `lib/constants.ts`: the E-Practicum authors confirmed announcements only; see docs/changes/2026-11-11-messages-removed.md.)
 - **Practicum Adviser** (`faculty`): assigned students, journal review, visit logs, P/F/C evaluation, announcements to advisees.
 - **Practicum Coordinator** (`coordinator`): students of their program, endorsements, document review, adviser assignment, accounts, reports, a read-only Checklist and documents page (download and send blank forms), final grades. No companies, postings, MOA or Settings pages (owner decisions 2026-11-10: companies belong to the OSPGE; settings are the school's mandate, changed only by the admin).
 - **OSPGE Staff** (`ospge`): the Office for Strategic Partnerships and Global Engagement (formerly OEP): partner companies, MOAs and internship postings, for every program. Uses the coordinator portal shell (`requirePortalStaff`) but only those pages (`requireCompanyStaff`, `requireMoaStaff` in `lib/auth.ts`).

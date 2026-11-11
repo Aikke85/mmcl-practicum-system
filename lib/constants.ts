@@ -1,5 +1,12 @@
 import type { Phase, PlacementStatus, Role } from "@/lib/types";
 
+/**
+ * One-to-one Messages are turned off (owner decision 2026-11-11): the E-Practicum
+ * authors confirmed their system had announcements only, not messaging. The code
+ * and the stored messages are kept, so setting this to true brings Messages back.
+ */
+export const MESSAGING_ENABLED = false;
+
 export const ROLE_LABEL: Record<Role, string> = {
   student: "Student Intern",
   faculty: "Practicum Adviser",
