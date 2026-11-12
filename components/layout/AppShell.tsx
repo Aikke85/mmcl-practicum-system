@@ -152,7 +152,7 @@ export function AppShell({
           className="hidden h-14 w-auto max-w-[190px] object-contain md:block"
         />
         <div className={`min-w-0 flex-1 md:ml-6 lg:ml-[90px] ${parent ? "" : "pl-1"} md:pl-0`}>
-          <h1 className="truncate text-base font-semibold leading-tight text-ink md:mt-1 md:text-2xl">{title}</h1>
+          <h1 className="truncate text-base font-bold leading-tight text-ink md:mt-1 md:text-2xl">{title}</h1>
         </div>
         {bell}
       </header>
@@ -162,7 +162,7 @@ export function AppShell({
         <nav aria-label="Main" className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-3 py-4">
           {groups.map((g, gi) => (
             <div key={g.name ?? gi} className={gi ? "mt-3 border-t border-white/10 pt-3 lg:mt-2.5 lg:border-0 lg:pt-0" : ""}>
-              {g.name && <p className="mb-1 hidden px-3.5 text-[11px] font-medium text-white/40 lg:block">{g.name}</p>}
+              {g.name && <p className="mb-1 mt-2 hidden px-3.5 text-xs font-semibold text-[#8597BA] lg:block">{g.name}</p>}
               <div className="space-y-0.5">
                 {g.items.map((it) => (
                   <Link
@@ -170,11 +170,13 @@ export function AppShell({
                     href={it.href}
                     title={it.label}
                     aria-current={isActive(it.href) ? "page" : undefined}
-                    className={`relative flex items-center justify-center gap-3 rounded-lg py-2 text-sm font-medium lg:justify-start lg:px-3.5 lg:py-1.5 ${
-                      isActive(it.href) ? "bg-brand text-white" : "text-white/70 hover:bg-white/10 hover:text-white"
+                    className={`relative flex min-h-10 items-center justify-center gap-3 rounded-md py-2 text-sm lg:justify-start lg:px-3.5 ${
+                      isActive(it.href)
+                        ? "bg-white font-bold text-navy before:absolute before:-left-3 before:inset-y-1.5 before:w-1 before:rounded-r before:bg-brand"
+                        : "font-medium text-[#C9D3E6] hover:bg-white/10 hover:text-white"
                     }`}
                   >
-                    <it.icon size={16} className="shrink-0" />
+                    <it.icon size={17} className="shrink-0" />
                     <span className="hidden truncate lg:inline">{it.label}</span>
                     {Boolean(it.badge) && (
                       <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-white ring-2 ring-navy lg:static lg:ml-auto lg:ring-0">
@@ -189,7 +191,7 @@ export function AppShell({
         </nav>
         <div className="shrink-0 border-t border-white/10 px-3 py-4 lg:px-5" title={`${name} · ${sub}`}>
           <div className="flex items-center justify-center gap-3 lg:justify-start">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs font-semibold text-white">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">
               {initials}
             </div>
             <div className="hidden min-w-0 lg:block">
@@ -216,11 +218,11 @@ export function AppShell({
         </main>
 
         {/* ---- Mobile bottom nav (below md): up to 4 tabs plus More ---- */}
-        <nav aria-label="Main" className="fixed bottom-0 left-0 right-0 z-30 flex border-t border-border bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
+        <nav aria-label="Main" className="fixed bottom-0 left-0 right-0 z-30 flex bg-navy pb-[env(safe-area-inset-bottom)] md:hidden">
           {tabs.map((it) => (
-            <Link key={it.label} href={it.href} aria-current={isActive(it.href) ? "page" : undefined} className="flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2">
-              <it.icon size={19} className={isActive(it.href) ? "text-brand" : "text-muted-light"} />
-              <span className={`max-w-full truncate text-[10px] font-medium ${isActive(it.href) ? "text-brand" : "text-muted-light"}`}>{it.short ?? it.label}</span>
+            <Link key={it.label} href={it.href} aria-current={isActive(it.href) ? "page" : undefined} className={`flex min-h-14 min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2 ${isActive(it.href) ? "shadow-[inset_0_3px_0_#D0141B]" : ""}`}>
+              <it.icon size={19} className={isActive(it.href) ? "text-white" : "text-[#C9D3E6]"} />
+              <span className={`max-w-full truncate text-[11px] ${isActive(it.href) ? "font-semibold text-white" : "font-medium text-[#C9D3E6]"}`}>{it.short ?? it.label}</span>
             </Link>
           ))}
           <button
@@ -229,10 +231,10 @@ export function AppShell({
             onClick={() => setMoreOpen(true)}
             aria-expanded={moreOpen}
             aria-haspopup="dialog"
-            className="flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2"
+            className={`flex min-h-14 min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2 ${moreActive ? "shadow-[inset_0_3px_0_#D0141B]" : ""}`}
           >
-            <MoreHorizontal size={19} className={moreActive ? "text-brand" : "text-muted-light"} />
-            <span className={`text-[10px] font-medium ${moreActive ? "text-brand" : "text-muted-light"}`}>More</span>
+            <MoreHorizontal size={19} className={moreActive ? "text-white" : "text-[#C9D3E6]"} />
+            <span className={`text-[11px] ${moreActive ? "font-semibold text-white" : "font-medium text-[#C9D3E6]"}`}>More</span>
           </button>
         </nav>
       </div>
@@ -263,7 +265,7 @@ export function AppShell({
                         href={it.href}
                         aria-current={isActive(it.href) ? "page" : undefined}
                         className={`flex min-w-0 items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium ${
-                          isActive(it.href) ? "bg-brand-soft text-brand" : "text-ink hover:bg-surface"
+                          isActive(it.href) ? "bg-navy-soft font-semibold text-navy" : "text-ink hover:bg-surface"
                         }`}
                       >
                         <it.icon size={16} className="shrink-0" />

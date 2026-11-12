@@ -9,15 +9,21 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        navy: "#16233B",
-        "navy-soft": "#EEF1F6",
-        brand: {
-          DEFAULT: "#C8102E",
-          soft: "#FBE7EA",
+        // School colours from mcl.edu.ph (2026-11-12). The red is the site's #ED1C24,
+        // darkened a step so white text on it and red text on brand-soft pass WCAG AA.
+        navy: {
+          DEFAULT: "#00204E",
+          deep: "#001C43",
         },
-        surface: "#F3F5F7",
+        "navy-soft": "#E8EDF5",
+        brand: {
+          DEFAULT: "#D0141B",
+          hover: "#B3111A",
+          soft: "#FDECEC",
+        },
+        surface: "#F1F3F7",
         track: "#EFF0F3",
-        border: "#E7E9EE",
+        border: "#DDE2EA",
         ink: "#171B24",
         muted: "#6B7280",
         "muted-light": "#6E7682",
@@ -25,9 +31,12 @@ const config: Config = {
         warn: { DEFAULT: "#8A5A12", soft: "#FBF2E1" },
         info: { DEFAULT: "#2563AC", soft: "#EAF1FB" },
       },
+      fontFamily: {
+        sans: ["var(--font-montserrat)", "system-ui", "sans-serif"],
+      },
       borderRadius: {
-        xl: "0.875rem",
-        "2xl": "1.125rem",
+        xl: "0.625rem",
+        "2xl": "0.875rem",
       },
     },
   },

@@ -1,12 +1,12 @@
 import { useId, type ReactNode } from "react";
 
 // 16px text on phones: iPhone browsers zoom in on any field smaller than 16px and stay zoomed.
-const FIELD = "w-full rounded-lg border border-border bg-white px-3 py-2 text-base text-ink sm:text-sm focus:border-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-info";
+const FIELD = "w-full rounded-md border border-border bg-white px-3 py-2 text-base text-ink sm:text-sm hover:border-[#AEB8C7] focus:border-navy focus:outline-none focus:ring-4 focus:ring-navy/10";
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="text-xs font-medium text-ink">{label}</span>
+      <span className="text-xs font-semibold text-ink">{label}</span>
       <div className="mt-1">{children}</div>
       {hint && <span className="mt-1 block text-[11px] text-muted-light">{hint}</span>}
     </label>
@@ -68,9 +68,9 @@ export function Table({ head, children }: { head: string[]; children: ReactNode 
       <style dangerouslySetInnerHTML={{ __html: labels }} />
       <table className="w-full min-w-[640px] text-left text-sm">
         <thead>
-          <tr className="border-b border-border text-xs text-muted">
+          <tr className="border-b border-border bg-[#FAFBFD] text-xs text-muted">
             {head.map((h) => (
-              <th key={h} className="px-3 py-2.5 font-medium">
+              <th key={h} className="px-3 py-2.5 font-semibold">
                 {h}
               </th>
             ))}
