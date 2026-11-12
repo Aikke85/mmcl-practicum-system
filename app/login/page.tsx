@@ -140,12 +140,6 @@ function LoginForm() {
 export default function LoginPage() {
   return (
     <div className={css.page}>
-      <nav className={css.util} aria-label="MCL links">
-        <div className={css.in}>
-          <a href="https://mcl.edu.ph" target="_blank" rel="noopener noreferrer">mcl.edu.ph</a>
-          <a href="https://mcl.blackboard.com" target="_blank" rel="noopener noreferrer">Blackboard</a>
-        </div>
-      </nav>
       <header className={css.head}>
         <div className={css.in}>
           <Image src="/images/mcl-logo.png" alt="Mapúa Malayan Colleges Laguna" width={154} height={56} priority className={css.logo} />
