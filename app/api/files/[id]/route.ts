@@ -4,6 +4,7 @@ import { getCurrentProfile } from "@/lib/auth";
 import { canViewPlacement } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { decryptBytes, IntegrityError } from "@/lib/crypto";
+import { MIME, sniff } from "@/lib/files";
 
 export const dynamic = "force-dynamic";
 
@@ -42,9 +43,11 @@ export async function GET(request: NextRequest, props: { params: Promise<{ id: s
   try {
     const plain = decryptBytes(Buffer.from(await blob.arrayBuffer()), file.hmac);
     await audit(me, isVisit ? "visit_proof.view" : "submission.view", isVisit ? "progress_report" : "student_stage_submission", params.id);
+    // Visit proofs have no stored type; they passed the same signature check on upload, so detect it again.
+    const kind = file.mime ? null : sniff(plain.subarray(0, 8));
     return new NextResponse(plain, {
       headers: {
-        "Content-Type": file.mime || "application/octet-stream",
+        "Content-Type": file.mime || (kind ? MIME[kind] : "application/octet-stream"),
         "Content-Disposition": `inline; filename="${encodeURIComponent(file.name ?? "document")}"`,
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",

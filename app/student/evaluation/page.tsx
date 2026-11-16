@@ -26,7 +26,7 @@ export default async function HostEvaluationPage(props: PageProps) {
         ) : (
           <>
             <p className="mb-4 text-xs text-muted-light">
-              Rate your practicum experience at this company (1 = poor, 5 = excellent). Results are averaged per company for the coordinator and OSPAGE.
+              Rate your practicum experience at this company (1 = poor, 5 = excellent). Results are averaged per company for the coordinator and OSPGE.
               {existing ? ` Last submitted ${formatDateTime(existing.created_at)}; submitting again updates it.` : ""}
             </p>
             <RatingForm criteria={criteria} existing={existing} action={submitHostEvaluation} submitLabel={existing ? "Update evaluation" : "Submit evaluation"} />

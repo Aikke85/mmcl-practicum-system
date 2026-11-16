@@ -12,7 +12,7 @@ import { PHASE_LABEL } from "@/lib/constants";
 import { getAssessmentForProgram, recommend } from "@/lib/recommend";
 import { listCompanies } from "@/lib/db";
 import { readUpload } from "@/lib/files";
-import { todayManila } from "@/lib/time";
+import { dtrHours, todayManila } from "@/lib/time";
 import type { Placement, Profile } from "@/lib/types";
 
 
@@ -244,12 +244,6 @@ export async function uploadSubmission(form: FormData) {
   done(back, `${stage.title} uploaded and waiting for review.`);
 }
 
-function hoursBetween(timeIn: string, timeOut: string) {
-  const [h1, m1] = timeIn.split(":").map(Number);
-  const [h2, m2] = timeOut.split(":").map(Number);
-  return Math.round(((h2 * 60 + m2 - (h1 * 60 + m1)) / 60) * 100) / 100;
-}
-
 /** Daily Time Record entry (OVPAA-030H). Hours come from time in and out when both are given. */
 export async function addTimeRecord(form: FormData) {
   const back = "/student/reports";
@@ -266,7 +260,8 @@ export async function addTimeRecord(form: FormData) {
   let hours = num(form, "hours");
   if (timeIn && timeOut) {
     if (timeOut <= timeIn) fail(back, "Time out must be later than time in. For a shift past midnight, log each calendar day separately.");
-    hours = hoursBetween(timeIn, timeOut);
+    hours = dtrHours(timeIn, timeOut); // lunch break rule lives in lib/time.ts
+    if (hours <= 0) fail(back, "That day is 1 hour or shorter. The 1-hour lunch break is always deducted, so it would count as 0 hours. Check the times.");
   }
   if (hours === null || hours <= 0 || hours > 24) fail(back, "Enter time in and time out (or the hours) for that day.");
 

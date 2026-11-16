@@ -99,9 +99,10 @@ export default async function TraineePage(props: PageProps & { params: Promise<{
                           <option value="present">Present</option>
                           <option value="late">Late</option>
                         </Select>
-                        <Input aria-label="Reason (optional)" name="reason" placeholder="Reason (optional)" maxLength={300} />
+                        <Input aria-label="Reason (required to reject)" name="reason" placeholder="Reason (required to reject)" maxLength={300} required />
                         <div className="flex gap-2">
-                          <Button name="decision" value="approved" variant="success">
+                          {/* Approving needs no reason, so it skips the browser's required check. */}
+                          <Button name="decision" value="approved" variant="success" formNoValidate>
                             Approve
                           </Button>
                           <Button name="decision" value="rejected" variant="danger">
@@ -142,9 +143,9 @@ export default async function TraineePage(props: PageProps & { params: Promise<{
                     <p className="text-xs text-muted">Acknowledged by the adviser. This week is closed.</p>
                   ) : j.rep_status === "pending" ? (
                     <>
-                      <Input aria-label="Reason (optional)" name="reason" placeholder="Reason (optional)" maxLength={500} />
+                      <Input aria-label="Reason (required to reject)" name="reason" placeholder="Reason (required to reject)" maxLength={500} required />
                       <div className="flex gap-2">
-                        <Button name="decision" value="approved" variant="success">
+                        <Button name="decision" value="approved" variant="success" formNoValidate>
                           Approve
                         </Button>
                         <Button name="decision" value="rejected" variant="danger">

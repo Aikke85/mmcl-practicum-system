@@ -35,6 +35,7 @@ export default async function StudentReportsPage(props: PageProps) {
             Log each working day. Your company supervisor approves or rejects each entry. Saving a day again updates it and sends it back for review, until it is approved. Hours are
             worked out from time in and time out; use the hours box only if you leave both times blank.
           </p>
+          <p className="-mt-2 mb-4 text-xs font-medium text-ink">A 1-hour lunch break is deducted from every day.</p>
           <form id="dtr" action={addTimeRecord} className="grid gap-3 sm:grid-cols-2" key={editing?.id ?? "new"}>
             <Field label="Date">
               <Input type="date" name="date" required max={today} defaultValue={editing?.date ?? today} />

@@ -1,7 +1,7 @@
 "use server";
 
 import { randomUUID } from "crypto";
-import { db, getPlacement, profilesByEntity } from "@/lib/db";
+import { db, getPlacement, profilesByEntity, queryPlacements } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { announce, audit, notify } from "@/lib/audit";
 import { encryptBytes } from "@/lib/crypto";
@@ -123,8 +123,8 @@ export async function postAdviseeAnnouncement(form: FormData) {
   if (!title) fail(back, "Write a title.");
   const term = await getCurrentTerm();
   if (!term || !me.adviser_id) fail(back, "No current term, or your adviser record is incomplete.");
-  const { data } = await db().from("placement").select("student_id").eq("term_id", term.id).eq("adviser_id", me.adviser_id);
-  const students = await profilesByEntity("student", (data ?? []).map((r) => r.student_id as string));
+  const placements = await queryPlacements({ termId: term.id, adviserId: me.adviser_id! });
+  const students = await profilesByEntity("student", placements.map((p) => p.student_id));
   const userIds = Array.from(students.values()).map((p) => p.id);
   if (!userIds.length) fail(back, "You have no advisees this term.");
   const error = await announce(me, title, optional(form, "body"), "advisees", userIds, "/student");

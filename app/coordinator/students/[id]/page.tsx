@@ -11,7 +11,7 @@ import { requireStaff } from "@/lib/auth";
 import { staffCovers } from "@/lib/access";
 import { CLUSTER_LABEL, ENDORSEMENT_LABEL, MESSAGING_ENABLED, JOURNAL_STATUS, MOA_LABEL, STATUSES, STATUS_LABEL } from "@/lib/constants";
 import { openForDisplay } from "@/lib/crypto";
-import { loadPlacementBundle } from "@/lib/practicum";
+import { loadPlacementBundle, missingRequirements } from "@/lib/practicum";
 import { getLatestAssessment } from "@/lib/recommend";
 import { formatDate, type PageProps } from "@/lib/flash";
 import { encodeGrade, reviewSubmission, toggleStep, updatePlacement } from "@/app/coordinator/actions";
@@ -33,6 +33,9 @@ export default async function CoordinatorStudentPage(props: PageProps & { params
   ]);
   const p = b.placement;
   const back = `/coordinator/students/${p.id}`;
+  // Owner decision C2: the grade is locked while any required document is not approved.
+  const missingDocs = missingRequirements(b.requirements);
+  const gradeLocked = missingDocs.length > 0;
 
   return (
     <>
@@ -249,9 +252,29 @@ export default async function CoordinatorStudentPage(props: PageProps & { params
           <Field label="Presentation score (0 to 100)">
             <Input type="number" name="presentation_score" min={0} max={100} step={0.01} defaultValue={p.presentation_score ?? ""} />
           </Field>
-          <Field label="Final grade" hint="Encoded by the program's coordinator. Grading scale not yet confirmed (matrix E-2).">
-            <Input name="final_grade" defaultValue={p.final_grade ?? ""} maxLength={20} />
+          <Field
+            label="Final grade"
+            hint={
+              gradeLocked
+                ? p.final_grade
+                  ? "Locked until every requirement is approved. You can only clear the existing grade."
+                  : "Locked until every requirement is approved."
+                : "Encoded by the program's coordinator. Grading scale not yet confirmed (matrix E-2)."
+            }
+          >
+            {/* With no grade yet there is nothing to clear, so the field is disabled while locked. */}
+            <Input name="final_grade" defaultValue={p.final_grade ?? ""} maxLength={20} disabled={gradeLocked && !p.final_grade} />
           </Field>
+          {gradeLocked && (
+            <div className="rounded-lg bg-surface p-3 text-sm text-ink md:col-span-3">
+              <p className="font-medium">The final grade unlocks when these requirements are approved:</p>
+              <ul className="mt-1 list-disc pl-5 text-muted">
+                {missingDocs.map((s) => (
+                  <li key={s.id}>{s.code ? `${s.code} · ${s.title}` : s.title}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div className="md:col-span-3">
             <Field label="Presentation comments">
               <Textarea name="presentation_comments" defaultValue={p.presentation_comments ?? ""} maxLength={4000} />

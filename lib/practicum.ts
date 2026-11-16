@@ -293,6 +293,15 @@ export function phaseLocks(requirements: RequirementState[], enabled: boolean): 
   return locks;
 }
 
+/**
+ * Required documents (the same list the student's Requirements page shows) whose latest
+ * submission is not approved yet. The final grade stays locked while any are missing
+ * (owner decision C2, 2026-11-16).
+ */
+export function missingRequirements(requirements: RequirementState[]): Stage[] {
+  return requirements.filter((r) => r.latest?.status !== "approved").map((r) => r.requirement);
+}
+
 export function hoursPercent(hours: number, required: number | null) {
   if (!required) return null;
   return Math.min(100, Math.round((hours / required) * 100));

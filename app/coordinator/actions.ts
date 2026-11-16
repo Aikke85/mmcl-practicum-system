@@ -6,7 +6,7 @@ import { staffCovers } from "@/lib/access";
 import { announce, audit, notify } from "@/lib/audit";
 import { CLUSTERS, STATUSES, STATUS_LABEL } from "@/lib/constants";
 import { back as backPath, check, done, fail, num, optional, str } from "@/lib/flash";
-import { ensureCurrentPlacement, ensurePlacementsForTerm, getCurrentTerm } from "@/lib/practicum";
+import { ensureCurrentPlacement, ensurePlacementsForTerm, getCurrentTerm, loadPlacementBundle, missingRequirements } from "@/lib/practicum";
 import type { Placement, PlacementStatus, Profile, Role } from "@/lib/types";
 
 const ROLES: Role[] = ["student", "faculty", "coordinator", "hte", "admin", "ospge"];
@@ -399,6 +399,18 @@ export async function encodeGrade(form: FormData) {
   const { me, placement, student } = await staffPlacement(placementId, back);
   const score = num(form, "presentation_score");
   if (score !== null && (score < 0 || score > 100)) fail(back, "Presentation score must be 0 to 100.");
+
+  // Owner decision C2 (2026-11-16): a grade can be set or changed only when every required
+  // document is approved. Clearing a grade is always allowed. Checked before anything is saved.
+  const grade = optional(form, "final_grade");
+  if (grade && (grade !== placement.final_grade || optional(form, "grade_notes") !== placement.grade_notes)) {
+    const bundle = await loadPlacementBundle(placement.id);
+    const missing = bundle ? missingRequirements(bundle.requirements) : [];
+    if (missing.length) {
+      fail(back, `The final grade stays locked until every requirement is approved. Still missing: ${missing.map((s) => s.title).join(", ")}.`);
+    }
+  }
+
   const saved = await db()
     .from("placement")
     .update({
@@ -410,7 +422,6 @@ export async function encodeGrade(form: FormData) {
     .eq("placement_id", placement.id);
   check(saved, back);
 
-  const grade = optional(form, "final_grade");
   if (grade !== placement.final_grade || optional(form, "grade_notes") !== placement.grade_notes) {
     if (me.role !== "coordinator" || !me.coordinator_id) fail(back, "Presentation saved. Only the program's practicum coordinator can encode the final grade.");
     if (grade) {
@@ -486,6 +497,12 @@ export async function broadcast(form: FormData) {
       rows = rows.filter((r) => keep.has(r.student_id));
     }
     userIds = rows.map((r) => r.user_id);
+    // Leave out deactivated accounts, as the "everyone" target already does.
+    if (userIds.length) {
+      const { data: active } = await db().from("users").select("user_id").in("user_id", userIds).eq("status", "active");
+      const activeIds = new Set((active ?? []).map((r) => r.user_id));
+      userIds = userIds.filter((id) => activeIds.has(id));
+    }
   } else {
     fail(back, "Choose who receives it.");
   }

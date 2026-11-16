@@ -49,7 +49,7 @@ export async function verifyTimeRecords(form: FormData) {
   done(back, undo ? "Verification removed." : `${ids.length} day${ids.length > 1 ? "s" : ""} approved.`);
 }
 
-/** Approves or rejects one DTR day, with an optional reason and attendance mark. */
+/** Approves or rejects one DTR day, with an attendance mark. A rejection needs a reason (C1). */
 export async function reviewTimeRecord(form: FormData) {
   const placementId = str(form, "placement_id");
   const back = `/hte/trainees/${placementId}`;
@@ -60,6 +60,8 @@ export async function reviewTimeRecord(form: FormData) {
   const attendance = optional(form, "attendance");
   if (attendance && !["present", "late", "absent"].includes(attendance)) fail(back, "Choose a valid attendance mark.");
   const reason = optional(form, "reason");
+  // Owner decision C1 (2026-11-16): a rejection must say why.
+  if (decision === "rejected" && !reason) fail(back, "Give a reason for rejecting this day, so the student knows what to fix.");
 
   const { data: row } = await db().from("dtr").select("date").eq("dtr_id", id).eq("placement_id", placement.id).maybeSingle();
   if (!row) fail(back, "That time record was not found.");
@@ -146,6 +148,8 @@ export async function verifyJournal(form: FormData) {
   const decision = str(form, "undo") === "1" ? "pending" : str(form, "decision") || "approved";
   if (!["approved", "rejected", "pending"].includes(decision)) fail(back, "Choose approve or reject.");
   const reason = decision === "pending" ? null : optional(form, "reason");
+  // Owner decision C1 (2026-11-16): a rejection must say why.
+  if (decision === "rejected" && !reason) fail(back, "Give a reason for rejecting this journal, so the student knows what to fix.");
   const { data: journal } = await db().from("daily_journal").select("status").eq("journal_id", id).eq("placement_id", placement.id).maybeSingle();
   if (!journal) fail(back, "Journal not found.");
   if (journal.status === "acknowledged") fail(back, "The adviser already acknowledged this week, so it can't be changed here. Contact the adviser.");

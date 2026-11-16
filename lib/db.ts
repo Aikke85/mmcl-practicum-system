@@ -259,7 +259,20 @@ export async function getPlacement(id: string): Promise<Placement | null> {
   return data ? mapPlacement(data, grade ?? undefined) : null;
 }
 
-export async function queryPlacements(filter: { termId?: string; adviserId?: string; repId?: string; studentIds?: string[] }) {
+/** student_id of every student whose account is deactivated (users.status is not "active"). */
+export async function inactiveStudentIds(): Promise<Set<string>> {
+  const { data: users } = await db().from("users").select("user_id").eq("role", "student").neq("status", "active");
+  const userIds = (users ?? []).map((u: Row) => u.user_id as string);
+  if (!userIds.length) return new Set();
+  const { data } = await db().from("student").select("student_id").in("user_id", userIds);
+  return new Set((data ?? []).map((r: Row) => r.student_id as string));
+}
+
+/**
+ * Placements matching the filter. Placements of deactivated students are left out, so lists,
+ * counts and adviser loads only show active students; pass includeInactive to keep them.
+ */
+export async function queryPlacements(filter: { termId?: string; adviserId?: string; repId?: string; studentIds?: string[]; includeInactive?: boolean }) {
   let q = db().from("placement").select("*");
   if (filter.termId) q = q.eq("term_id", filter.termId);
   if (filter.adviserId) q = q.eq("adviser_id", filter.adviserId);
@@ -268,8 +281,8 @@ export async function queryPlacements(filter: { termId?: string; adviserId?: str
     if (!filter.studentIds.length) return [];
     q = q.in("student_id", filter.studentIds);
   }
-  const { data } = await q;
-  const rows = (data ?? []) as Row[];
+  const [{ data }, inactive] = await Promise.all([q, filter.includeInactive ? Promise.resolve(new Set<string>()) : inactiveStudentIds()]);
+  const rows = ((data ?? []) as Row[]).filter((r) => !inactive.has(r.student_id));
   if (!rows.length) return [];
   const { data: grades } = await db().from("final_grade").select("*").in("placement_id", rows.map((r) => r.placement_id));
   const byPlacement = new Map((grades ?? []).map((g: Row) => [g.placement_id, g]));

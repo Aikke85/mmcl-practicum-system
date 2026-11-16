@@ -3,7 +3,7 @@ import { Card } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
 import { Button, Empty, Field, Flash, Select, Table, Td } from "@/components/ui/Form";
 import { CompanyMap } from "@/components/practicum/CompanyMap";
-import { db, listProfiles } from "@/lib/db";
+import { listProfiles, queryPlacements } from "@/lib/db";
 import { coordinatorRows } from "@/lib/coordinator";
 import type { PageProps } from "@/lib/flash";
 import { assignAdviser } from "@/app/coordinator/actions";
@@ -13,13 +13,14 @@ export const dynamic = "force-dynamic";
 export default async function FacultyAssignmentPage(props: PageProps) {
   const searchParams = await props.searchParams;
   const { me, term, rows } = await coordinatorRows();
-  const [allAdvisers, { data: allPlacements }] = await Promise.all([
+  // Loads count every program's active students this term (deactivated students are left out).
+  const [allAdvisers, allPlacements] = await Promise.all([
     listProfiles({ role: "faculty", activeOnly: true }),
-    term ? db().from("placement").select("adviser_id").eq("term_id", term.id) : Promise.resolve({ data: [] }),
+    term ? queryPlacements({ termId: term.id }) : Promise.resolve([]),
   ]);
   const advisers = allAdvisers.filter((a) => a.adviser_id && (me.role === "admin" || a.program_id === me.program_id));
   const load = new Map<string, number>();
-  for (const p of allPlacements ?? []) if (p.adviser_id) load.set(p.adviser_id as string, (load.get(p.adviser_id as string) ?? 0) + 1);
+  for (const p of allPlacements) if (p.adviser_id) load.set(p.adviser_id, (load.get(p.adviser_id) ?? 0) + 1);
   const unassigned = rows.filter((r) => !r.adviser_id && r.status !== "withdrawn");
 
   return (
