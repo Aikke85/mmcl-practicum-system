@@ -1,4 +1,4 @@
-import { FileText } from "lucide-react";
+import { Download, FileText } from "lucide-react";
 import { Pill } from "@/components/ui/Pill";
 import { Button, Empty, Input, SourceNote, Textarea } from "@/components/ui/Form";
 import { PHASES, PHASE_LABEL } from "@/lib/constants";
@@ -69,6 +69,12 @@ export function RequirementList({
                           {r.responsible && r.physical_original ? " · " : ""}
                           {r.physical_original ? "Keep the signed original; upload a scanned copy" : ""}
                         </p>
+                      )}
+                      {/* Students download the blank form themselves when the admin has attached one (A2). */}
+                      {uploadAction && r.template_name && (
+                        <a href={`/api/templates/${r.id}`} className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-info hover:underline">
+                          <Download size={12} aria-hidden="true" /> Download blank form
+                        </a>
                       )}
                       {/* Where a checklist item comes from is for the coordinator; students and advisers don't see research notes. */}
                       {reviewAction && <SourceNote source={r.source} verification={r.verification} />}
