@@ -1,0 +1,34 @@
+# Practicum system status: read this first
+
+This folder is the team's single list of **what works, what is built but not yet proven, and what is still missing** in the practicum system. Check it before you start any feature, so nobody rebuilds something that already exists.
+
+Last checked: **2026-11-16**, against branch `feature/coordinator` at commit `9505bf3` (2026-11-12) and the live Supabase dev project `practicum-dev`.
+
+## Files in this folder
+
+| File | What it answers |
+|---|---|
+| [features-by-role.md](features-by-role.md) | For each of the 6 roles: every feature, its page, and its status. |
+| [to-build-and-decisions.md](to-build-and-decisions.md) | What is not built yet, what is on hold, and which decisions aike still has to make. |
+| [system-facts.md](system-facts.md) | Branches, database, deploy, test accounts, checks, and where the code for each part lives. |
+
+## Status marks
+
+| Mark | Meaning | What proves it |
+|---|---|---|
+| ✅ **Works** | Saves to or reads from Supabase, and someone tested it end to end. | A dated test in `docs/changes/` or a review file, or real rows in the live database. |
+| 🟡 **Built, not proven** | The code saves to Supabase, but no recorded test has saved data through it. | Code only. Test it before you rely on it in a demo. |
+| ⚠️ **Partly** | Works, with a known gap written next to it. | |
+| ⬜ **Not built** | No page or no code for it. | |
+| ⏸ **On hold** | Waiting on aike's decision or an institutional source. | |
+
+**Mock data:** none. Every page in `app/` reads from Supabase through `lib/db.ts` and every form posts to a server action that writes to Supabase. The old mock prototype (`lib/coordinator-mock-data.ts`, `lib/data.ts`) only exists in the old copy in the project's shared folder, not in the real repo. The skill assessment *questions* are placeholders (see the Student table).
+
+## How to use it
+
+1. **Before you build something:** search `features-by-role.md` for it. If it is ✅ or 🟡, it exists. Read its code (the file is named) instead of writing a new one.
+2. **Before a demo or defense:** only show ✅ features with confidence. Test 🟡 ones first.
+3. **After you finish or test something:** update its row here in the same commit. Change the mark, add the date, and say what proved it (for example "saved as OSPGE on 2026-11-20, row appeared in `moa`").
+4. **When a decision is made:** move it from "Open decisions" in `to-build-and-decisions.md` into the matching feature row, with the date and who decided.
+
+Rule of thumb: a feature moves to ✅ only with evidence. "The page loads" is not proof that it saves.
