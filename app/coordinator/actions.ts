@@ -7,6 +7,9 @@ import { announce, audit, notify } from "@/lib/audit";
 import { CLUSTERS, STATUSES, STATUS_LABEL } from "@/lib/constants";
 import { back as backPath, check, done, fail, num, optional, str } from "@/lib/flash";
 import { ensureCurrentPlacement, ensurePlacementsForTerm, getCurrentTerm, loadPlacementBundle, missingRequirements } from "@/lib/practicum";
+import { isManualStep } from "@/lib/steps";
+import { coordinatorMonitoring } from "@/lib/coordinator";
+import { decideGrade, type GradeDecision } from "@/lib/grade-rules";
 import type { Placement, PlacementStatus, Profile, Role } from "@/lib/types";
 
 const ROLES: Role[] = ["student", "faculty", "coordinator", "hte", "admin", "ospge"];
@@ -252,6 +255,11 @@ export async function updatePlacement(form: FormData) {
   if (!STATUSES.includes(status)) fail(back, "Choose a valid status.");
   const ojtType = optional(form, "ojt_type");
   if (ojtType && !["on-site", "remote", "hybrid"].includes(ojtType)) fail(back, "Choose a valid OJT type.");
+  const startDate = optional(form, "start_date");
+  const endDate = optional(form, "end_date");
+  if (startDate && endDate && endDate < startDate) fail(back, "The end date is before the start date.");
+  const requiredHours = num(form, "required_hours");
+  if (requiredHours !== null && (requiredHours <= 0 || requiredHours > 5000)) fail(back, "Required hours must be a positive number (or left blank to use the program's setting).");
 
   const adviserId = optional(form, "adviser_id");
   const companyId = optional(form, "company_id");
@@ -281,9 +289,9 @@ export async function updatePlacement(form: FormData) {
       coordinator_id: placement.coordinator_id ?? me.coordinator_id,
       position: optional(form, "position"),
       ojt_type: ojtType,
-      start_date: optional(form, "start_date"),
-      end_date: optional(form, "end_date"),
-      required_hours: num(form, "required_hours"),
+      start_date: startDate,
+      end_date: endDate,
+      required_hours: requiredHours,
       updated_at: new Date().toISOString(),
     })
     .eq("placement_id", placement.id);
@@ -305,8 +313,14 @@ export async function updatePlacement(form: FormData) {
 export async function toggleStep(form: FormData) {
   const placementId = str(form, "placement_id");
   const back = `/coordinator/students/${placementId}`;
-  const { me, placement } = await staffPlacement(placementId, back);
+  const { me, placement, student } = await staffPlacement(placementId, back);
   const stageId = str(form, "step_id");
+  // Only manual steps: not a document (done when its upload is approved) and not an automatic one.
+  const stage = (await listStages()).find((s) => s.id === stageId);
+  if (!stage || !stage.active || (stage.program_id && stage.program_id !== student.program_id)) fail(back, "That step does not apply to this student.");
+  if (!isManualStep(stage)) {
+    fail(back, stage.requires_file ? "This step is a document. It is done when the student's upload is approved on Requirements." : "This step updates automatically from the records.");
+  }
   if (str(form, "done") === "1") {
     // One manual tick per step. The unique (placement, step, version) index turns a
     // second tick into a clash, which means the step is already done.
@@ -355,6 +369,7 @@ export async function reviewSubmission(form: FormData) {
 
 export async function decideEndorsement(form: FormData) {
   const back = "/coordinator/endorsements";
+  await requireStaff(); // role first, before anything is read
   const id = str(form, "endorsement_id");
   const decision = str(form, "decision");
   const { data: e } = await db().from("student_hte_preference").select("*").eq("preference_id", id).maybeSingle();
@@ -400,16 +415,16 @@ export async function encodeGrade(form: FormData) {
   const score = num(form, "presentation_score");
   if (score !== null && (score < 0 || score > 100)) fail(back, "Presentation score must be 0 to 100.");
 
-  // Owner decision C2 (2026-11-16): a grade can be set or changed only when every required
-  // document is approved. Clearing a grade is always allowed. Checked before anything is saved.
+  // The grade rules (length cap, C2 lock, who may encode) live in lib/grade-rules.ts, shared with the
+  // grade sheet. Length and lock are checked before anything is saved; the role after the presentation.
   const grade = optional(form, "final_grade");
-  if (grade && (grade !== placement.final_grade || optional(form, "grade_notes") !== placement.grade_notes)) {
-    const bundle = await loadPlacementBundle(placement.id);
-    const missing = bundle ? missingRequirements(bundle.requirements) : [];
-    if (missing.length) {
-      fail(back, `The final grade stays locked until every requirement is approved. Still missing: ${missing.map((s) => s.title).join(", ")}.`);
-    }
-  }
+  const decision = decideGrade({
+    current: { grade: placement.final_grade, notes: placement.grade_notes },
+    next: { grade, notes: optional(form, "grade_notes") },
+    missing: await missingDocTitles(placement.id, grade),
+    canEncode: canEncodeGrade(me),
+  });
+  if (decision.kind === "refused" && decision.reason !== "not_coordinator") fail(back, decision.message);
 
   const saved = await db()
     .from("placement")
@@ -422,23 +437,95 @@ export async function encodeGrade(form: FormData) {
     .eq("placement_id", placement.id);
   check(saved, back);
 
-  if (grade !== placement.final_grade || optional(form, "grade_notes") !== placement.grade_notes) {
-    if (me.role !== "coordinator" || !me.coordinator_id) fail(back, "Presentation saved. Only the program's practicum coordinator can encode the final grade.");
-    if (grade) {
-      const gradeSaved = await db()
-        .from("final_grade")
-        .upsert(
-          { placement_id: placement.id, coordinator_id: me.coordinator_id, letter_grade: grade, notes: optional(form, "grade_notes"), date_encoded: new Date().toISOString() },
-          { onConflict: "placement_id" },
-        );
-      check(gradeSaved, back);
-      if (grade !== placement.final_grade) await notify([student.id], `Your practicum grade was encoded: ${grade}`, undefined, "/student");
-    } else {
-      check(await db().from("final_grade").delete().eq("placement_id", placement.id), back);
-    }
-  }
+  if (decision.kind === "refused") fail(back, `Presentation saved. ${decision.message}`);
+  const error = await applyGrade(me, placement.id, student.id, decision);
+  if (error) fail(back, `Could not save: ${error}`);
   await audit(me, "placement.grade", "placement", placement.id, { final_grade: grade, presentation_score: score });
   done(back, "Grade and presentation details saved.");
+}
+
+/** Only the program's practicum coordinator encodes final grades (admins see them but can't). */
+function canEncodeGrade(me: Profile) {
+  return me.role === "coordinator" && Boolean(me.coordinator_id);
+}
+
+/** Titles of the required documents not approved yet (C2). Skipped when no grade is being set. */
+async function missingDocTitles(placementId: string, grade: string | null) {
+  if (!grade) return [];
+  const bundle = await loadPlacementBundle(placementId);
+  return bundle ? missingRequirements(bundle.requirements).map((s) => s.title) : [];
+}
+
+/** Writes a decided grade and tells the student about a new one. Returns the database error, if any. */
+async function applyGrade(me: Profile, placementId: string, studentUserId: string, decision: GradeDecision): Promise<string | null> {
+  if (decision.kind === "set") {
+    const { error } = await db()
+      .from("final_grade")
+      .upsert(
+        { placement_id: placementId, coordinator_id: me.coordinator_id, letter_grade: decision.grade, notes: decision.notes, date_encoded: new Date().toISOString() },
+        { onConflict: "placement_id" },
+      );
+    if (error) return error.message;
+    if (decision.isNewGrade) await notify([studentUserId], `Your practicum grade was encoded: ${decision.grade}`, undefined, "/student");
+  } else if (decision.kind === "clear") {
+    const { error } = await db().from("final_grade").delete().eq("placement_id", placementId);
+    if (error) return error.message;
+  }
+  return null;
+}
+
+/**
+ * The class grade sheet (/coordinator/grades): saves the final grades that changed. Every row is
+ * checked again here, never trusting the form: the placement must be one of this user's current
+ * students (coordinatorRows scope), and the same rules as encodeGrade apply. A refused row is
+ * reported and the others still save. Results go back as ?r=<placement>:<code>,...
+ */
+export async function saveGradeSheet(form: FormData) {
+  const back = "/coordinator/grades";
+  const { me, rows } = await coordinatorMonitoring();
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const ids = Array.from(new Set(form.getAll("placement_id").map(String).filter(Boolean))).slice(0, 2000);
+
+  const results: string[] = [];
+  let saved = 0;
+  let outside = 0;
+  const refusals = new Set<string>();
+  for (const id of ids) {
+    const raw = form.get(`grade:${id}`);
+    if (typeof raw !== "string") continue; // a disabled (locked, empty) input sends nothing
+    const row = byId.get(id);
+    if (!row) {
+      outside += 1;
+      continue;
+    }
+    const grade = raw.trim() || null;
+    const decision = decideGrade({
+      current: { grade: row.final_grade, notes: row.grade_notes },
+      next: { grade, notes: row.grade_notes },
+      missing: row.missingDocs.map((s) => s.title),
+      canEncode: canEncodeGrade(me),
+    });
+    if (decision.kind === "unchanged") continue;
+    if (decision.kind === "refused") {
+      results.push(`${id}:${decision.reason}`);
+      refusals.add(decision.message.replace(/ Still missing: .*$/, ""));
+      continue;
+    }
+    const error = await applyGrade(me, id, row.student.id, decision);
+    if (error) {
+      results.push(`${id}:error`);
+      refusals.add(`Could not save: ${error}`);
+      continue;
+    }
+    await audit(me, "placement.grade", "placement", id, { final_grade: grade, previous: row.final_grade, via: "grade_sheet" });
+    results.push(`${id}:saved`);
+    saved += 1;
+  }
+
+  const path = results.length ? `${back}?r=${encodeURIComponent(results.join(","))}` : back;
+  if (outside) refusals.add(`${outside} row${outside === 1 ? " was" : "s were"} refused: that student is not one of your current students.`);
+  if (refusals.size) fail(path, `${saved} saved. Not saved: ${Array.from(refusals).join(" ")}`);
+  done(path, saved ? `${saved} grade${saved === 1 ? "" : "s"} saved.` : "No grades changed.");
 }
 
 // ------------------------------------------------------------------ assignment
@@ -474,10 +561,36 @@ export async function broadcast(form: FormData) {
   const programFilter = me.role === "coordinator" ? me.program_id : null;
 
   const roleTable: Record<string, string> = { students: "student", unplaced: "student", unfinished: "student", faculty: "faculty_adviser", hte: "hte_representative" };
+
+  /** user_ids of the company supervisors of a program's interns this term (a coordinator's reach). */
+  async function programSupervisorUserIds(programId: string) {
+    if (!term) return [];
+    const { data: students } = await db().from("student").select("student_id").eq("program_id", programId);
+    const ids = (students ?? []).map((s) => s.student_id as string);
+    if (!ids.length) return [];
+    const { data: placements } = await db().from("placement").select("rep_id").eq("term_id", term.id).in("student_id", ids).not("rep_id", "is", null);
+    const repIds = Array.from(new Set((placements ?? []).map((p) => p.rep_id as string)));
+    if (!repIds.length) return [];
+    const { data: reps } = await db().from("hte_representative").select("user_id").in("rep_id", repIds);
+    return (reps ?? []).map((r) => r.user_id as string);
+  }
+
   let userIds: string[] = [];
-  if (target === "everyone") {
+  if (target === "everyone" && !programFilter) {
+    // Administrators: the whole school.
     const { data } = await db().from("users").select("user_id").eq("status", "active");
     userIds = (data ?? []).map((r) => r.user_id);
+  } else if (target === "everyone" && programFilter) {
+    // Coordinators: everyone in their own program (students, advisers, their interns' supervisors),
+    // never other programs, the admin or the OSPGE.
+    const [{ data: s }, { data: f }] = await Promise.all([
+      db().from("student").select("user_id").eq("program_id", programFilter),
+      db().from("faculty_adviser").select("user_id").eq("program_id", programFilter),
+    ]);
+    userIds = [...(s ?? []), ...(f ?? [])].map((r) => r.user_id as string).concat(await programSupervisorUserIds(programFilter));
+  } else if (target === "hte" && programFilter) {
+    // Coordinators reach only the supervisors of their own program's interns.
+    userIds = await programSupervisorUserIds(programFilter);
   } else if (roleTable[target]) {
     let q = db().from(roleTable[target]).select("*");
     if (programFilter && target !== "hte") q = q.eq("program_id", programFilter);
@@ -497,15 +610,17 @@ export async function broadcast(form: FormData) {
       rows = rows.filter((r) => keep.has(r.student_id));
     }
     userIds = rows.map((r) => r.user_id);
-    // Leave out deactivated accounts, as the "everyone" target already does.
-    if (userIds.length) {
-      const { data: active } = await db().from("users").select("user_id").in("user_id", userIds).eq("status", "active");
-      const activeIds = new Set((active ?? []).map((r) => r.user_id));
-      userIds = userIds.filter((id) => activeIds.has(id));
-    }
   } else {
     fail(back, "Choose who receives it.");
   }
+  // Every audience: no duplicates and no deactivated accounts.
+  userIds = Array.from(new Set(userIds));
+  if (userIds.length) {
+    const { data: active } = await db().from("users").select("user_id").in("user_id", userIds).eq("status", "active");
+    const activeIds = new Set((active ?? []).map((r) => r.user_id));
+    userIds = userIds.filter((id) => activeIds.has(id));
+  }
+  if (!userIds.length) fail(back, "No one is in that group yet, so nothing was sent.");
 
   const error = await announce(me, title, optional(form, "body"), target, userIds);
   if (error) fail(back, error);

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { Button, Empty, Flash, Input } from "@/components/ui/Form";
+import { KeepDraft } from "@/components/ui/KeepDraft";
 import { FileLink } from "@/components/practicum/Requirements";
 import { db, listStages, mapSubmission } from "@/lib/db";
 import { coordinatorRows } from "@/lib/coordinator";
@@ -57,6 +58,7 @@ export default async function RequirementsQueuePage(props: PageProps) {
                     {s.note && <span className="ml-2 text-xs text-muted">Note: {s.note}</span>}
                   </div>
                   <form action={reviewSubmission} className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end">
+                    <KeepDraft id={`review-${s.id}`} />
                     <input type="hidden" name="submission_id" value={s.id} />
                     <input type="hidden" name="placement_id" value={s.placement_id} />
                     <input type="hidden" name="back" value="/coordinator/requirements" />

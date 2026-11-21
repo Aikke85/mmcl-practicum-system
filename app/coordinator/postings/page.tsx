@@ -1,6 +1,7 @@
 import { Card } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
 import { Button, Empty, Field, Flash, Input, Select, Table, Td, Textarea } from "@/components/ui/Form";
+import { KeepDraft } from "@/components/ui/KeepDraft";
 import { SkillTags } from "@/components/practicum/CompanyTable";
 import { listCompanies, listPostings, listPrograms } from "@/lib/db";
 import { requireCompanyStaff } from "@/lib/auth";
@@ -15,6 +16,7 @@ function PostingForm({ posting, companies, programs, me }: { posting?: Posting; 
   const req = posting?.competency_requirements ?? {};
   return (
     <form action={savePosting} className="space-y-4">
+      <KeepDraft id={posting ? `posting-${posting.id}` : "posting-new"} />
       {posting && <input type="hidden" name="id" value={posting.id} />}
       <div className="grid gap-3 md:grid-cols-3">
         <Field label="Company">

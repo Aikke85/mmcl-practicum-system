@@ -1,5 +1,6 @@
 import { Card } from "@/components/ui/Card";
 import { Button, Empty, Field, Flash, Input, Select, Table, Td, Textarea } from "@/components/ui/Form";
+import { KeepDraft } from "@/components/ui/KeepDraft";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
 import { formatDateTime, type PageProps } from "@/lib/flash";
@@ -15,10 +16,17 @@ const TARGETS = {
   hte: "All company supervisors",
   everyone: "Everyone",
 };
+// A coordinator reaches their own program only (owner decision 2026-11-16), so the labels say so.
+const COORDINATOR_LABELS: Partial<Record<keyof typeof TARGETS, string>> = {
+  faculty: "Practicum advisers in my program",
+  hte: "Company supervisors of my interns",
+  everyone: "Everyone in my program",
+};
 
 export default async function CoordinatorNotificationsPage(props: PageProps) {
   const searchParams = await props.searchParams;
   const me = await requireStaff();
+  const label = (k: keyof typeof TARGETS) => (me.role === "coordinator" ? COORDINATOR_LABELS[k] ?? TARGETS[k] : TARGETS[k]);
   const { data } = await db()
     .from("audit_log")
     .select("*")
@@ -32,11 +40,12 @@ export default async function CoordinatorNotificationsPage(props: PageProps) {
       <Flash searchParams={searchParams} />
       <Card title="Send an announcement">
         <form action={broadcast} className="grid gap-3 md:grid-cols-2">
+          <KeepDraft id="announcement" />
           <Field label="Send to">
             <Select name="target" defaultValue="students">
-              {Object.entries(TARGETS).map(([k, v]) => (
+              {(Object.keys(TARGETS) as (keyof typeof TARGETS)[]).map((k) => (
                 <option key={k} value={k}>
-                  {v}
+                  {label(k)}
                 </option>
               ))}
             </Select>
@@ -67,7 +76,7 @@ export default async function CoordinatorNotificationsPage(props: PageProps) {
                 <tr key={row.log_id as number}>
                   <Td>{formatDateTime(row.created_at as string)}</Td>
                   <Td>{d.title}</Td>
-                  <Td>{d.target ? TARGETS[d.target] : ""}</Td>
+                  <Td>{d.target && d.target in TARGETS ? label(d.target) : ""}</Td>
                   <Td>{d.recipients}</Td>
                 </tr>
               );

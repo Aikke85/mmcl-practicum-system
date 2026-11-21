@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button, Field, Input, Select } from "@/components/ui/Form";
+import { KeepDraft } from "@/components/ui/KeepDraft";
 import { ROLE_LABEL } from "@/lib/constants";
 import type { Role } from "@/lib/types";
 
@@ -51,6 +52,7 @@ export function AccountForm({
 
   return (
     <form action={action} className="grid gap-3 sm:grid-cols-2">
+      <KeepDraft id="account" />
       <div className="sm:col-span-2">
         <Field label="Role" hint={ROLE_HINT[role]}>
           <Select name="role" value={role} onChange={(e) => setRole(e.target.value as Role)}>

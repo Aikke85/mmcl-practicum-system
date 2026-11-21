@@ -81,7 +81,7 @@ export default async function CoordinatorReportsPage(props: PageProps) {
         {rows.length === 0 ? (
           <Empty>Nothing to report for this term.</Empty>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy" tabIndex={0} role="region" aria-label="Report table">
             <table className="w-full min-w-[1000px] text-left text-xs">
               <thead>
                 <tr className="border-b border-border text-muted">

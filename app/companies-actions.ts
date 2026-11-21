@@ -13,8 +13,11 @@ export async function saveCompany(form: FormData) {
   const id = optional(form, "id");
   const name = str(form, "name");
   if (!name) fail(back, "Company name is required.");
+  // The company form no longer edits the MOA (it lives on the MOA page only, owner decision
+  // 2026-11-16). MOA fields are applied only if a form still sends them, so a save never resets it.
+  const sendsMoa = form.has("moa_status");
   const moa = str(form, "moa_status") || "none";
-  if (!["active", "pending", "expired", "none"].includes(moa)) fail(back, "Choose a valid MOA status.");
+  if (sendsMoa && !["active", "pending", "expired", "none"].includes(moa)) fail(back, "Choose a valid MOA status.");
 
   const requirements: Record<string, number> = {};
   for (const c of CLUSTERS) {
@@ -53,19 +56,21 @@ export async function saveCompany(form: FormData) {
   }
 
   // The MOA is its own table; keep one current row per company in step with the form.
-  const moaRow = { status: moa, date_signed: optional(form, "moa_signed_on"), expiry_date: optional(form, "moa_expires_on") };
-  const moaId = optional(form, "moa_id");
-  if (moaId) {
-    // Only the MOA that belongs to this company.
-    const { error } = await db().from("moa").update(moaRow).eq("moa_id", moaId).eq("hte_id", hteId);
-    if (error) fail(back, error.message);
-  } else if (moa !== "none") {
-    const { error } = await db().from("moa").insert({ hte_id: hteId, ...moaRow });
-    if (error) fail(back, error.message);
+  if (sendsMoa) {
+    const moaRow = { status: moa, date_signed: optional(form, "moa_signed_on"), expiry_date: optional(form, "moa_expires_on") };
+    const moaId = optional(form, "moa_id");
+    if (moaId) {
+      // Only the MOA that belongs to this company.
+      const { error } = await db().from("moa").update(moaRow).eq("moa_id", moaId).eq("hte_id", hteId);
+      if (error) fail(back, error.message);
+    } else if (moa !== "none") {
+      const { error } = await db().from("moa").insert({ hte_id: hteId, ...moaRow });
+      if (error) fail(back, error.message);
+    }
   }
 
-  await audit(me, id ? "company.update" : "company.create", "hte_company", hteId, { name, moa_status: moa });
-  done(back, `${name} saved.`);
+  await audit(me, id ? "company.update" : "company.create", "hte_company", hteId, { name, ...(sendsMoa ? { moa_status: moa } : {}) });
+  done(back, id ? `${name} saved.` : `${name} added. Add its MOA on the MOA page so students can see it.`);
 }
 
 // MOA records (the OEP's function). Admin only: coordinators keep the

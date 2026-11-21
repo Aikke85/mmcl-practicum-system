@@ -1,10 +1,14 @@
 import { Download, FileText } from "lucide-react";
 import { Pill } from "@/components/ui/Pill";
 import { Button, Empty, Input, SourceNote, Textarea } from "@/components/ui/Form";
+import { KeepDraft } from "@/components/ui/KeepDraft";
 import { PHASES, PHASE_LABEL } from "@/lib/constants";
 import { formatDateTime } from "@/lib/flash";
 import type { RequirementState } from "@/lib/practicum";
 import type { Phase, Submission } from "@/lib/types";
+
+/** "Not specified in the IRR" and similar placeholders say nothing to the reader, so they are left out. */
+const known = (v: string | null | undefined): v is string => Boolean(v) && !/^not (specified|yet known)/i.test(v!.trim());
 
 const TONE = { pending: "amber", approved: "green", rejected: "red" } as const;
 const LABEL = { pending: "Waiting for review", approved: "Approved", rejected: "Returned" } as const;
@@ -55,7 +59,7 @@ export function RequirementList({
             <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">{PHASE_LABEL[phase]}</h3>
             <ul className="space-y-3">
               {list.map(({ requirement: r, latest, history }) => (
-                <li key={r.id} className="rounded-xl border border-border p-4">
+                <li key={r.id} id={`req-${r.id}`} className="scroll-mt-24 rounded-xl border border-border bg-white p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-ink">
@@ -63,10 +67,10 @@ export function RequirementList({
                         {r.title}
                       </p>
                       {r.description && <p className="mt-0.5 text-xs text-muted">{r.description}</p>}
-                      {(r.responsible || r.physical_original) && (
+                      {(known(r.responsible) || r.physical_original) && (
                         <p className="mt-0.5 text-[11px] text-muted">
-                          {r.responsible ? `Reviewed by: ${r.responsible}` : ""}
-                          {r.responsible && r.physical_original ? " · " : ""}
+                          {known(r.responsible) ? `Reviewed by: ${r.responsible}` : ""}
+                          {known(r.responsible) && r.physical_original ? " · " : ""}
                           {r.physical_original ? "Keep the signed original; upload a scanned copy" : ""}
                         </p>
                       )}
@@ -77,7 +81,13 @@ export function RequirementList({
                         </a>
                       )}
                       {/* Where a checklist item comes from is for the coordinator; students and advisers don't see research notes. */}
-                      {reviewAction && <SourceNote source={r.source} verification={r.verification} />}
+                      {/* Folded so the list reads as tasks, not research (owner decision 2026-11-16). */}
+                      {reviewAction && (r.source || r.verification) && (
+                        <details className="mt-1 text-[11px] text-muted-light">
+                          <summary className="cursor-pointer select-none">Show source</summary>
+                          <SourceNote source={r.source} verification={r.verification} />
+                        </details>
+                      )}
                     </div>
                     <SubmissionStatus s={latest} />
                   </div>
@@ -130,6 +140,7 @@ export function RequirementList({
 
                   {reviewAction && latest?.status === "pending" && (
                     <form action={reviewAction} className="mt-3 space-y-2">
+                      <KeepDraft id={`review-${latest.id}`} />
                       <input type="hidden" name="submission_id" value={latest.id} />
                       <input type="hidden" name="placement_id" value={placementId} />
                       <input type="hidden" name="back" value={back} />

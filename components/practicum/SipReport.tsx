@@ -37,7 +37,7 @@ export function SipReport({ rows, terms, termId, path }: { rows: Record<string, 
       {rows.length === 0 ? (
         <Empty>No students for this term.</Empty>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy" tabIndex={0} role="region" aria-label="SIP report table">
           <table className="w-full min-w-[1200px] text-left text-xs">
             <thead>
               <tr className="border-b border-border text-muted">

@@ -5,6 +5,7 @@ import { Pill } from "@/components/ui/Pill";
 import { OJT_TYPE_LABEL, PHASES, PHASE_LABEL, STATUS_LABEL, STATUS_TONE } from "@/lib/constants";
 import { formatDate } from "@/lib/flash";
 import { hoursPercent, type PlacementBundle, type StepState } from "@/lib/practicum";
+import { isManualStep } from "@/lib/steps";
 import type { PlacementStatus } from "@/lib/types";
 
 export function StatusPill({ status }: { status: PlacementStatus }) {
@@ -105,7 +106,8 @@ function StepList({
     <ol className="space-y-2">
       {list.map((s) => (
         <li key={s.id} className="flex items-start gap-2">
-          {toggleAction && !s.auto_key ? (
+          {/* Only manual steps can be ticked: a document step is done when its upload is approved. */}
+          {toggleAction && isManualStep(s) ? (
             <form action={toggleAction}>
               <input type="hidden" name="placement_id" value={placementId} />
               <input type="hidden" name="step_id" value={s.id} />

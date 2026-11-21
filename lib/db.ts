@@ -1,6 +1,7 @@
 // Mapping between the team schema (supabase/migrations) and the app types.
 // Every query that touches people, companies or placements goes through here.
 
+import { cache } from "react";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { todayManila } from "@/lib/time";
 import type {
@@ -158,14 +159,15 @@ export function mapProgram(r: Row, departments?: Map<string, string>): Program {
   };
 }
 
-export async function listPrograms(): Promise<Program[]> {
+/** All programs. Cached for one request: lists, pages and getProgram() all ask for it. */
+export const listPrograms = cache(async function listPrograms(): Promise<Program[]> {
   const [{ data: programs }, { data: departments }] = await Promise.all([
     db().from("program").select("*").order("code"),
     db().from("department").select("department_id, name"),
   ]);
   const deptNames = new Map((departments ?? []).map((d: Row) => [d.department_id, d.name]));
   return (programs ?? []).map((p: Row) => mapProgram(p, deptNames));
-}
+});
 
 export async function getProgram(id: string | null): Promise<Program | null> {
   if (!id) return null;

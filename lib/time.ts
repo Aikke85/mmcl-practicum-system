@@ -38,3 +38,27 @@ export function addDays(isoDate: string, days: number) {
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
+
+// ---- Showing dates and times to people. The only place the app formats them (style guide §8).
+
+/** A plain YYYY-MM-DD is a calendar date: pin it to Manila midnight so it never shifts a day. */
+function toDate(value: string) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00+08:00`) : new Date(value);
+}
+
+/** "Sep 21, 2026". Accepts a YYYY-MM-DD date or a timestamp; "—" when empty. */
+export function formatDate(value: string | null | undefined) {
+  if (!value) return "—";
+  return toDate(value).toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "numeric", timeZone: TIME_ZONE });
+}
+
+/** "Sep 21, 2026, 3:33 PM" in Manila time; "—" when empty. */
+export function formatDateTime(value: string | null | undefined) {
+  if (!value) return "—";
+  return new Date(value).toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short", timeZone: TIME_ZONE });
+}
+
+/** "Mon, Sep 21" for day lists. */
+export function formatDay(isoDate: string) {
+  return toDate(isoDate).toLocaleDateString("en-PH", { weekday: "short", month: "short", day: "numeric", timeZone: TIME_ZONE });
+}

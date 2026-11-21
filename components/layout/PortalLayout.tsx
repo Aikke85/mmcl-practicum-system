@@ -1,6 +1,7 @@
 import { RoleShell } from "@/components/layout/RoleShell";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { MESSAGING_ENABLED, ROLE_LABEL } from "@/lib/constants";
+import { getCurrentTerm } from "@/lib/practicum";
 import type { Profile } from "@/lib/types";
 
 export async function PortalLayout({ profile, children }: { profile: Profile; children: React.ReactNode }) {
@@ -14,8 +15,18 @@ export async function PortalLayout({ profile, children }: { profile: Profile; ch
   const { count } = await unreadQuery;
   const sub = profile.role === "student" && profile.student_no ? `${profile.student_no}${profile.section ? ` · ${profile.section}` : ""}` : ROLE_LABEL[profile.role];
 
+  // Students: once placed with a company this term, the menu leads with the practicum pages.
+  let placed = false;
+  if (profile.role === "student" && profile.student_id) {
+    const term = await getCurrentTerm();
+    if (term) {
+      const { data } = await createAdminClient().from("placement").select("hte_id").eq("student_id", profile.student_id).eq("term_id", term.id).maybeSingle();
+      placed = Boolean(data?.hte_id);
+    }
+  }
+
   return (
-    <RoleShell role={profile.role} name={profile.full_name} sub={sub} unread={count ?? 0}>
+    <RoleShell role={profile.role} name={profile.full_name} sub={sub} unread={count ?? 0} placed={placed}>
       {children}
     </RoleShell>
   );

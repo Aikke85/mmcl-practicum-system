@@ -3,10 +3,12 @@ import { useId, type ReactNode } from "react";
 // 16px text on phones: iPhone browsers zoom in on any field smaller than 16px and stay zoomed.
 const FIELD = "w-full rounded-md border border-border bg-white px-3 py-2 text-base text-ink sm:text-sm hover:border-[#AEB8C7] focus:border-navy focus:outline-none focus:ring-4 focus:ring-navy/10";
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+/** A labelled field. `error` (a <FieldError />) sits between the label and the input, as GOV.UK places it. */
+export function Field({ label, hint, error, children }: { label: string; hint?: string; error?: ReactNode; children: ReactNode }) {
   return (
     <label className="block">
       <span className="text-xs font-semibold text-ink">{label}</span>
+      {error}
       <div className="mt-1">{children}</div>
       {hint && <span className="mt-1 block text-[11px] text-muted-light">{hint}</span>}
     </label>
@@ -58,13 +60,14 @@ export function SourceNote({ source, verification }: { source?: string | null; v
 
 // Below 640px of available width (phone, or a narrow column) each row turns
 // into a stacked card; the column names come from `head` via CSS (globals.css).
-export function Table({ head, children }: { head: string[]; children: ReactNode }) {
+export function Table({ head, children, label }: { head: string[]; children: ReactNode; label?: string }) {
   const id = useId();
   const labels = `@container (max-width: 639px){${head
     .map((h, i) => (h ? `[data-t="${id}"] td:nth-child(${i + 1})::before{content:${JSON.stringify(h)}}` : ""))
     .join("")}}`;
+  // Wide tables scroll sideways; tabIndex lets keyboard users focus the box and scroll it (WCAG 2.1.1).
   return (
-    <div className="rtable overflow-x-auto" data-t={id}>
+    <div className="rtable overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy" data-t={id} tabIndex={0} role="region" aria-label={label ?? "Table"}>
       <style dangerouslySetInnerHTML={{ __html: labels }} />
       <table className="w-full min-w-[640px] text-left text-sm">
         <thead>

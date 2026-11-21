@@ -30,7 +30,7 @@ export async function Notifications({ userId, back, className = "" }: { userId: 
         unread ? (
           <form action={markNotificationsRead}>
             <input type="hidden" name="back" value={back} />
-            <Button variant="secondary" pendingText="Marking…" className="!min-h-9 !px-3 !py-1 text-xs">
+            <Button variant="secondary" pendingText="Marking…" className="min-h-11 sm:!min-h-9 !px-3 !py-1 text-xs">
               Mark all read
             </Button>
           </form>

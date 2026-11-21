@@ -42,7 +42,7 @@ export function CompanyTable({ stats, back }: { stats: CompanyStats[]; back: str
             <Pill tone={MOA_TONE[s.company.moa_status]}>{MOA_LABEL[s.company.moa_status]}</Pill>
             {s.company.moa_expires_on && (
               <p className={`mt-1 text-[11px] ${soon(s.company.moa_expires_on) ? "text-brand" : "text-muted-light"}`}>
-                Expires {formatDate(s.company.moa_expires_on)}
+                {s.company.moa_status === "expired" ? "Expired" : "Expires"} {formatDate(s.company.moa_expires_on)}
               </p>
             )}
           </Td>

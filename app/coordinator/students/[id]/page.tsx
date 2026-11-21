@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Card } from "@/components/ui/Card";
-import { Pill } from "@/components/ui/Pill";
 import { Button, Empty, Field, Flash, Input, Select, Textarea } from "@/components/ui/Form";
-import { HoursProgress, StatusPill, StepTracker } from "@/components/practicum/Tracker";
+import { KeepDraft } from "@/components/ui/KeepDraft";
+import { StepTracker } from "@/components/practicum/Tracker";
 import { RequirementList } from "@/components/practicum/Requirements";
 import { EvaluationView, VisitList } from "@/components/practicum/Evaluations";
+import { Section, StaffLead, type Todo } from "@/components/practicum/StaffLead";
+import { FormSheet, StatusText } from "@/components/practicum/StudentUi";
 import { listCompanies, listCriteria, listProfiles } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
 import { staffCovers } from "@/lib/access";
@@ -22,274 +23,315 @@ export default async function CoordinatorStudentPage(props: PageProps & { params
   const [params, searchParams] = await Promise.all([props.params, props.searchParams]);
   const me = await requireStaff();
   const b = await loadPlacementBundle(params.id);
-  if (!b || !(await staffCovers(me, b.placement.student_id))) notFound();
+  if (!b) notFound();
 
-  const [companies, advisers, supervisors, criteria, assessment] = await Promise.all([
+  // The access check and the page's pick-lists don't depend on each other: run them together.
+  // Nothing is shown until the check has passed.
+  const [covers, companies, advisers, supervisors, criteria, assessment] = await Promise.all([
+    staffCovers(me, b.placement.student_id),
     listCompanies(),
     listProfiles({ role: "faculty", activeOnly: true }),
     listProfiles({ role: "hte", activeOnly: true }),
     listCriteria(),
     getLatestAssessment(b.student.student_id),
   ]);
+  if (!covers) notFound();
   const p = b.placement;
   const back = `/coordinator/students/${p.id}`;
   // Owner decision C2: the grade is locked while any required document is not approved.
   const missingDocs = missingRequirements(b.requirements);
   const gradeLocked = missingDocs.length > 0;
 
+  const toReview = b.requirements.filter((r) => r.latest?.status === "pending");
+  const waitingRequests = b.endorsements.filter((e) => e.status === "requested");
+  const todos: Todo[] = [
+    ...toReview.map((r) => ({ label: `Review ${r.requirement.title}`, href: `#req-${r.requirement.id}` })),
+    ...(waitingRequests.length ? [{ label: `Endorsement request${waitingRequests.length > 1 ? "s" : ""} waiting (${waitingRequests.length})`, href: "/coordinator/endorsements" }] : []),
+    ...(!p.adviser_id ? [{ label: "Assign a practicum adviser", href: "#placement" }] : []),
+    ...(p.company_id && !p.supervisor_id ? [{ label: "Assign the company supervisor", href: "#placement" }] : []),
+    ...(!gradeLocked && p.adviser_eval && !p.final_grade ? [{ label: "Encode the final grade", href: "#grade" }] : []),
+  ];
+  const docsApproved = b.requirements.length - missingDocs.length;
+
   return (
-    <>
+    <div className="space-y-8">
       <Flash searchParams={searchParams} />
-      <Card
-        title={b.student.full_name}
-        action={
-          <div className="flex items-center gap-2">
-            {MESSAGING_ENABLED && (
-              <Link href={`/messages?with=${b.student.id}`} className="text-xs font-semibold text-brand">
-                Message
-              </Link>
+      <StaffLead
+        b={b}
+        todos={todos}
+        calm="Nothing is waiting for you on this student."
+        extra={
+          <p className="mt-4 text-sm text-white/80">
+            Documents: {docsApproved} of {b.requirements.length} approved ·{" "}
+            {p.final_grade ? (
+              <>
+                Final grade <strong className="text-white">{p.final_grade}</strong>
+              </>
+            ) : gradeLocked ? (
+              "grade locked until all are approved"
+            ) : (
+              "grade can be encoded"
             )}
-            <StatusPill status={p.status} />
-          </div>
-        }
-      >
-        <dl className="mb-5 grid gap-3 text-sm sm:grid-cols-4">
-          <div>
-            <dt className="text-[11px] text-muted-light">Student no. · Section</dt>
-            <dd>
-              {b.student.student_no ?? "—"} · {b.student.section ?? "—"}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-[11px] text-muted-light">Program</dt>
-            <dd>{b.program?.code ?? "—"}</dd>
-          </div>
-          <div>
-            <dt className="text-[11px] text-muted-light">Email · Mobile</dt>
-            <dd>
-              {b.student.email} · {openForDisplay(b.student.phone_enc) || "—"}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-[11px] text-muted-light">Guardian</dt>
-            <dd>{openForDisplay(b.student.guardian_enc) || "—"}</dd>
-          </div>
-        </dl>
-        <HoursProgress hours={b.hours} required={p.required_hours} pending={b.pendingHours} />
-      </Card>
-
-      <Card title="Placement">
-        <form action={updatePlacement} className="grid gap-3 md:grid-cols-3">
-          <input type="hidden" name="placement_id" value={p.id} />
-          <Field label="Status" hint="Set by hand; the official stage list is still pending.">
-            <Select name="status" defaultValue={p.status}>
-              {STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {STATUS_LABEL[s]}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Company (HTE)">
-            <Select name="company_id" defaultValue={p.company_id ?? ""}>
-              <option value="">None</option>
-              {companies.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                  {c.moa_status !== "active" ? ` (${MOA_LABEL[c.moa_status]})` : ""}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Practicum adviser">
-            <Select name="adviser_id" defaultValue={p.adviser_id ?? ""}>
-              <option value="">Unassigned</option>
-              {advisers
-                .filter((a) => a.adviser_id && (me.role === "admin" || a.program_id === b.student.program_id))
-                .map((a) => (
-                  <option key={a.id} value={a.adviser_id!}>
-                    {a.full_name}
-                  </option>
-                ))}
-            </Select>
-          </Field>
-          <Field label="Company supervisor">
-            <Select name="supervisor_id" defaultValue={p.supervisor_id ?? ""}>
-              <option value="">Unassigned</option>
-              {supervisors
-                .filter((s) => s.rep_id && (!p.company_id || s.company_id === p.company_id))
-                .map((s) => (
-                  <option key={s.id} value={s.rep_id!}>
-                    {s.full_name}
-                  </option>
-                ))}
-            </Select>
-          </Field>
-          <Field label="Position">
-            <Input name="position" defaultValue={p.position ?? ""} maxLength={150} />
-          </Field>
-          <Field label="Type of OJT">
-            <Select name="ojt_type" defaultValue={p.ojt_type ?? ""}>
-              <option value="">Not set</option>
-              <option value="on-site">On-site</option>
-              <option value="remote">Remote</option>
-              <option value="hybrid">Hybrid</option>
-            </Select>
-          </Field>
-          <Field label="Start date">
-            <Input type="date" name="start_date" defaultValue={p.start_date ?? ""} />
-          </Field>
-          <Field label="End date">
-            <Input type="date" name="end_date" defaultValue={p.end_date ?? ""} />
-          </Field>
-          <Field label="Required hours" hint={b.program?.hours_source ? `Program default source: ${b.program.hours_source}` : "No program default set."}>
-            <Input type="number" name="required_hours" min={0} defaultValue={p.required_hours ?? ""} />
-          </Field>
-          <div className="md:col-span-3">
-            <Button>Save placement</Button>
-            {p.acceptance_confirmed_at && <span className="ml-3 text-xs text-success">HTE confirmed acceptance on {formatDate(p.acceptance_confirmed_at)}</span>}
-          </div>
-        </form>
-      </Card>
-
-      <Card title="Workflow checklist">
-        <p className="mb-4 text-xs text-muted-light">Tick manual steps as they happen. Steps marked &quot;updates automatically&quot; follow the records.</p>
-        <StepTracker steps={b.steps} toggleAction={toggleStep} placementId={p.id} />
-      </Card>
-
-      <Card title="Requirements">
-        <RequirementList items={b.requirements} reviewAction={reviewSubmission} placementId={p.id} back={back} />
-      </Card>
-
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Card title="Endorsements">
-          {b.endorsements.length === 0 ? (
-            <Empty>No endorsement requests.</Empty>
-          ) : (
-            <ul className="space-y-2 text-sm">
-              {b.endorsements.map((e) => (
-                <li key={e.id} className="flex items-center justify-between gap-2">
-                  <span>
-                    {e.company_name} <span className="text-xs text-muted-light">{e.reference_no}</span>
-                  </span>
-                  <Pill tone={ENDORSEMENT_LABEL[e.status][1]}>{ENDORSEMENT_LABEL[e.status][0]}</Pill>
-                </li>
-              ))}
-            </ul>
-          )}
-          <Link href="/coordinator/endorsements" className="mt-3 inline-block text-xs font-semibold text-brand">
-            Go to endorsement requests
-          </Link>
-        </Card>
-        <Card title="Skill assessment">
-          {assessment.state === "ok" ? (
-            <ul className="space-y-1 text-xs">
-              {Object.entries(assessment.result.scores).map(([k, v]) => (
-                <li key={k} className="flex justify-between border-b border-border py-1">
-                  <span className="text-muted">{CLUSTER_LABEL[k] ?? k}</span>
-                  <span className="font-semibold">{v.toFixed(2)} / 5</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <Empty>{assessment.state === "tampered" ? "The stored result failed its integrity check." : "Not taken yet."}</Empty>
-          )}
-        </Card>
-      </div>
-
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Card title="Time records and journals">
-          <p className="mb-2 text-xs text-muted">
-            {b.timeRecords.length} days logged · {b.hours.toFixed(1)} h approved by the HTE · {b.pendingHours.toFixed(1)} h waiting
+            {MESSAGING_ENABLED && (
+              <>
+                {" · "}
+                <Link href={`/messages?with=${b.student.id}`} className="font-semibold text-white underline">
+                  Message
+                </Link>
+              </>
+            )}
           </p>
-          {b.journals.length === 0 ? (
-            <Empty>No journals.</Empty>
-          ) : (
-            <ul className="space-y-1 text-xs">
-              {b.journals.map((j) => (
-                <li key={j.id} className="flex justify-between border-b border-border py-1">
-                  <span>Journal, week of {formatDate(j.week_date)}</span>
-                  <span>
-                    {JOURNAL_STATUS[j.status][0]}
-                    {j.verified_by_rep ? " · Verified by HTE" : ""}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-        <Card title="Adviser visits">
-          <VisitList visits={b.visits} />
-        </Card>
-      </div>
+        }
+      />
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Card title="HTE performance evaluation">
-          <EvaluationView evaluation={b.evaluations.find((e) => e.kind === "performance")} criteria={criteria} emptyText="Not submitted yet." />
-        </Card>
-        <Card title="Student's host evaluation">
-          <EvaluationView evaluation={b.evaluations.find((e) => e.kind === "host")} criteria={criteria} emptyText="Not submitted yet." />
-        </Card>
-      </div>
+      <Section id="documents" title="Documents" help="Approve each upload, or return it with remarks the student will see.">
+        <RequirementList items={b.requirements} reviewAction={reviewSubmission} placementId={p.id} back={back} />
+      </Section>
 
-      <Card title="Presentation and final grade">
-        <p className="mb-3 text-sm text-ink">
-          Adviser evaluation:{" "}
-          {p.adviser_eval ? (
-            <strong>
-              {p.adviser_eval}
-              {p.adviser_eval_notes ? ` · ${p.adviser_eval_notes}` : ""}
-            </strong>
-          ) : (
-            <span className="text-muted">not submitted</span>
-          )}
-        </p>
-        <form action={encodeGrade} className="grid gap-3 md:grid-cols-3">
-          <input type="hidden" name="placement_id" value={p.id} />
-          <Field label="Presentation schedule">
-            <Input type="datetime-local" name="presentation_at" defaultValue={p.presentation_at ? p.presentation_at.slice(0, 16) : ""} />
-          </Field>
-          <Field label="Presentation score (0 to 100)">
-            <Input type="number" name="presentation_score" min={0} max={100} step={0.01} defaultValue={p.presentation_score ?? ""} />
-          </Field>
-          <Field
-            label="Final grade"
-            hint={
-              gradeLocked
-                ? p.final_grade
-                  ? "Locked until every requirement is approved. You can only clear the existing grade."
-                  : "Locked until every requirement is approved."
-                : "Encoded by the program's coordinator. Grading scale not yet confirmed (matrix E-2)."
-            }
-          >
-            {/* With no grade yet there is nothing to clear, so the field is disabled while locked. */}
-            <Input name="final_grade" defaultValue={p.final_grade ?? ""} maxLength={20} disabled={gradeLocked && !p.final_grade} />
-          </Field>
-          {gradeLocked && (
-            <div className="rounded-lg bg-surface p-3 text-sm text-ink md:col-span-3">
-              <p className="font-medium">The final grade unlocks when these requirements are approved:</p>
-              <ul className="mt-1 list-disc pl-5 text-muted">
-                {missingDocs.map((s) => (
-                  <li key={s.id}>{s.code ? `${s.code} · ${s.title}` : s.title}</li>
+      <Section id="placement" title="Placement">
+        <FormSheet>
+          <form action={updatePlacement} className="grid gap-3 md:grid-cols-3">
+            <KeepDraft id="placement" />
+            <input type="hidden" name="placement_id" value={p.id} />
+            <Field label="Status" hint="Set by hand; the official stage list is still pending.">
+              <Select name="status" defaultValue={p.status}>
+                {STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {STATUS_LABEL[s]}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Company">
+              <Select name="company_id" defaultValue={p.company_id ?? ""}>
+                <option value="">None</option>
+                {companies.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                    {c.moa_status !== "active" ? ` (${MOA_LABEL[c.moa_status]})` : ""}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Practicum adviser">
+              <Select name="adviser_id" defaultValue={p.adviser_id ?? ""}>
+                <option value="">Unassigned</option>
+                {advisers
+                  .filter((a) => a.adviser_id && (me.role === "admin" || a.program_id === b.student.program_id))
+                  .map((a) => (
+                    <option key={a.id} value={a.adviser_id!}>
+                      {a.full_name}
+                    </option>
+                  ))}
+              </Select>
+            </Field>
+            <Field label="Company supervisor" hint={p.company_id ? undefined : "Save the company first, then pick its supervisor."}>
+              <Select name="supervisor_id" defaultValue={p.supervisor_id ?? ""}>
+                <option value="">Unassigned</option>
+                {supervisors
+                  .filter((s) => s.rep_id && (!p.company_id || s.company_id === p.company_id))
+                  .map((s) => (
+                    <option key={s.id} value={s.rep_id!}>
+                      {s.full_name}
+                    </option>
+                  ))}
+              </Select>
+            </Field>
+            <Field label="Position">
+              <Input name="position" defaultValue={p.position ?? ""} maxLength={150} />
+            </Field>
+            <Field label="Type of OJT">
+              <Select name="ojt_type" defaultValue={p.ojt_type ?? ""}>
+                <option value="">Not set</option>
+                <option value="on-site">On-site</option>
+                <option value="remote">Remote</option>
+                <option value="hybrid">Hybrid</option>
+              </Select>
+            </Field>
+            <Field label="Start date">
+              <Input type="date" name="start_date" defaultValue={p.start_date ?? ""} />
+            </Field>
+            <Field label="End date">
+              <Input type="date" name="end_date" defaultValue={p.end_date ?? ""} />
+            </Field>
+            <Field label="Required hours" hint={b.program?.required_hours ? `Program default: ${b.program.required_hours} h` : "No program default set yet."}>
+              <Input type="number" name="required_hours" min={1} defaultValue={p.required_hours ?? ""} />
+            </Field>
+            <div className="flex flex-wrap items-center gap-3 md:col-span-3">
+              <Button>Save placement</Button>
+              {p.acceptance_confirmed_at && <StatusText tone="green">Company confirmed the acceptance on {formatDate(p.acceptance_confirmed_at)}</StatusText>}
+            </div>
+          </form>
+        </FormSheet>
+      </Section>
+
+      <Section id="checklist" title="Checklist" help="Tick plain steps as they happen. Documents tick themselves when approved, and steps marked “updates automatically” follow the records.">
+        <FormSheet>
+          <StepTracker steps={b.steps} toggleAction={toggleStep} placementId={p.id} />
+        </FormSheet>
+      </Section>
+
+      <Section id="grade" title="Presentation and final grade">
+        <FormSheet>
+          <p className="mb-3 text-sm text-ink">
+            Adviser&apos;s evaluation:{" "}
+            {p.adviser_eval ? (
+              <strong>
+                {p.adviser_eval}
+                {p.adviser_eval_notes ? ` · ${p.adviser_eval_notes}` : ""}
+              </strong>
+            ) : (
+              <span className="text-muted">not submitted yet</span>
+            )}
+          </p>
+          <form action={encodeGrade} className="grid gap-3 md:grid-cols-3">
+            <KeepDraft id="grade" />
+            <input type="hidden" name="placement_id" value={p.id} />
+            <Field label="Presentation schedule">
+              <Input type="datetime-local" name="presentation_at" defaultValue={p.presentation_at ? p.presentation_at.slice(0, 16) : ""} />
+            </Field>
+            <Field label="Presentation score (0 to 100)">
+              <Input type="number" name="presentation_score" min={0} max={100} step={0.01} defaultValue={p.presentation_score ?? ""} />
+            </Field>
+            <Field
+              label="Final grade"
+              hint={
+                gradeLocked
+                  ? p.final_grade
+                    ? "Locked until every document is approved. You can only clear the existing grade."
+                    : "Locked until every document is approved."
+                  : "Encoded by the program's coordinator. The grading scale is not confirmed yet."
+              }
+            >
+              {/* With no grade yet there is nothing to clear, so the field is disabled while locked. */}
+              <Input name="final_grade" defaultValue={p.final_grade ?? ""} maxLength={20} disabled={gradeLocked && !p.final_grade} />
+            </Field>
+            {gradeLocked && (
+              <div className="rounded-lg bg-surface p-3 text-sm text-ink md:col-span-3">
+                <p className="font-medium">The final grade unlocks when these documents are approved:</p>
+                <ul className="mt-1 list-disc pl-5 text-muted">
+                  {missingDocs.map((s) => (
+                    <li key={s.id}>
+                      <a href={`#req-${s.id}`} className="hover:text-brand hover:underline">
+                        {s.title}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <div className="md:col-span-3">
+              <Field label="Presentation comments">
+                <Textarea name="presentation_comments" defaultValue={p.presentation_comments ?? ""} maxLength={4000} />
+              </Field>
+            </div>
+            <div className="md:col-span-3">
+              <Field label="Grade notes">
+                <Input name="grade_notes" defaultValue={p.grade_notes ?? ""} maxLength={1000} />
+              </Field>
+            </div>
+            <div>
+              <Button confirm={`Save the presentation details and grade for ${b.student.full_name}? A new grade is sent to the student right away.`}>Save</Button>
+            </div>
+          </form>
+        </FormSheet>
+      </Section>
+
+      <Section id="records" title="Journals, visits and evaluations" help="Read only. Advisers and company supervisors review these.">
+        <div className="grid gap-5 lg:grid-cols-2">
+          <FormSheet>
+            <h3 className="mb-1 text-sm font-bold text-ink">Time record and journals</h3>
+            <p className="mb-2 text-xs text-muted">
+              {b.timeRecords.length} days logged · {b.hours.toFixed(1)} h approved by the company supervisor · {b.pendingHours.toFixed(1)} h waiting
+            </p>
+            {b.journals.length === 0 ? (
+              <Empty>No journals.</Empty>
+            ) : (
+              <ul className="divide-y divide-border text-sm">
+                {b.journals.map((j) => (
+                  <li key={j.id} className="flex flex-wrap justify-between gap-2 py-1.5">
+                    <span>Week of {formatDate(j.week_date)}</span>
+                    <StatusText tone={j.status === "acknowledged" ? "green" : j.status === "returned" || j.rep_status === "rejected" ? "red" : "neutral"}>
+                      {j.rep_status === "rejected" && j.status === "submitted" ? "Rejected by the supervisor" : JOURNAL_STATUS[j.status][0]}
+                    </StatusText>
+                  </li>
                 ))}
               </ul>
-            </div>
-          )}
-          <div className="md:col-span-3">
-            <Field label="Presentation comments">
-              <Textarea name="presentation_comments" defaultValue={p.presentation_comments ?? ""} maxLength={4000} />
-            </Field>
-          </div>
-          <div className="md:col-span-3">
-            <Field label="Grade notes">
-              <Input name="grade_notes" defaultValue={p.grade_notes ?? ""} maxLength={1000} />
-            </Field>
-          </div>
-          <div>
-            <Button>Save</Button>
-          </div>
-        </form>
-      </Card>
-    </>
+            )}
+          </FormSheet>
+          <FormSheet>
+            <h3 className="mb-2 text-sm font-bold text-ink">Adviser visits ({b.visits.length})</h3>
+            <VisitList visits={b.visits} />
+          </FormSheet>
+          <FormSheet>
+            <h3 className="mb-2 text-sm font-bold text-ink">Company supervisor&apos;s evaluation of the student</h3>
+            <EvaluationView evaluation={b.evaluations.find((e) => e.kind === "performance")} criteria={criteria} emptyText="Not submitted yet." />
+          </FormSheet>
+          <FormSheet>
+            <h3 className="mb-2 text-sm font-bold text-ink">Student&apos;s rating of the company</h3>
+            <EvaluationView evaluation={b.evaluations.find((e) => e.kind === "host")} criteria={criteria} emptyText="Not submitted yet." />
+          </FormSheet>
+        </div>
+      </Section>
+
+      <Section id="student" title="Student details">
+        <div className="grid gap-5 lg:grid-cols-3">
+          <FormSheet>
+            <h3 className="mb-2 text-sm font-bold text-ink">Contact</h3>
+            <dl className="space-y-1.5 text-sm">
+              <Row label="Student no." value={b.student.student_no} />
+              <Row label="Section" value={b.student.section} />
+              <Row label="Email" value={b.student.email} />
+              <Row label="Mobile" value={openForDisplay(b.student.phone_enc)} />
+              <Row label="Guardian" value={openForDisplay(b.student.guardian_enc)} />
+            </dl>
+          </FormSheet>
+          <FormSheet>
+            <h3 className="mb-2 text-sm font-bold text-ink">Endorsements</h3>
+            {b.endorsements.length === 0 ? (
+              <Empty>No endorsement requests.</Empty>
+            ) : (
+              <ul className="divide-y divide-border text-sm">
+                {b.endorsements.map((e) => (
+                  <li key={e.id} className="flex flex-wrap items-baseline justify-between gap-2 py-1.5">
+                    <span>
+                      {e.company_name} {e.reference_no && <span className="text-xs text-muted">{e.reference_no}</span>}
+                    </span>
+                    <StatusText tone={ENDORSEMENT_LABEL[e.status][1]}>{ENDORSEMENT_LABEL[e.status][0]}</StatusText>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Link href="/coordinator/endorsements" className="mt-2 inline-block text-xs font-semibold text-brand">
+              Go to endorsement requests
+            </Link>
+          </FormSheet>
+          <FormSheet>
+            <h3 className="mb-2 text-sm font-bold text-ink">Skill assessment</h3>
+            {assessment.state === "ok" ? (
+              <ul className="divide-y divide-border text-sm">
+                {Object.entries(assessment.result.scores).map(([k, v]) => (
+                  <li key={k} className="flex justify-between gap-2 py-1">
+                    <span className="text-muted">{CLUSTER_LABEL[k] ?? k}</span>
+                    <span className="font-semibold">{v.toFixed(1)} / 5</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Empty>{assessment.state === "tampered" ? "The stored result failed its integrity check." : "Not taken yet."}</Empty>
+            )}
+          </FormSheet>
+        </div>
+      </Section>
+    </div>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string | null | undefined }) {
+  return (
+    <div className="grid grid-cols-[96px_1fr] gap-2">
+      <dt className="text-muted">{label}</dt>
+      <dd className="min-w-0 break-words text-ink">{value || "—"}</dd>
+    </div>
   );
 }

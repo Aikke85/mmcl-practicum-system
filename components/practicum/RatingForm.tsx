@@ -1,4 +1,5 @@
 import { Button, Textarea } from "@/components/ui/Form";
+import { KeepDraft } from "@/components/ui/KeepDraft";
 import type { Criterion, Evaluation } from "@/lib/types";
 
 /** 1-5 rating form used for the student's host evaluation and the supervisor's performance evaluation. */
@@ -8,15 +9,19 @@ export function RatingForm({
   action,
   hidden,
   submitLabel,
+  confirm,
 }: {
   criteria: Criterion[];
   existing: Evaluation | null;
   action: (form: FormData) => Promise<void>;
   hidden?: Record<string, string>;
   submitLabel: string;
+  /** Asks before sending, for evaluations others act on (WCAG 3.3.4). */
+  confirm?: string;
 }) {
   return (
     <form action={action} className="space-y-3">
+      <KeepDraft id="rating" />
       {Object.entries(hidden ?? {}).map(([k, v]) => (
         <input key={k} type="hidden" name={k} value={v} />
       ))}
@@ -37,7 +42,7 @@ export function RatingForm({
         </div>
       ))}
       <Textarea aria-label="Comments" name="comments" rows={3} placeholder="Comments" defaultValue={existing?.comments ?? ""} maxLength={4000} />
-      <Button>{submitLabel}</Button>
+      <Button confirm={confirm}>{submitLabel}</Button>
     </form>
   );
 }

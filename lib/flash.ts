@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import { safePath } from "@/lib/paths";
-import { TIME_ZONE } from "@/lib/time";
 
 export type SearchParams = { ok?: string; error?: string; [key: string]: string | undefined };
 
@@ -44,9 +43,16 @@ export function check(result: WriteResult, path: string, clash = "That was alrea
   if (result.error) fail(path, result.error.code === "23505" ? clash : `Could not save: ${result.error.message}`);
 }
 
+/** No text field in the app is longer than this (journals, the longest, allow 8,000 in the form). */
+export const MAX_TEXT = 8000;
+
+/**
+ * A trimmed text field. The browser limits each field's length, but a hand-made request
+ * can skip that, so the server caps every value too.
+ */
 export function str(form: FormData, key: string) {
   const value = form.get(key);
-  return typeof value === "string" ? value.trim() : "";
+  return typeof value === "string" ? value.trim().slice(0, MAX_TEXT) : "";
 }
 
 export function optional(form: FormData, key: string) {
@@ -60,17 +66,9 @@ export function num(form: FormData, key: string) {
   return Number.isFinite(n) ? n : null;
 }
 
-export function formatDate(value: string | null | undefined) {
-  if (!value) return "—";
-  // A plain YYYY-MM-DD is a calendar date; show it as is, whatever the server's time zone.
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00+08:00`) : new Date(value);
-  return date.toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "numeric", timeZone: TIME_ZONE });
-}
-
-export function formatDateTime(value: string | null | undefined) {
-  if (!value) return "—";
-  return new Date(value).toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short", timeZone: TIME_ZONE });
-}
+// Date formatting lives in lib/time.ts with the rest of the Asia/Manila handling; re-exported here
+// so the many existing `import { formatDate } from "@/lib/flash"` keep working.
+export { formatDate, formatDateTime } from "@/lib/time";
 
 /** Comma-separated tags from a text field: trimmed, de-duplicated, max 20. */
 export function tags(form: FormData, key: string) {

@@ -3,10 +3,13 @@
 import { db, getPlacement, listCriteria, profilesByEntity } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { audit, notify } from "@/lib/audit";
-import { check, done, fail, num, optional, str } from "@/lib/flash";
+import { check, done, fail, formatDate, num, optional, str } from "@/lib/flash";
 import { staffUserIdsFor } from "@/lib/practicum";
 import { todayManila } from "@/lib/time";
 import type { Placement, Profile } from "@/lib/types";
+import type { FormState } from "@/lib/form-state";
+import { validate } from "@/lib/validate";
+import { supervisorReviewSchema } from "@/lib/schemas";
 
 async function supervisorPlacement(placementId: string, back: string): Promise<{ me: Profile; placement: Placement; student: Profile; adviserUserId: string | null }> {
   const me = await requireRole("hte");
@@ -79,7 +82,7 @@ export async function reviewTimeRecord(form: FormData) {
   if (error) fail(back, error.message);
   await audit(me, `dtr.${decision}`, "dtr", id, { attendance, reason: Boolean(reason) });
   if (decision === "rejected") {
-    await notify([student.id], `Your time record for ${row.date} was rejected`, reason ?? "Check it with your supervisor, then save the day again.", "/student/reports");
+    await notify([student.id], `Your time record for ${formatDate(row.date)} was rejected`, reason ?? "Check it with your supervisor, then save the day again.", "/student/reports");
   }
   done(`${back}#dtr-${id}`, decision === "pending" ? "Decision removed." : `Time record ${decision}.`);
 }
@@ -135,8 +138,8 @@ export async function recordAttendance(form: FormData) {
   }
   if (error) fail(back, error.message);
   await audit(me, `attendance.${attendance}`, "placement", placement.id, { date });
-  await notify([student.id], `Your supervisor marked ${date} as ${attendance}`, note ?? undefined, "/student/reports");
-  done(back, `${date} marked ${attendance}.`);
+  await notify([student.id], `Your supervisor marked ${formatDate(date)} as ${attendance}`, note ?? undefined, "/student/reports");
+  done(back, `${formatDate(date)} marked ${attendance}.`);
 }
 
 /** Supervisor decision on a weekly journal: approve, reject with an optional reason, or undo. */
@@ -167,6 +170,27 @@ export async function verifyJournal(form: FormData) {
   await audit(me, `journal.rep_${decision}`, "daily_journal", id);
   if (decision === "rejected") await notify([student.id], "Your supervisor rejected a weekly journal", reason ?? undefined, "/student/reports");
   done(`${back}#journal-${id}`, decision === "pending" ? "Decision removed." : `Journal ${decision}.`);
+}
+
+/**
+ * Approve or reject one day or one journal from a form with useActionState. The schema checks
+ * the decision and that a rejection has a reason (C1); a problem comes back next to the reason
+ * field. A valid form goes on to the same action as before, which saves and redirects.
+ */
+export async function reviewDayForm(_prev: FormState, form: FormData): Promise<FormState> {
+  await requireRole("hte");
+  const checked = validate(supervisorReviewSchema, form);
+  if (checked.state) return checked.state;
+  await reviewTimeRecord(form);
+  return {};
+}
+
+export async function reviewJournalForm(_prev: FormState, form: FormData): Promise<FormState> {
+  await requireRole("hte");
+  const checked = validate(supervisorReviewSchema, form);
+  if (checked.state) return checked.state;
+  await verifyJournal(form);
+  return {};
 }
 
 export async function submitPerformanceEvaluation(form: FormData) {

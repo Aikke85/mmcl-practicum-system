@@ -13,6 +13,8 @@ export type NavItem = {
   href: string;
   icon: LucideIcon;
   badge?: number;
+  /** Keep the count for the bell but don't show it on the menu item (student menu: the count shows once, on the bell). */
+  quietBadge?: boolean;
   group?: string; // sidebar section heading
   mobile?: boolean; // include this item in the mobile bottom nav
   short?: string; // shorter label for the mobile bottom nav
@@ -131,7 +133,15 @@ export function AppShell({
       className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink hover:bg-surface"
     >
       <Bell size={19} />
-      {Boolean(unread) && <span className="absolute right-3 top-2.5 h-2 w-2 rounded-full bg-brand ring-2 ring-white" />}
+      {Boolean(unread) &&
+        (items[0]?.quietBadge ? (
+          // The menu doesn't repeat the count, so the bell carries the number.
+          <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-white ring-2 ring-white" aria-hidden="true">
+            {unread}
+          </span>
+        ) : (
+          <span className="absolute right-3 top-2.5 h-2 w-2 rounded-full bg-brand ring-2 ring-white" />
+        ))}
     </Link>
   );
 
@@ -152,6 +162,12 @@ export function AppShell({
           className="hidden h-14 w-auto max-w-[190px] object-contain md:block"
         />
         <div className={`min-w-0 flex-1 md:ml-6 lg:ml-[90px] ${parent ? "" : "pl-1"} md:pl-0`}>
+          {/* Desktop: the way back from a detail page (phones have the arrow on the left). */}
+          {parent && (
+            <Link href={parent.href} className="hidden items-center gap-1 text-xs font-semibold text-muted hover:text-brand md:inline-flex">
+              <ArrowLeft size={14} aria-hidden="true" /> Back to {parent.label}
+            </Link>
+          )}
           <h1 className="truncate text-base font-bold leading-tight text-ink md:mt-1 md:text-2xl">{title}</h1>
         </div>
         {bell}
@@ -178,7 +194,7 @@ export function AppShell({
                   >
                     <it.icon size={17} className="shrink-0" />
                     <span className="hidden truncate lg:inline">{it.label}</span>
-                    {Boolean(it.badge) && (
+                    {Boolean(it.badge) && !it.quietBadge && (
                       <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-white ring-2 ring-navy lg:static lg:ml-auto lg:ring-0">
                         {it.badge}
                       </span>
@@ -270,7 +286,7 @@ export function AppShell({
                       >
                         <it.icon size={16} className="shrink-0" />
                         <span className="truncate">{it.label}</span>
-                        {Boolean(it.badge) && (
+                        {Boolean(it.badge) && !it.quietBadge && (
                           <span className="ml-auto flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-white">{it.badge}</span>
                         )}
                       </Link>

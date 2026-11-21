@@ -32,7 +32,8 @@ export default async function HteHome(props: PageProps) {
   const journalRows = (journals ?? []).map(mapJournal);
   const toReview = (id: string) =>
     records.filter((r) => r.placement_id === id && r.status === "pending").length +
-    journalRows.filter((j) => j.placement_id === id && j.rep_status === "pending").length;
+    // Same rule as the trainee page: a week the adviser already closed is not waiting for anyone.
+    journalRows.filter((j) => j.placement_id === id && j.rep_status === "pending" && j.status !== "acknowledged").length;
   const flags = (id: string) => attendanceCounts(records.filter((r) => r.placement_id === id));
   const totalPending = ids.reduce((sum, id) => sum + toReview(id), 0);
   const company = await getCompany(me.company_id);
@@ -74,7 +75,7 @@ export default async function HteHome(props: PageProps) {
                       </form>
                     )}
                   </Td>
-                  <Td>{evaluated.has(r.id) ? <Pill tone="green">Submitted</Pill> : <Pill>Pending</Pill>}</Td>
+                  <Td>{evaluated.has(r.id) ? <span className="text-xs font-semibold text-success">Submitted</span> : <span className="text-xs text-muted">Not yet</span>}</Td>
                   <Td>
                     <Link href={`/hte/trainees/${r.id}`} className={`${BUTTON_BASE} ${BUTTON.secondary} whitespace-nowrap`} aria-label={`Open ${r.student.full_name}`}>
                       Open

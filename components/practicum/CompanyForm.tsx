@@ -1,5 +1,8 @@
-import { Button, Field, Input, Select, Textarea } from "@/components/ui/Form";
-import { CLUSTERS } from "@/lib/constants";
+import Link from "next/link";
+import { Button, Field, Input, Textarea } from "@/components/ui/Form";
+import { KeepDraft } from "@/components/ui/KeepDraft";
+import { CLUSTERS, MOA_LABEL } from "@/lib/constants";
+import { formatDate } from "@/lib/flash";
 import { saveCompany } from "@/app/companies-actions";
 import type { Company } from "@/lib/types";
 
@@ -7,9 +10,9 @@ export function CompanyForm({ company, back }: { company?: Company; back: string
   const req = company?.competency_requirements ?? {};
   return (
     <form action={saveCompany} className="space-y-4">
+      <KeepDraft id={company ? `company-${company.id}` : "company-new"} />
       <input type="hidden" name="back" value={back} />
       {company && <input type="hidden" name="id" value={company.id} />}
-      {company?.moa_id && <input type="hidden" name="moa_id" value={company.moa_id} />}
       <div className="grid gap-3 md:grid-cols-3">
         <Field label="Company name">
           <Input name="name" required defaultValue={company?.name} maxLength={200} />
@@ -46,20 +49,22 @@ export function CompanyForm({ company, back }: { company?: Company; back: string
         <Field label="Contact number">
           <Input name="contact_number" defaultValue={company?.contact_number ?? ""} maxLength={40} />
         </Field>
-        <Field label="MOA status">
-          <Select name="moa_status" defaultValue={company?.moa_status ?? "none"}>
-            <option value="active">Active</option>
-            <option value="pending">Pending</option>
-            <option value="expired">Expired</option>
-            <option value="none">None</option>
-          </Select>
-        </Field>
-        <Field label="MOA signed on">
-          <Input type="date" name="moa_signed_on" defaultValue={company?.moa_signed_on ?? ""} />
-        </Field>
-        <Field label="MOA expires on">
-          <Input type="date" name="moa_expires_on" defaultValue={company?.moa_expires_on ?? ""} />
-        </Field>
+        {/* The MOA is edited in one place only, the MOA page (owner decision 2026-11-16). */}
+        <div className="text-sm">
+          <p className="text-xs font-semibold text-ink">MOA</p>
+          <p className="mt-2 text-ink">
+            {company ? MOA_LABEL[company.moa_status] : "Add it on the MOA page after saving the company."}
+            {company?.moa_expires_on && (
+              <span className="text-muted">
+                {" "}
+                · {company.moa_status === "expired" ? "expired" : "expires"} {formatDate(company.moa_expires_on)}
+              </span>
+            )}
+          </p>
+          <Link href="/coordinator/moa" className="text-xs font-semibold text-brand hover:underline">
+            {company?.moa_id ? "Edit or renew on the MOA page" : "Go to the MOA page"}
+          </Link>
+        </div>
       </div>
       <Field label="Required skills" hint="Comma-separated tags shown to students, e.g. Java, SQL, Networking">
         <Input name="skill_tags" defaultValue={company?.skill_tags.join(", ") ?? ""} maxLength={600} />

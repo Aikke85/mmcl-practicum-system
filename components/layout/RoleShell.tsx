@@ -9,6 +9,7 @@ import {
   FileDown,
   FileSignature,
   FileText,
+  GraduationCap,
   HelpCircle,
   History,
   LayoutDashboard,
@@ -31,17 +32,18 @@ import type { Role } from "@/lib/types";
 const NAV: Record<Exclude<Role, "admin">, { tag: string; items: NavItem[] }> = {
   student: {
     tag: "Student Intern Portal",
+    // Grouped by practicum stage (UX pass 2026-11-16). studentItems() reorders it once the student is placed.
     items: [
-      { label: "Dashboard", href: "/student", icon: LayoutDashboard, mobile: true, short: "Home" },
-      { label: "Skill Assessment", href: "/student/assessment", icon: ClipboardCheck, group: "Placement" },
-      { label: "Companies", href: "/student/companies", icon: Building2, group: "Placement", mobile: true },
-      { label: "Endorsements", href: "/student/endorsements", icon: FileSignature, group: "Placement" },
-      { label: "Requirements", href: "/student/requirements", icon: ListChecks, group: "Practicum", mobile: true },
-      { label: "Weekly Reports", href: "/student/reports", icon: BookOpen, group: "Practicum", mobile: true, short: "Reports" },
-      { label: "Host Evaluation", href: "/student/evaluation", icon: Star, group: "Practicum" },
+      { label: "Home", href: "/student", icon: LayoutDashboard, mobile: true },
+      { label: "Skill Assessment", href: "/student/assessment", icon: ClipboardCheck, group: "Before placement" },
+      { label: "Companies", href: "/student/companies", icon: Building2, group: "Before placement", mobile: true },
+      { label: "Endorsements", href: "/student/endorsements", icon: FileSignature, group: "Before placement" },
+      { label: "Requirements", href: "/student/requirements", icon: ListChecks, group: "During practicum", mobile: true, short: "Docs" },
+      { label: "Time & Journal", href: "/student/reports", icon: BookOpen, group: "During practicum", mobile: true, short: "Time" },
+      { label: "Rate your company", href: "/student/evaluation", icon: Star, group: "After" },
       { label: "Profile", href: "/student/profile", icon: User, group: "Account" },
-      { label: "Messages", href: "/messages", icon: MessageSquare, group: "Support" },
-      { label: "FAQ", href: "/faq", icon: HelpCircle, group: "Support" },
+      { label: "Messages", href: "/messages", icon: MessageSquare, group: "Account" },
+      { label: "FAQ", href: "/faq", icon: HelpCircle, group: "Account" },
     ],
   },
   faculty: {
@@ -61,6 +63,7 @@ const NAV: Record<Exclude<Role, "admin">, { tag: string; items: NavItem[] }> = {
       { label: "Students", href: "/coordinator/students", icon: Users, group: "Students", mobile: true },
       { label: "Endorsements", href: "/coordinator/endorsements", icon: FileSignature, group: "Students" },
       { label: "Requirements", href: "/coordinator/requirements", icon: ClipboardList, group: "Students" },
+      { label: "Grade sheet", href: "/coordinator/grades", icon: GraduationCap, group: "Students", short: "Grades" },
       { label: "Faculty Assignment", href: "/coordinator/faculty", icon: UserCog, group: "Students", mobile: true, short: "Faculty" },
       { label: "Announcements", href: "/coordinator/notifications", icon: Megaphone, group: "Communication" },
       { label: "Messages", href: "/messages", icon: MessageSquare, group: "Communication" },
@@ -93,17 +96,33 @@ const NAV: Record<Exclude<Role, "admin">, { tag: string; items: NavItem[] }> = {
   },
 };
 
+/**
+ * Student menu. Before placement it follows the practicum order. Once placed, the pages used
+ * every week come first and "Before placement" moves down; the phone tabs swap Companies for Profile.
+ */
+function studentItems(placed: boolean): NavItem[] {
+  const all = NAV.student.items;
+  if (!placed) return all;
+  const order = [undefined, "During practicum", "After", "Before placement", "Account"];
+  return [...all]
+    .sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group))
+    .map((it) => (it.href === "/student/companies" ? { ...it, mobile: false } : it.href === "/student/profile" ? { ...it, mobile: true } : it));
+}
+
 export function RoleShell({
   role,
   name,
   sub,
   unread,
+  placed = false,
   children,
 }: {
   role: Role;
   name: string;
   sub: string;
   unread: number;
+  /** Student only: placed with a company this term. */
+  placed?: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -122,9 +141,12 @@ export function RoleShell({
                 : [it],
           ),
         }
-      : NAV[role];
+      : role === "student"
+        ? { tag: NAV.student.tag, items: studentItems(placed) }
+        : NAV[role];
   const shown = MESSAGING_ENABLED ? items : items.filter((it) => it.href !== "/messages");
-  const withBadges = shown.map((it) => (it.href === items[0].href && unread ? { ...it, badge: unread } : it));
+  // Students see the unread count once, on the bell, not again on the Home menu item.
+  const withBadges = shown.map((it) => (it.href === items[0].href && unread ? { ...it, badge: unread, quietBadge: role === "student" } : it));
   const current =
     [...items].sort((a, b) => b.href.length - a.href.length).find((it) => pathname === it.href || pathname.startsWith(`${it.href}/`)) ??
     items[0];

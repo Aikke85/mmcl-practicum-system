@@ -14,6 +14,9 @@ export const dynamic = "force-dynamic";
 
 export default async function CoordinatorDashboard(props: PageProps) {
   const searchParams = await props.searchParams;
+  // Company ratings don't depend on the student list, so they load at the same time.
+  const statsPromise = companyStats();
+  statsPromise.catch(() => {}); // awaited below; avoids an unhandled rejection if the page exits early
   const { me, term, rows } = await coordinatorRows();
   if (!term) {
     return (
@@ -46,7 +49,7 @@ export default async function CoordinatorDashboard(props: PageProps) {
   const unfinished = placed.filter((r) => r.required_hours && r.hours < r.required_hours && r.status !== "completed" && r.status !== "withdrawn");
   const byStatus = STATUSES.map((s) => ({ s, n: rows.filter((r) => r.status === s).length }));
   const byType = ["on-site", "remote", "hybrid"].map((t) => ({ t, n: placed.filter((r) => r.ojt_type === t).length }));
-  const stats = (await companyStats()).filter((c) => c.hostCount > 0).sort((a, b) => (b.hostAverage ?? 0) - (a.hostAverage ?? 0));
+  const stats = (await statsPromise).filter((c) => c.hostCount > 0).sort((a, b) => (b.hostAverage ?? 0) - (a.hostAverage ?? 0));
 
   return (
     <>

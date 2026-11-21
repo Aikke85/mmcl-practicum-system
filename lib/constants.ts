@@ -69,6 +69,14 @@ export const CLUSTERS: { key: string; label: string }[] = [
 ];
 export const CLUSTER_LABEL: Record<string, string> = Object.fromEntries(CLUSTERS.map((c) => [c.key, c.label]));
 
+/** The assessment's 1-5 scale words, in order. */
+export const LEVELS = ["No experience", "Basic", "Working", "Proficient", "Advanced"] as const;
+
+/** A 1-5 skill level as the scale's word, so a level reads the same on every student page. */
+export function levelWord(x: number) {
+  return LEVELS[Math.min(4, Math.max(0, Math.round(x) - 1))];
+}
+
 export const MOA_TONE = { active: "green", pending: "amber", expired: "red", none: "neutral" } as const;
 export const MOA_LABEL = { active: "MOA active", pending: "MOA pending", expired: "MOA expired", none: "No MOA" } as const;
 

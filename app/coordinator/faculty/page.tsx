@@ -63,8 +63,7 @@ export default async function FacultyAssignmentPage(props: PageProps) {
 
       <Card title="Adviser loads this term">
         <p className="mb-3 text-xs text-muted-light">
-          Each adviser has a maximum load on their account (default 5, from the 2016 IRR). Going over it only shows a warning, because the current rule is
-          unconfirmed (matrix W-5).
+          Each adviser has a maximum number of advisees on their account (5 unless set otherwise). Going over it only shows a warning; it doesn&apos;t block the assignment.
         </p>
         {advisers.length === 0 ? (
           <Empty>No practicum adviser accounts yet. Create them in Accounts.</Empty>

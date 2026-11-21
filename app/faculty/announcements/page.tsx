@@ -1,5 +1,6 @@
 import { Card } from "@/components/ui/Card";
 import { Button, Field, Flash, Input, Textarea } from "@/components/ui/Form";
+import { KeepDraft } from "@/components/ui/KeepDraft";
 import { Announcements } from "@/components/practicum/Announcements";
 import { requireRole } from "@/lib/auth";
 import type { PageProps } from "@/lib/flash";
@@ -16,6 +17,7 @@ export default async function FacultyAnnouncementsPage(props: PageProps) {
       <Card title="Announce to my advisees">
         <p className="mb-4 text-xs text-muted-light">Goes to every student assigned to you this term. They see it on their dashboard and get a notification.</p>
         <form action={postAdviseeAnnouncement} className="space-y-3">
+          <KeepDraft id="announcement" />
           <Field label="Title">
             <Input name="title" required maxLength={150} placeholder="e.g. Company visit schedule next week" />
           </Field>

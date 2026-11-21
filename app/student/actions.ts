@@ -6,7 +6,7 @@ import { db, getCompany, getProgram, listCriteria, listStages, profilesByEntity 
 import { requireRole } from "@/lib/auth";
 import { audit, notify } from "@/lib/audit";
 import { encryptBytes, sealOptional, sealText } from "@/lib/crypto";
-import { check, done, fail, num, optional, str } from "@/lib/flash";
+import { check, done, fail, formatDate, num, optional, str } from "@/lib/flash";
 import { ensureCurrentPlacement, loadPlacementBundle, phaseLocks, staffUserIdsFor } from "@/lib/practicum";
 import { PHASE_LABEL } from "@/lib/constants";
 import { getAssessmentForProgram, recommend } from "@/lib/recommend";
@@ -14,6 +14,9 @@ import { listCompanies } from "@/lib/db";
 import { readUpload } from "@/lib/files";
 import { dtrHours, todayManila } from "@/lib/time";
 import type { Placement, Profile } from "@/lib/types";
+import type { FormState } from "@/lib/form-state";
+import { fieldError, formError, validate } from "@/lib/validate";
+import { dtrSchema, endorsementSchema, journalSchema } from "@/lib/schemas";
 
 
 async function studentContext(back: string): Promise<{ me: Profile; placement: Placement }> {
@@ -40,12 +43,12 @@ export async function saveProfile(form: FormData) {
       phone_enc: sealOptional(str(form, "phone")),
       address_enc: sealOptional(str(form, "address")),
       guardian_enc: sealOptional(str(form, "guardian")),
-      section: optional(form, "section"),
+      // Section is set by the school (it appears on the SIP report), so students no longer edit it here.
     })
     .eq("student_id", me.student_id);
   check(saved, "/student/profile");
   await audit(me, "profile.update", "student", me.student_id);
-  done("/student/profile", "Profile saved. Personal details are stored encrypted.");
+  done("/student/profile", "Contact details saved.");
 }
 
 export async function submitAssessment(form: FormData) {
@@ -83,37 +86,46 @@ export async function submitAssessment(form: FormData) {
   done("/student/companies", "Assessment saved. Your company recommendations are updated.");
 }
 
-export async function requestEndorsement(form: FormData) {
+/** Endorsement request. Used with useActionState: problems come back next to the field. */
+export async function requestEndorsement(_prev: FormState, form: FormData): Promise<FormState> {
   const back = "/student/endorsements";
   const { me, placement } = await studentContext(back);
+  const checked = validate(endorsementSchema, form);
+  if (checked.state) return checked.state;
 
-  let companyId = optional(form, "company_id");
-  const typedName = str(form, "company_name");
-  let companyAddress = optional(form, "company_address");
-  const recipient = str(form, "recipient_name");
-  if (!recipient) fail(back, "Enter who the letter should be addressed to.");
+  // A listed company comes as company_id; "Other company" as a typed name and address.
+  let companyId = checked.data.choice === "__other" ? null : (checked.data.company_id ?? null);
+  const typedName = checked.data.choice === "__other" ? (checked.data.company_name ?? "") : "";
+  let companyAddress = checked.data.choice === "__other" ? (checked.data.company_address ?? null) : null;
+  const recipient = checked.data.recipient_name;
 
-  if (companyId && typedName) fail(back, "Choose a listed company or type a company name, not both.");
-  if (companyId) {
-    const company = await getCompany(companyId);
-    if (!company) fail(back, "That company was not found.");
-    companyAddress = companyAddress ?? ([company.address, company.city].filter(Boolean).join(", ") || null);
-  } else {
-    // A company not on the partner list is recorded without an MOA so the coordinator can route it for approval.
-    if (!typedName) fail(back, "Choose a partner company or type the company name.");
-    const { data, error } = await db().from("hte_company").insert({ name: typedName, address: companyAddress }).select("hte_id").single();
-    if (error || !data) fail(back, `Could not save the company: ${error?.message ?? "unknown error"}`);
-    companyId = data.hte_id as string;
-    await audit(me, "company.proposed", "hte_company", companyId, { name: typedName });
-  }
-
+  // Check the limits before anything is written, so a refused request leaves nothing behind.
   const program = await getProgram(me.program_id);
   const limit = program?.max_preferred_hte ?? 3;
   const { data: existing } = await db().from("student_hte_preference").select("rank, status, hte_id").eq("placement_id", placement.id);
   const openRows = (existing ?? []).filter((e) => e.status === "requested" || e.status === "issued");
-  if (openRows.some((e) => e.hte_id === companyId)) fail(back, "You already have an open request for this company.");
-  const open = openRows.length;
-  if (open >= limit) fail(back, `You can have at most ${limit} open endorsement requests. Report the outcome of an earlier one first.`);
+  if (openRows.length >= limit) return formError(form, `You can have at most ${limit} open endorsement requests. Report the company's answer to an earlier one first.`);
+
+  if (companyId) {
+    const company = await getCompany(companyId);
+    if (!company) return fieldError(form, "choice", "Choose a company from the list");
+    companyAddress = companyAddress ?? ([company.address, company.city].filter(Boolean).join(", ") || null);
+  } else {
+    // A company not on the partner list is recorded without an MOA so the OSPGE can follow it up.
+    // The same name proposed again reuses that record instead of adding a duplicate company.
+    // Case-insensitive exact match: escape % and _ so a typed name can't act as a pattern.
+    const { data: same } = await db().from("hte_company").select("hte_id").ilike("name", typedName.replace(/[\\%_]/g, "\\$&")).limit(1);
+    if (same?.length) {
+      companyId = same[0].hte_id as string;
+    } else {
+      const { data, error } = await db().from("hte_company").insert({ name: typedName, address: companyAddress }).select("hte_id").single();
+      if (error || !data) return formError(form, `Could not save the company: ${error?.message ?? "unknown error"}`);
+      companyId = data.hte_id as string;
+      await audit(me, "company.proposed", "hte_company", companyId, { name: typedName });
+    }
+  }
+
+  if (openRows.some((e) => e.hte_id === companyId)) return fieldError(form, "choice", "You already have an open request for this company");
   const rank = Math.max(0, ...(existing ?? []).map((e) => Number(e.rank))) + 1;
 
   const { data: created, error } = await db()
@@ -130,7 +142,7 @@ export async function requestEndorsement(form: FormData) {
     })
     .select("preference_id")
     .single();
-  if (error) fail(back, error.code === "23505" ? "You already have an open request for this company." : `Could not send the request: ${error.message}`);
+  if (error) return error.code === "23505" ? fieldError(form, "choice", "You already have an open request for this company") : formError(form, `Could not send the request: ${error.message}`);
   await audit(me, "endorsement.request", "student_hte_preference", created?.preference_id);
   await notify(await staffUserIdsFor(me.program_id), `Endorsement request from ${me.full_name}`, typedName || undefined, "/coordinator/endorsements");
   done(back, "Endorsement request sent to your coordinator.");
@@ -179,22 +191,23 @@ export async function reportEndorsementOutcome(form: FormData) {
   done(back, outcome === "accepted" ? "Great news. Your coordinator has been notified." : "Noted. You can request another endorsement.");
 }
 
-export async function uploadSubmission(form: FormData) {
+/** Document upload. Used with useActionState: problems come back next to the file picker. */
+export async function uploadSubmission(_prev: FormState, form: FormData): Promise<FormState> {
   const back = "/student/requirements";
   const { me, placement } = await studentContext(back);
   const stageId = str(form, "requirement_id");
   const file = form.get("file");
-  if (!(file instanceof File) || file.size === 0) fail(back, "Choose a file to upload.");
+  if (!(file instanceof File) || file.size === 0) return fieldError(form, "file", "Choose the file to upload");
 
   const stage = (await listStages()).find((s) => s.id === stageId);
   if (!stage || !stage.active || !stage.requires_file || (stage.program_id && stage.program_id !== me.program_id)) {
-    fail(back, "That requirement does not apply to you.");
+    return formError(form, "That requirement does not apply to you.");
   }
 
-  // Same check as the disabled upload button, enforced here too.
+  // Same check as the hidden upload form, enforced here too.
   const bundle = await loadPlacementBundle(placement.id);
-  const blocking = bundle && phaseLocks(bundle.requirements, bundle.program?.phase_lock ?? false).get(stage!.phase);
-  if (blocking) fail(back, `This document opens after your ${PHASE_LABEL[blocking]} documents are approved.`);
+  const blocking = bundle && phaseLocks(bundle.requirements, bundle.program?.phase_lock ?? false).get(stage.phase);
+  if (blocking) return formError(form, `This document opens after your ${PHASE_LABEL[blocking]} documents are approved.`);
 
   const { data: last } = await db()
     .from("student_stage_submission")
@@ -204,18 +217,18 @@ export async function uploadSubmission(form: FormData) {
     .order("version", { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (last?.status === "approved") fail(back, "This requirement is already approved.");
-  if (last?.status === "pending") fail(back, "Your last upload is still waiting for review. You can upload a new version if it is returned.");
+  if (last?.status === "approved") return formError(form, "This document is already approved.");
+  if (last?.status === "pending") return formError(form, "Your last upload is still waiting for review. You can upload a new version if it is returned.");
 
   // The type comes from the file's own bytes, not the browser.
   const upload = await readUpload(file, ["pdf", "jpg", "png", "doc", "docx"]);
-  if (upload.error !== null) fail(back, upload.error);
+  if (upload.error !== null) return fieldError(form, "file", upload.error);
 
   // Encrypt-then-MAC the file before it leaves the server.
   const { payload, hmac } = encryptBytes(upload.bytes);
   const path = `${placement.id}/${randomUUID()}.bin`;
   const { error: uploadError } = await db().storage.from("documents").upload(path, payload, { contentType: "application/octet-stream" });
-  if (uploadError) fail(back, `Upload failed: ${uploadError.message}`);
+  if (uploadError) return formError(form, `Upload failed: ${uploadError.message}. Try again.`);
 
   const { data: created, error: insertError } = await db()
     .from("student_stage_submission")
@@ -236,7 +249,7 @@ export async function uploadSubmission(form: FormData) {
   if (insertError) {
     // Don't leave an orphaned file behind when the record can't be saved (for example a double click).
     await db().storage.from("documents").remove([path]);
-    fail(back, insertError.code === "23505" ? "That file was already uploaded. Refresh the page to see it." : `Could not save the upload: ${insertError.message}`);
+    return formError(form, insertError.code === "23505" ? "That file was already uploaded. Refresh the page to see it." : `Could not save the upload: ${insertError.message}`);
   }
   await audit(me, "submission.upload", "student_stage_submission", created?.submission_id, { requirement: stage.title });
   await notify(await staffUserIdsFor(me.program_id), `${me.full_name} submitted ${stage.title}`, undefined, "/coordinator/requirements");
@@ -244,29 +257,30 @@ export async function uploadSubmission(form: FormData) {
   done(back, `${stage.title} uploaded and waiting for review.`);
 }
 
-/** Daily Time Record entry (OVPAA-030H). Hours come from time in and out when both are given. */
-export async function addTimeRecord(form: FormData) {
+/**
+ * Daily Time Record entry (OVPAA-030H). Hours come from time in and out when both are given.
+ * Used with useActionState: a problem comes back as a message next to the field (GOV.UK pattern),
+ * a save redirects with ?ok= as before.
+ */
+export async function addTimeRecord(_prev: FormState, form: FormData): Promise<FormState> {
   const back = "/student/reports";
   const { me, placement } = await studentContext(back);
-  if (!placement.company_id) fail(back, "You can log time once you are placed with a company.");
-  const date = str(form, "date");
-  const timeIn = optional(form, "time_in");
-  const timeOut = optional(form, "time_out");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) fail(back, "Pick the date.");
-  if (date > todayManila()) fail(back, "You can't log a day that hasn't happened yet.");
-  if (placement.start_date && date < placement.start_date) fail(back, `Your training starts on ${placement.start_date}. Pick a date from then on.`);
-  if (placement.end_date && date > placement.end_date) fail(back, `Your training ended on ${placement.end_date}. Pick a date within your training period.`);
-  if ((timeIn && !timeOut) || (!timeIn && timeOut)) fail(back, "Enter both time in and time out, or leave both blank and enter the hours.");
-  let hours = num(form, "hours");
+  if (!placement.company_id) return formError(form, "You can log time once you are placed with a company.");
+  const checked = validate(dtrSchema, form);
+  if (checked.state) return checked.state;
+  const { date, time_in: timeIn = null, time_out: timeOut = null } = checked.data;
+  if (date > todayManila()) return fieldError(form, "date", "The date must be today or in the past");
+  if (placement.start_date && date < placement.start_date) return fieldError(form, "date", `The date must be on or after your training start, ${formatDate(placement.start_date)}`);
+  if (placement.end_date && date > placement.end_date) return fieldError(form, "date", `The date must be on or before your training end, ${formatDate(placement.end_date)}`);
+  let hours = checked.data.hours ?? null;
   if (timeIn && timeOut) {
-    if (timeOut <= timeIn) fail(back, "Time out must be later than time in. For a shift past midnight, log each calendar day separately.");
     hours = dtrHours(timeIn, timeOut); // lunch break rule lives in lib/time.ts
-    if (hours <= 0) fail(back, "That day is 1 hour or shorter. The 1-hour lunch break is always deducted, so it would count as 0 hours. Check the times.");
+    if (hours <= 0) return fieldError(form, "time_out", "The day must be longer than 1 hour. The 1-hour lunch break is always taken off");
   }
-  if (hours === null || hours <= 0 || hours > 24) fail(back, "Enter time in and time out (or the hours) for that day.");
+  if (hours === null) return fieldError(form, "time_in", "Enter time in and time out");
 
   const { data: existing } = await db().from("dtr").select("dtr_id, verified, status").eq("placement_id", placement.id).eq("date", date).maybeSingle();
-  if (existing?.verified || existing?.status === "approved") fail(back, "That day was already approved by your supervisor.");
+  if (existing?.verified || existing?.status === "approved") return fieldError(form, "date", "That day was already approved by your supervisor, so it can't be changed");
   // One row per day: saving again (including a rejected day) updates it and sends it back for review.
   // The upsert on (placement_id, date) means a double click can't create a second row.
   const { data: saved, error } = await db()
@@ -277,25 +291,24 @@ export async function addTimeRecord(form: FormData) {
     )
     .select("dtr_id")
     .single();
-  if (error) fail(back, `Could not save the time record: ${error.message}`);
+  if (error) return formError(form, `Could not save the time record: ${error.message}`);
   await audit(me, "dtr.save", "dtr", saved?.dtr_id ?? null, { date, hours });
-  done(back, `Time record for ${date} saved (${hours} h).`);
+  done(back, `Time record for ${formatDate(date)} saved (${hours} h).`);
 }
 
-/** Weekly submission of the daily journal (OVPAA-030G). */
-export async function submitJournal(form: FormData) {
+/** Weekly submission of the daily journal (OVPAA-030G). Used with useActionState, like addTimeRecord. */
+export async function submitJournal(_prev: FormState, form: FormData): Promise<FormState> {
   const back = "/student/reports";
   const { me, placement } = await studentContext(back);
-  if (!placement.company_id) fail(back, "You can submit journals once you are placed with a company.");
-  const weekDate = str(form, "week_date");
-  const content = str(form, "content");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(weekDate)) fail(back, "Pick the week's start date.");
-  if (content.length < 20) fail(back, "Describe the week's work in at least a few sentences.");
+  if (!placement.company_id) return formError(form, "You can submit journals once you are placed with a company.");
+  const checked = validate(journalSchema, form);
+  if (checked.state) return checked.state;
+  const { week_date: weekDate, content } = checked.data;
 
-  if (weekDate > todayManila()) fail(back, "Pick a week that has started.");
+  if (weekDate > todayManila()) return fieldError(form, "week_date", "The week must have started already");
   const { data: existing } = await db().from("daily_journal").select("journal_id, status, rep_status").eq("placement_id", placement.id).eq("week_date", weekDate).maybeSingle();
   // An acknowledged week is final, unless the supervisor rejected it (older records from before the review order was fixed).
-  if (existing?.status === "acknowledged" && existing.rep_status !== "rejected") fail(back, "That week was already acknowledged by your adviser.");
+  if (existing?.status === "acknowledged" && existing.rep_status !== "rejected") return fieldError(form, "week_date", "Your adviser already acknowledged that week, so it can't be changed");
   // One journal per week; resubmitting resets both reviews. Upsert so a double click can't make two.
   check(
     await db()
@@ -320,15 +333,16 @@ export async function submitJournal(form: FormData) {
   );
   const ids = await assignedUserIds(placement);
   await audit(me, "journal.submit", "daily_journal", existing?.journal_id ?? null, { week_date: weekDate });
-  await notify([ids.adviser], `${me.full_name} submitted a weekly journal`, `Week of ${weekDate}`, `/faculty/students/${placement.id}`);
-  await notify([ids.supervisor], `${me.full_name} submitted a weekly journal`, `Week of ${weekDate}`, `/hte/trainees/${placement.id}`);
+  await notify([ids.adviser], `${me.full_name} submitted a weekly journal`, `Week of ${formatDate(weekDate)}`, `/faculty/students/${placement.id}`);
+  await notify([ids.supervisor], `${me.full_name} submitted a weekly journal`, `Week of ${formatDate(weekDate)}`, `/hte/trainees/${placement.id}`);
   done(back, "Journal submitted.");
 }
 
 export async function submitHostEvaluation(form: FormData) {
   const back = "/student/evaluation";
   const { me, placement } = await studentContext(back);
-  if (!placement.company_id) fail(back, "You can evaluate your host once you are placed.");
+  if (!placement.company_id) fail(back, "You can rate your company once you are placed.");
+  if (!["deployed", "completed", "not_completed"].includes(placement.status)) fail(back, "Rating your company opens when your practicum is underway.");
   const criteria = await listCriteria("host", true);
   const ratings: Record<string, number> = {};
   for (const c of criteria) {
@@ -347,5 +361,5 @@ export async function submitHostEvaluation(form: FormData) {
   const ids = await assignedUserIds(placement);
   await audit(me, "evaluation.host", "placement", placement.id, { average });
   await notify([ids.adviser, ...(await staffUserIdsFor(me.program_id))], `${me.full_name} submitted the host evaluation`);
-  done(back, "Thank you. Your host evaluation was submitted.");
+  done(back, "Thank you. Your rating was saved.");
 }

@@ -217,15 +217,29 @@ export default async function SettingsPage(props: PageProps) {
           <Card title="Departments">
             {departments.length === 0 ? (
               <Empty>No departments yet.</Empty>
+            ) : isAdmin ? (
+              // Each department can be renamed in place (it used to be add-only).
+              <ul className="divide-y divide-border">
+                {departments.map((d) => (
+                  <li key={d.id} className="py-2">
+                    <form action={saveDepartment} className="grid gap-2 md:grid-cols-[120px_1fr_auto]">
+                      <input type="hidden" name="id" value={d.id} />
+                      <Input aria-label={`Code of ${d.name}`} name="code" required defaultValue={d.code} maxLength={20} />
+                      <Input aria-label={`Name of ${d.code}`} name="name" required defaultValue={d.name} maxLength={200} />
+                      <Button variant="secondary">Save</Button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
             ) : (
-            <Table head={["Code", "Name"]}>
-              {departments.map((d) => (
-                <tr key={d.id}>
-                  <Td className="font-medium text-ink">{d.code}</Td>
-                  <Td>{d.name}</Td>
-                </tr>
-              ))}
-            </Table>
+              <Table head={["Code", "Name"]}>
+                {departments.map((d) => (
+                  <tr key={d.id}>
+                    <Td className="font-medium text-ink">{d.code}</Td>
+                    <Td>{d.name}</Td>
+                  </tr>
+                ))}
+              </Table>
             )}
             {isAdmin && (
               <form action={saveDepartment} className="mt-4 grid gap-2 md:grid-cols-[120px_1fr_auto]">
@@ -348,7 +362,7 @@ export default async function SettingsPage(props: PageProps) {
                         </a>
                         <form action={removeStageTemplate}>
                           <input type="hidden" name="stage_id" value={s.id} />
-                          <Button variant="secondary" pendingText="Removing…" confirm="Remove this form? Coordinators will no longer be able to download it." className="!min-h-9 !px-3 !py-1 text-xs">
+                          <Button variant="secondary" pendingText="Removing…" confirm="Remove this form? Coordinators will no longer be able to download it." className="min-h-11 sm:!min-h-9 !px-3 !py-1 text-xs">
                             Remove
                           </Button>
                         </form>

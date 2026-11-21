@@ -1,4 +1,3 @@
-import { Card } from "@/components/ui/Card";
 import { Button, Field, Flash, Input } from "@/components/ui/Form";
 import { getProgram } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
@@ -12,45 +11,54 @@ export default async function StudentProfilePage(props: PageProps) {
   const searchParams = await props.searchParams;
   const me = await requireRole("student");
   const program = await getProgram(me.program_id);
+  const facts: [string, string][] = [
+    ["Name", me.full_name],
+    ["Email", me.email],
+    ["Student number", me.student_no ?? "Not recorded"],
+    ["Program", program ? program.name : "Not recorded"],
+    ["Section", me.section ?? "Not recorded"],
+  ];
 
   return (
     <>
       <Flash searchParams={searchParams} />
-      <Card title="Profile">
-        <dl className="mb-6 grid gap-3 text-sm sm:grid-cols-3">
-          <div>
-            <dt className="text-[11px] text-muted-light">Name</dt>
-            <dd>{me.full_name}</dd>
-          </div>
-          <div>
-            <dt className="text-[11px] text-muted-light">Email</dt>
-            <dd>{me.email}</dd>
-          </div>
-          <div>
-            <dt className="text-[11px] text-muted-light">Student number · Program</dt>
-            <dd>
-              {me.student_no ?? "—"} · {program ? `${program.code}` : "No program"}
-            </dd>
-          </div>
+      <section aria-labelledby="school-record" className="max-w-3xl">
+        <h2 id="school-record" className="mb-1 text-lg font-bold text-ink">
+          Your school record
+        </h2>
+        <p className="mb-3 text-sm text-muted">Set by the school. Ask your coordinator if something is wrong.</p>
+        <dl className="divide-y divide-border rounded-[8px] border border-border bg-white">
+          {facts.map(([k, v]) => (
+            <div key={k} className="flex flex-wrap gap-x-6 gap-y-0.5 px-4 py-3 text-sm">
+              <dt className="w-40 shrink-0 text-muted">{k}</dt>
+              <dd className="min-w-0 font-medium text-ink">{v}</dd>
+            </div>
+          ))}
         </dl>
-        <form action={saveProfile} className="grid gap-4 md:grid-cols-2">
-          <Field label="Section">
-            <Input name="section" defaultValue={me.section ?? ""} maxLength={40} />
+      </section>
+
+      <section aria-labelledby="contact" className="max-w-3xl">
+        <h2 id="contact" className="mb-1 text-lg font-bold text-ink">
+          Contact details
+        </h2>
+        <p className="mb-3 text-sm text-muted">Your contact details are only visible to you and practicum staff.</p>
+        <form action={saveProfile} className="grid gap-4 rounded-[8px] border border-border bg-white p-4 sm:p-5 md:grid-cols-2">
+          <Field label="Mobile number">
+            <Input name="phone" type="tel" autoComplete="tel" defaultValue={openForDisplay(me.phone_enc)} maxLength={40} />
           </Field>
-          <Field label="Mobile number" hint="Stored encrypted. Only you and the practicum staff can see it.">
-            <Input name="phone" defaultValue={openForDisplay(me.phone_enc)} maxLength={40} />
+          <Field label="Home address">
+            <Input name="address" autoComplete="street-address" defaultValue={openForDisplay(me.address_enc)} maxLength={300} />
           </Field>
-          <Field label="Home address" hint="Stored encrypted.">
-            <Input name="address" defaultValue={openForDisplay(me.address_enc)} maxLength={300} />
-          </Field>
-          <Field label="Parent or guardian and contact" hint="Stored encrypted. Needed for the liability waiver of minors.">
-            <Input name="guardian" defaultValue={openForDisplay(me.guardian_enc)} maxLength={300} />
-          </Field>
+          <div className="md:col-span-2">
+            <Field label="Parent or guardian and their number" hint="Needed on the liability waiver if you are under 18.">
+              <Input name="guardian" defaultValue={openForDisplay(me.guardian_enc)} maxLength={300} />
+            </Field>
+          </div>
           <div>
-            <Button>Save profile</Button>
+            <Button>Save contact details</Button>
           </div>
         </form>
-      </Card>
+      </section>
     </>
   );
 }

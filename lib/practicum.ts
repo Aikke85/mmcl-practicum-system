@@ -1,3 +1,4 @@
+import { cache } from "react";
 import {
   db,
   getCompany,
@@ -14,6 +15,7 @@ import {
   profilesByEntity,
 } from "@/lib/db";
 import { PHASES } from "@/lib/constants";
+import { requirementStates, stagesForProgram, type RequirementState } from "@/lib/requirements";
 import type {
   Company,
   Endorsement,
@@ -24,13 +26,13 @@ import type {
   Profile,
   Program,
   Stage,
-  Submission,
   Term,
   TimeRecord,
   Visit,
 } from "@/lib/types";
 
-export async function getCurrentTerm(): Promise<Term | null> {
+/** The current term. Cached for one request, since layouts, pages and actions all ask for it. */
+export const getCurrentTerm = cache(async function getCurrentTerm(): Promise<Term | null> {
   const { data } = await db()
     .from("term")
     .select("*")
@@ -39,7 +41,7 @@ export async function getCurrentTerm(): Promise<Term | null> {
     .limit(1)
     .maybeSingle();
   return data ? { id: data.term_id, name: data.name, starts_on: data.starts_on, ends_on: data.ends_on, is_current: data.is_current } : null;
-}
+});
 
 export async function listTerms(): Promise<Term[]> {
   const { data } = await db().from("term").select("*").order("created_at", { ascending: false });
@@ -111,19 +113,8 @@ export async function ensurePlacementsForTerm(termId: string): Promise<number> {
   return rows.length;
 }
 
-/** Stages that apply to a program: shared ones plus program-specific ones, in phase order. */
-export function stagesForProgram(stages: Stage[], programId: string | null) {
-  const order = ["pre", "deployment", "monitoring", "evaluation"];
-  return stages
-    .filter((s) => s.active && (s.program_id === null || s.program_id === programId))
-    .sort((a, b) => order.indexOf(a.phase) - order.indexOf(b.phase) || a.sort - b.sort);
-}
-
-export type RequirementState = {
-  requirement: Stage;
-  latest: Submission | null;
-  history: Submission[];
-};
+// The document rules live in lib/requirements.ts (no database), re-exported here for existing imports.
+export { stagesForProgram, missingRequirements, type RequirementState } from "@/lib/requirements";
 
 export type StepState = Stage & { done: boolean; manual: boolean; doneAt: string | null };
 
@@ -176,13 +167,7 @@ export async function loadPlacementBundle(placementId: string): Promise<Placemen
   const program = await getProgram(student.program_id);
   const submissions = (subs.data ?? []).map(mapSubmission);
   const applicable = stagesForProgram(stages, student.program_id);
-
-  const requirements = applicable
-    .filter((s) => s.requires_file)
-    .map((requirement) => {
-      const history = submissions.filter((s) => s.stage_id === requirement.id);
-      return { requirement, history, latest: history[0] ?? null };
-    });
+  const requirements = requirementStates(stages, submissions, student.program_id);
 
   const timeRecords = (dtr.data ?? []).map(mapTimeRecord);
   const t = termRow.data;
@@ -293,14 +278,6 @@ export function phaseLocks(requirements: RequirementState[], enabled: boolean): 
   return locks;
 }
 
-/**
- * Required documents (the same list the student's Requirements page shows) whose latest
- * submission is not approved yet. The final grade stays locked while any are missing
- * (owner decision C2, 2026-11-16).
- */
-export function missingRequirements(requirements: RequirementState[]): Stage[] {
-  return requirements.filter((r) => r.latest?.status !== "approved").map((r) => r.requirement);
-}
 
 export function hoursPercent(hours: number, required: number | null) {
   if (!required) return null;

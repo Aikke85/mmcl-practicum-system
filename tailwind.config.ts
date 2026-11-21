@@ -25,8 +25,10 @@ const config: Config = {
         track: "#EFF0F3",
         border: "#DDE2EA",
         ink: "#171B24",
-        muted: "#6B7280",
-        "muted-light": "#6E7682",
+        // Darkened 2026-11-16 for WCAG 2.2 AA (1.4.3): #6B7280 was 4.35:1 on surface and 4.24:1 on track.
+        // Now 5.1-6.0:1 on every background these tokens sit on (white, surface, track, navy-soft, brand-soft).
+        muted: "#5B6472",
+        "muted-light": "#5F6673",
         success: { DEFAULT: "#146C46", soft: "#E9F6EF" },
         warn: { DEFAULT: "#8A5A12", soft: "#FBF2E1" },
         info: { DEFAULT: "#2563AC", soft: "#EAF1FB" },

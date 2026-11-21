@@ -1,4 +1,5 @@
 import { Pill } from "@/components/ui/Pill";
+import { StatusText } from "@/components/practicum/StudentUi";
 import { ATTENDANCE_LABEL, REVIEW_STATUS } from "@/lib/constants";
 import { formatDate } from "@/lib/flash";
 import type { ReviewStatus, TimeRecord } from "@/lib/types";
@@ -15,6 +16,12 @@ export function attendanceCounts(records: TimeRecord[]) {
 export function ReviewPill({ status }: { status: ReviewStatus }) {
   const [label, tone] = REVIEW_STATUS[status] ?? REVIEW_STATUS.pending;
   return <Pill tone={tone}>{label}</Pill>;
+}
+
+/** The same status as coloured text, for long lists where most rows are settled (rubric P3). */
+export function ReviewWord({ status }: { status: ReviewStatus }) {
+  const [label, tone] = REVIEW_STATUS[status] ?? REVIEW_STATUS.pending;
+  return <StatusText tone={status === "approved" ? "green" : tone}>{label}</StatusText>;
 }
 
 /** Late and absent history as marked by the company supervisor. */

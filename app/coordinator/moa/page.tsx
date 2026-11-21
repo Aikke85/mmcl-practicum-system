@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Card, StatCard } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
 import { Button, Empty, Field, Flash, Input, Select, Table, Td, Textarea } from "@/components/ui/Form";
+import { KeepDraft } from "@/components/ui/KeepDraft";
 import { db, listCompanies, mapMoa } from "@/lib/db";
 import { requireMoaStaff } from "@/lib/auth";
 import { MOA_TONE } from "@/lib/constants";
@@ -29,6 +30,7 @@ function daysLeft(date: string | null) {
 function MoaForm({ moa, companies }: { moa?: Moa; companies: Company[] }) {
   return (
     <form action={saveMoa} className="grid gap-3 md:grid-cols-3">
+      <KeepDraft id={moa ? `moa-${moa.id}` : "moa-new"} />
       {moa && <input type="hidden" name="id" value={moa.id} />}
       <Field label="Company">
         <Select name="hte_id" required defaultValue={moa?.company_id ?? ""}>
