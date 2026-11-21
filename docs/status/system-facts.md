@@ -1,13 +1,15 @@
 # System facts
 
-Checked 2026-11-16.
+Checked 2026-11-21 (branches, checks and code locations; database counts are still from 2026-11-16).
 
 ## Branches (GitHub `Aikke85/mmcl-practicum-system`)
 
 | Branch | Role | State on 2026-11-16 |
 |---|---|---|
 | `feature/coordinator` | Main branch. Deploys to Vercel for the team. | `9505bf3` (2026-11-12), "Sign-in page: remove the mcl.edu.ph and Blackboard links". |
-| `claude/jarvis-improve-2026-11-10` | JARVIS test branch, kept separate. | 2 commits **behind** main (missing `fd5dc67` school design and `9505bf3`); has nothing main lacks. |
+| `claude/jarvis-improve-2026-11-10` | Backup branch, kept separate. | Behind main (`d0446ba`); has nothing main lacks. |
+| `uat/day2` | UAT work on the PC. **Local only, no remote.** | `5facaa7` (Day 2-3 commits) plus ~95 uncommitted changes since 2026-11-16 (2026-11-21). |
+| `docs/claude-md-handoff` | Created 2026-11-21 by another session at `5facaa7`; currently checked out on the PC. | Same commit as `uat/day2`; same working tree. |
 
 Rule: verified work goes to `feature/coordinator` only when aike says so. Every push gets a descriptive commit message and a `docs/changes/<date>-*.md` file.
 
@@ -41,9 +43,11 @@ Sync through GitHub: pull before work, push after. `.env.local` must be identica
 
 | Command | Result |
 |---|---|
-| `npm test` | 11 of 11 pass (run 2026-11-16 on `9505bf3`): encryption tamper and wrong-key tests, skill match tests. |
-| `npm run build` | Passed 2026-11-12 (school design change doc). |
-| `npm run lint` | 0 errors, 1 old warning (2026-11-10). |
+| `npm test` | 34 of 34 pass (2026-11-20, PC working tree): encryption, skill match, DTR hours, steps, time format, requirements, grade rules. |
+| `npx tsc --noEmit` | Exit 0 (2026-11-20). |
+| `npm run build` | Passed 2026-11-20 (PC working tree). |
+| `npm run lint` | 0 errors, 1 old warning (`<img>` in `app/endorsement/[id]/page.tsx`) (2026-11-20). |
+| `npm run e2e` (production build) | 2026-11-20: grade-sheet 9/9, students-monitoring 6/6, coordinator/export/signed-out parts of a11y + access 57/57, lifecycle 11/11. Other roles' a11y/forms tests not rerun since 2026-11-17 (unverified). |
 
 Test in a normal browser window: the desktop app's browser pane pauses hidden pages and leaves them on "Loading…".
 
@@ -53,9 +57,10 @@ Test in a normal browser window: the desktop app's browser pane pauses hidden pa
 |---|---|
 | Role checks | `lib/auth.ts` (`requireRole`, `requireStaff`, `requireCompanyStaff`, `requireMoaStaff`, `requirePortalStaff`), `lib/access.ts` |
 | Menus per role | `components/layout/RoleShell.tsx` |
-| Database reads | `lib/db.ts`, `lib/practicum.ts`, `lib/student.ts`, `lib/coordinator.ts` |
+| Database reads | `lib/db.ts`, `lib/practicum.ts`, `lib/student.ts`, `lib/coordinator.ts` (monitoring sheet, grade sheet) |
+| Pure rules (unit tested) | `lib/requirements.ts` (missing documents, C2), `lib/grade-rules.ts` (grade lock, cap, who encodes), `lib/steps.ts`, `lib/time.ts`, `lib/alignment.ts` |
 | Saves (server actions) | `app/student/actions.ts`, `app/faculty/actions.ts`, `app/hte/actions.ts`, `app/coordinator/actions.ts`, `app/coordinator/forms-actions.ts`, `app/companies-actions.ts`, `app/actions.ts` |
-| Downloads and CSV | `app/api/files/[id]`, `app/api/templates/[id]`, `app/api/export/sip`, `app/api/export/report` |
+| Downloads and CSV | `app/api/files/[id]`, `app/api/templates/[id]`, `app/api/export/sip`, `app/api/export/report`, `app/api/export/students`, `app/api/export/grades` (CSV helper `toCsv` in `lib/reports.ts`) |
 | Recommendation | `lib/alignment.ts` (scoring), `lib/recommend.ts` (loads and ranks) |
 | Encryption | `lib/crypto.ts`, `lib/files.ts` |
 | Reports | `lib/reports.ts` |

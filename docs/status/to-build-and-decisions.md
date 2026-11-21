@@ -1,6 +1,6 @@
 # Still to build, on hold, and open decisions
 
-Checked 2026-11-16, updated 2026-11-17 (Day 2). When an item is done, move it into [features-by-role.md](features-by-role.md) with its proof.
+Checked 2026-11-21 (updated 2026-11-17 Day 2, and 2026-11-20 for the coordinator review). When an item is done, move it into [features-by-role.md](features-by-role.md) with its proof.
 
 ## A. Not built yet
 
@@ -13,7 +13,10 @@ Checked 2026-11-16, updated 2026-11-17 (Day 2). When an item is done, move it in
 | A5 | Official letter and report templates | Coordinator | Endorsement letter and the 4 reports use project layouts. | Needs the school's templates. |
 | A6 | Honorarium requests | Adviser, Coordinator | Only a visit list for honoraria exists. | Listed under "Not included" in `SETUP.md`. |
 | A7 | `training_plan` and `student_status_log` tables | | Tables exist in the database, no app code uses them. | |
-| A8 | Automated end-to-end tests | Team | Only 11 unit tests (encryption and skill match). | Every 🟡 item in the features file is a missing test. |
+| A8 | Automated end-to-end tests | Team | **Done 2026-11-17, extended 2026-11-20 (uncommitted):** `npm run e2e` (Playwright + axe: access, accessibility, forms, full lifecycle, students monitoring, grade sheet); 34 unit tests (`npm test`); CI runs unit, lint, types, build on every push. | Still to do: a separate test database, so e2e can also run in CI. |
+| A10 | Backups | Admin | Supabase Free has no automatic backups. `npm run backup` (read-only, keeps 14 days) is ready but **not run yet**; a daily scheduled task needs aike's go. | Leaked-password protection needs Supabase Pro. |
+| A11 | Remaining forms on the GOV.UK error pattern | Everyone | 5 forms converted (DTR, journal, endorsement, upload, supervisor review). Others still use the top banner + `KeepDraft`. | Convert when each form is next changed (style guide §5). |
+| A12 | Usability test rounds with real users | aike | Kit ready: `docs/status/uat/usability-test-script.md` and `sus.md`. | 5 people per role, fix, retest. |
 | A9 | Edit panel inside wide tables on laptops | Staff | Can still need a sideways scroll. | Partly fixed 2026-11-10; full fix is moving the form out of the table. |
 
 ## B. On hold (waiting for aike's go)
@@ -34,6 +37,18 @@ Checked 2026-11-16, updated 2026-11-17 (Day 2). When an item is done, move it in
 | C4 | Office spelling: manuscript says "OSPAGE", the system says "OSPGE". | OSPGE. |
 | C5 | System name | Placeholder "CCIS Practicum". Must use "practicum". PRISM is the leading candidate. |
 | C6 | What the match score means to the E-Practicum authors | Author interview question 7, still open. |
+
+## C2. Decided in the system review (aike, 2026-11-17)
+
+Built on `uat/day2`, not committed. See `docs/changes/2026-11-16-system-review.md`.
+
+| # | Question | Decision |
+|---|---|---|
+| Q1 | Who a coordinator's "Everyone" / "company supervisors" announcement reaches | Own program only; admin stays school-wide. |
+| Q2 | Adviser visit and P/F/C for a student not placed yet | A notice, not a block (A3 still pending). |
+| Q3 | Gian's grade "P" encoded before the grade lock | Kept; the lock applies to new saves. |
+| Q4 | IRR source notes on the coordinator's student page | Folded behind "Show source". |
+| Q5 | MOA on the company form | Read-only with a link; edited on the MOA page only. |
 
 ## D. Not ours to decide (institutional, pending)
 
@@ -56,6 +71,18 @@ All fixed on `uat/day2` (2026-11-17, not merged) and retested; see `docs/changes
 | 3 | No favicon (404 on every page) | `app/icon.png` (MCL crest). |
 | 4 | "OSPAGE" typo on the host evaluation page | Now "OSPGE". |
 | 5 | 08:00 to 17:00 saved as 9 h | Lunch break rule (C7). |
+
+## D3. Bugs from the system review (2026-11-16)
+
+All fixed on `uat/day2` (2026-11-17, not committed) and retested on a production build; details in `docs/status/system-review/findings.md`.
+
+| # | Bug | Fix |
+|---|---|---|
+| B1 | Coordinator could tick a document step, approving it with no file (unlocked the grade) | Tick only on plain steps; server refuses others |
+| B2 | Coordinator announcements reached the whole school | Own program only |
+| B3 | A refused form lost what was typed | `KeepDraft` restores it |
+| B4–B8 | Orphan proposed companies, no server length cap, bad dates/hours accepted, raw ISO dates, role checked late | Fixed |
+| B11 | Coordinators could read every audit-log entry in the school | Own program only, paged |
 
 ## E. Things to confirm (not code)
 

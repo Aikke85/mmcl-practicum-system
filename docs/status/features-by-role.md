@@ -1,6 +1,6 @@
 # Features by role
 
-Checked 2026-11-16 on `feature/coordinator` @ `9505bf3`. Marks are explained in [README.md](README.md).
+Checked 2026-11-21 on the PC's working tree (`uat/day2` @ `5facaa7` + uncommitted changes); rows dated 2026-11-17 or later are not on `feature/coordinator` yet. Marks are explained in [README.md](README.md).
 
 ## How each mark was decided
 
@@ -10,6 +10,8 @@ Checked 2026-11-16 on `feature/coordinator` @ `9505bf3`. Marks are explained in 
 - **Page loads:** all 50 menu pages for all 6 roles loaded without errors on a production build on 2026-11-10 (`docs/changes/2026-11-10-system-improvements.md`, section 7).
 
 Demo accounts (password `Practicum2026!`) are listed in [system-facts.md](system-facts.md).
+
+**Update 2026-11-17 (system review):** the whole system was re-tested end to end on a production build of `uat/day2` (lifecycle 44 of 44, access and tamper tests all refused, 0 WCAG 2.2 AA violations on 126 page views). Bugs B1–B11 are fixed and the adviser, company supervisor and coordinator detail pages were redesigned; nothing is committed. See [system-review/findings.md](system-review/findings.md) and [docs/changes/2026-11-16-system-review.md](../changes/2026-11-16-system-review.md). Rows changed by it say "system review".
 
 **Update 2026-11-17:** every feature below was retested in the UI on 2026-11-16 (63 of 63 pass, [retest-2026-11-16.md](retest-2026-11-16.md)). The Day 2 fixes and decisions C1, C2 and the lunch break are on the local branch `uat/day2`, not yet committed or merged ([docs/changes/2026-11-17-uat-day2-fixes.md](../changes/2026-11-17-uat-day2-fixes.md)). Rows changed by them say so.
 
@@ -21,7 +23,7 @@ Demo accounts (password `Practicum2026!`) are listed in [system-facts.md](system
 |---|---|---|---|---|
 | Sign in | `/login` | ✅ | 2026-11-16 (256 logins logged) | Supabase Auth. No self sign-up, no password reset by email. |
 | Dashboard: progress tracker, hours, announcements, notifications | `/student` | ✅ reads only | | Progressive phase display and phase lock (migration 004). |
-| Profile (contact, guardian; encrypted) | `/student/profile` | ✅ retest | 2026-10-05 | `saveProfile`. Mobile, address, guardian are encrypted. |
+| Profile (contact, guardian; encrypted) | `/student/profile` | ✅ | 2026-11-16 | `saveProfile`. Mobile, address, guardian are encrypted. Since the UX pass (2026-11-16, `uat/day2`, not committed): section is read-only for students (set by the school). |
 | Skill assessment | `/student/assessment` | ⚠️ Partly | 2026-11-12 | `submitAssessment` saves (encrypted). **The questions are placeholders** (`lib/constants.ts` line 60): the real instrument is not approved yet. |
 | Company list with recommendations | `/student/companies` | ⚠️ Partly | reads only | Rule-based match in `lib/alignment.ts` (student level vs. company minimum per skill cluster). Only companies with an active MOA. Depends on placeholder questions and on companies having requirements (4 of 6 live companies do). |
 | Request endorsement (incl. proposing a new company) | `/student/endorsements` | ✅ | 2026-11-12 | `requestEndorsement`. |
@@ -31,7 +33,8 @@ Demo accounts (password `Practicum2026!`) are listed in [system-facts.md](system
 | Download blank forms from own Requirements page | `/student/requirements` | ✅ | 2026-11-17 | Built Day 3 on `uat/day2` (not merged): "Download blank form" on each item with a form, via the existing `/api/templates/<id>`. Tested as the student (`stage_template.download`). Coordinators can still send forms too. |
 | Daily time record (DTR) | `/student/reports` | ✅ | 2026-11-17 | `addTimeRecord`. Hours from time in and out always take off the mandatory 1-hour lunch break, on every day (`dtrHours` in `lib/time.ts`, unit tested; decision C7, aike 2026-11-16). A day of 1 hour or less is refused. Existing rows recalculated (1 changed: Gian 2026-08-31, 8.5 → 7.5 h). Branch `uat/day2` (also on the JARVIS branch), not on `feature/coordinator`. |
 | Weekly journal | `/student/reports` | ✅ | 2026-10-28 | `submitJournal`. |
-| Host (company) evaluation | `/student/evaluation` | ✅ retest | 2026-10-05 | `submitHostEvaluation`. |
+| Host (company) evaluation, shown as "Rate your company" | `/student/evaluation` | ✅ | 2026-11-16 | `submitHostEvaluation`. Since the UX pass: opens once the student is Deployed or later (checked on the server too). |
+| Student pages redesigned (UX pass) | all `/student/*` | 🟡 not committed | 2026-11-16 | Plain lists, one status per row, no staff jargon, stage-grouped menu, "Time & Journal", requirements and journals with "Fix" flows. See `docs/changes/2026-11-16-student-ux-pass.md`. Live on the local dev server only. |
 | Messages | `/messages` | ⏸ Off | | Turned off on purpose (`MESSAGING_ENABLED = false`). Announcements only. |
 | FAQ | `/faq` | ✅ reads only | | Static content. |
 
@@ -52,15 +55,16 @@ Demo accounts (password `Practicum2026!`) are listed in [system-facts.md](system
 | Feature | Page | Status | Last saved | Notes |
 |---|---|---|---|---|
 | Dashboard | `/coordinator` | ✅ reads only | | |
-| Students list and filter | `/coordinator/students` | ✅ | | Click-into-student bug fixed 2026-11-10. |
+| Students list and filter (monitoring sheet) | `/coordinator/students` | ✅ reads only | 2026-11-20 (CSV) | Click-into-student bug fixed 2026-11-10. 2026-11-20: one row per student with company and supervisor, dates, adviser and last visit, hours, documents approved/missing (same rule as the grade lock), grade; program filter for admins only; "Download as Excel (CSV)" via `/api/export/students` (audit `students.download`). See docs/changes/2026-11-20-coordinator-students-monitoring.md. |
+| Class grade sheet | `/coordinator/grades` | ✅ | 2026-11-20 | All own-program students on one page: adviser P/F/C, supervisor evaluation, documents, presentation, final grade. `saveGradeSheet` saves changed grades only, same rules as `encodeGrade` (`lib/grade-rules.ts`: C2 lock, 20-character cap, coordinator only); per-row Saved / refused. "Download grade sheet (CSV)" via `/api/export/grades` (audit `grades.download`). Project layout, not the official template. See docs/changes/2026-11-20-coordinator-grade-sheet.md. |
 | Student detail: status, company, dates | `/coordinator/students/[id]` | ✅ retest | 2026-10-05 | `updatePlacement`. Status is set by hand; nothing moves a student automatically (decision A3 pending). |
-| Tick pre-deployment steps | `/coordinator/students/[id]` | ✅ | 2026-11-10 | `toggleStep`. |
+| Tick pre-deployment steps | `/coordinator/students/[id]` | ✅ | 2026-11-17 | `toggleStep`. System review (B1): only plain steps can be ticked; document steps are done when the upload is approved, and a forged tick on one is refused (`lib/steps.ts`, unit tested). |
 | Presentation score and final grade | `/coordinator/students/[id]` | ⚠️ Partly | 2026-11-17 | `encodeGrade`. Only the program's coordinator can encode the grade. **Locked until every required document is approved** (decision C2, 2026-11-16; branch `uat/day2`): the page lists what is missing; clearing a grade is always allowed. Grading scale unconfirmed (matrix E-2). |
 | Endorsements: issue letter / decline | `/coordinator/endorsements` | ✅ | 2026-11-03 | `decideEndorsement`. Reference number from `next_endorsement_reference()`. |
 | Printable endorsement letter | `/endorsement/[id]` | ✅ reads only | | Real institutional letter template not provided yet. |
 | Review requirement documents (approve / return with remarks) | `/coordinator/requirements` | ✅ retest | 2026-10-05 | `reviewSubmission`. |
 | Assign advisers (with company map) | `/coordinator/faculty` | ✅ | 2026-11-03 | `assignAdviser`. |
-| Announcements (broadcast) | `/coordinator/notifications` | ✅ | 2026-10-28 | `broadcast`. In-app only, no email or SMS. |
+| Announcements (broadcast) | `/coordinator/notifications` | ✅ | 2026-11-17 | `broadcast`. In-app only, no email or SMS. System review (B2): a coordinator reaches their own program only ("Everyone in my program", "Company supervisors of my interns"); admin stays school-wide. |
 | SIP report (view, CSV) | `/coordinator/export`, `/api/export/sip` | ✅ retest | 2026-10-05 | |
 | Reports: Feedback on HTE, Practicum summary, Adviser visits, Honoraria (table, CSV, print) | `/coordinator/reports`, `/api/export/report` | ✅ | 2026-10-28 | `lib/reports.ts`. Not the school's official templates. |
 | Accounts: create one | `/coordinator/accounts` | ✅ retest | 2026-10-05 | `createAccount`. Form changes with the role picked (2026-11-10). |
@@ -68,7 +72,7 @@ Demo accounts (password `Practicum2026!`) are listed in [system-facts.md](system
 | Accounts: deactivate / reactivate | `/coordinator/accounts` | ✅ | 2026-11-17 | `setAccountActive`. Both retested 2026-11-16. Since `uat/day2`, deactivated students drop out of every term list, count, adviser load and picker (`queryPlacements`); Accounts still lists them. |
 | Accounts: reset a password by hand | `/coordinator/accounts` | 🟡 | never | `resetPassword`. Staff sets a temporary password. |
 | Checklist and documents (read-only), download and send blank forms | `/coordinator/checklist` | ✅ | 2026-11-10 | `sendStageTemplate`. **No form is uploaded in the live database right now** (test uploads were removed), so Send/Download are greyed out until the Admin uploads one. |
-| Audit log | `/coordinator/audit` | ✅ reads only | | |
+| Audit log | `/coordinator/audit` | ✅ reads only | | System review (B11): coordinators see actions by people in their program only; 50 per page; sign-ins hidden unless asked for. |
 | Companies, postings, MOA | | removed | | Moved to OSPGE on 2026-11-10 (owner decision). |
 
 ## 4. Company Supervisor (`hte`) · `app/hte/`
@@ -90,7 +94,7 @@ Has everything the coordinator has, for every program, plus:
 | Feature | Page | Status | Last saved | Notes |
 |---|---|---|---|---|
 | Settings: programs (incl. phase lock) | `/coordinator/settings` | ✅ | 2026-10-29 | `saveProgram`. |
-| Settings: departments | `/coordinator/settings` | 🟡 | never | `saveDepartment`. 3 departments exist (seeded). |
+| Settings: departments | `/coordinator/settings` | ✅ | 2026-11-17 | `saveDepartment`. Saved by the 2026-11-16 retests. System review: existing departments can now be edited in place (were add-only). |
 | Settings: terms, set current term | `/coordinator/settings` | 🟡 | never | `saveTerm`, `setCurrentTerm` (`set_current_term()`). |
 | Settings: checklist items | `/coordinator/settings` | ✅ retest | 2026-10-05 | `saveStage`. |
 | Settings: upload / remove a blank form on a checklist item | `/coordinator/settings` | ✅ | 2026-11-10 | `uploadStageTemplate`, `removeStageTemplate`. Encrypted in storage. |
@@ -105,7 +109,7 @@ Has everything the coordinator has, for every program, plus:
 |---|---|---|---|---|
 | Sign in, lands on MOA page, blocked from other staff pages | | ✅ | 2026-11-10 | Tested 2026-11-10 (section 7 of the change doc). |
 | MOA list and save | `/coordinator/moa` | 🟡 as OSPGE | never as OSPGE | `saveMoa`. Works for admin (2026-10-28); never saved by an OSPGE account. |
-| Partner companies (incl. skill requirements for matching) | `/coordinator/companies` | 🟡 as OSPGE | never as OSPGE | `saveCompany`. Saved by a coordinator on 2026-10-28, before the role change. |
+| Partner companies (incl. skill requirements for matching) | `/coordinator/companies` | ✅ | 2026-11-17 | `saveCompany`, saved as OSPGE in the 2026-11-16 retest and the system review. System review (Q5): the MOA is shown read-only on the company form with a link; it is edited on the MOA page only. |
 | Internship postings | `/coordinator/postings` | 🟡 as OSPGE | never as OSPGE | `savePosting`. **0 postings in the live database now.** |
 
 ## Shared, every role
@@ -114,7 +118,7 @@ Has everything the coordinator has, for every program, plus:
 |---|---|---|
 | Role check on every page and action | ✅ | `lib/auth.ts`, `lib/access.ts`. Tested per role 2026-11-10. |
 | Row-level security (public key reads nothing) | ✅ | Migration 007, deny-by-default. |
-| Encrypted files with tamper check | ✅ | `lib/crypto.ts`. `npm test` 11/11 pass (2026-11-16). One real tamper detection in the audit log (2026-10-05). |
+| Encrypted files with tamper check | ✅ | `lib/crypto.ts`. `npm test` 34/34 pass (2026-11-20; includes the encryption tamper tests). One real tamper detection in the audit log (2026-10-05). |
 | In-app notifications | ✅ | 44 in the live database. |
 | School look (Montserrat, MCL navy/red) | ✅ | 2026-11-12, `docs/changes/2026-11-12-school-design.md`. |
 | Messages | ⏸ Off | One switch in `lib/constants.ts`; data kept. |
