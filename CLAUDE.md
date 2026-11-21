@@ -2,6 +2,11 @@
 
 This file contains the project-specific instructions for developing and maintaining this repository. Its purpose is to preserve the project's architecture decisions, the boundaries of the institutional evidence, the approval requirements, and development safety. It is self-contained: everything needed to work safely in this repository is stated here.
 
+## 0. Start here (new session)
+1. Read `docs/status/README.md`: what works, what is built but unproven, what is missing, and which decisions are open (`features-by-role.md`, `to-build-and-decisions.md`, `system-facts.md`). Note its "Last checked" date; anything newer is in `docs/changes/` and `git log`.
+2. If `docs/handoff.md` exists, read it: it describes the task in progress from the previous session.
+3. Run `git status` and `git branch --show-current` before editing; the repo is worked on from two machines (see `system-facts.md`).
+
 ## 1. Project purpose
 Practicum Management System: a web app for managing student practicum (internship) placements and supervision. Six roles (names follow the seniors' E-Practicum, decided by the owner 2026-11-10; role keys in code are unchanged):
 - **Student Intern** (`student`): progress tracker, skill assessment, company recommendations, endorsement requests, document uploads, daily time record, weekly journal, host evaluation. (One-to-one Messages are turned off by `MESSAGING_ENABLED` in `lib/constants.ts`: the E-Practicum authors confirmed announcements only; see docs/changes/2026-11-11-messages-removed.md.)
@@ -35,7 +40,8 @@ The project owner has set the target scope to the **whole school**, not only CCI
 - **Data:** the database is reached only from the server with the secret key. Row-level security is on for every table with no policies, so the public key can read nothing; all permission rules live in the server code.
 - **Files:** uploads are encrypted (AES-256-CBC + HMAC-SHA256) before they reach the private `documents` bucket and checked before they are opened.
 - **Workflow rules:** statuses, checklists, required hours and similar rules are project settings or working decisions, not confirmed institutional rules (see section 5).
-- **Not built:** password reset by email, email/SMS notifications, automated tests.
+- **Tests:** unit tests in `tests/*.test.ts` (`npm test`) and Playwright browser tests in `tests/e2e/` (`npm run e2e`). GitHub Actions (`.github/workflows/ci.yml`) runs unit tests, lint, type check and build on every push; the browser tests need the dev database and run only on the PC.
+- **Not built:** password reset by email, email/SMS notifications.
 
 Do not describe planned features as implemented.
 
@@ -79,14 +85,15 @@ Ask for confirmation before:
 - system-level installs, configuration, or environment changes;
 - widening the task beyond what was approved.
 
-Approval of one task is not approval of a later one. The untracked `docs/` folder has no Git history, so treat its files as irreplaceable.
+Approval of one task is not approval of a later one. Part of `docs/` is committed, but newer files there may still be untracked (check `git status docs`); untracked files have no Git history, so treat them as irreplaceable.
 
 ## 10. Validation
-Current scripts (`package.json`): `dev`, `build`, `start`, `lint`.
-- **No test runner exists.** Never claim tests passed. State that none exist.
+Scripts (`package.json`): `dev`, `build`, `start`, `lint`, `test`, `e2e`, plus data scripts `seed`, `seed:demo`, `uat-data`, `backup` and `setup:keys` (never run `setup:keys`: it regenerates the encryption keys).
+- Never claim a check passed unless you ran it in this session and saw it pass.
 - After meaningful changes, run `npm run build` (includes the type check). `npx tsc --noEmit` is acceptable as a faster type check.
 - `npm run lint` runs ESLint 9 with `eslint.config.mjs` (Next.js core-web-vitals and TypeScript rules).
-- `npm test` runs the encryption tamper and wrong-key tests in `tests/` with Node's built-in test runner.
+- `npm test` runs the unit tests in `tests/*.test.ts` (encryption, hours, grades, requirements and more) with Node's built-in test runner.
+- `npm run e2e` runs the Playwright tests in `tests/e2e/` against a running app (`E2E_BASE_URL`, default `http://localhost:3000`); they need the dev database, so run them only when that is available.
 - Written code is not "done". Done means the behavior works, relevant existing behavior still works, and the relevant checks pass. If a check fails, investigate whether the change caused it.
 - Report results honestly, including what could not be verified and why. For UI changes, check the affected routes when feasible.
 - Verify that a fix addresses the underlying cause, not only the visible error.
