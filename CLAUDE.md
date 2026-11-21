@@ -4,7 +4,7 @@ This file contains the project-specific instructions for developing and maintain
 
 ## 0. Start here (new session)
 1. Read `docs/status/README.md`: what works, what is built but unproven, what is missing, and which decisions are open (`features-by-role.md`, `to-build-and-decisions.md`, `system-facts.md`). Note its "Last checked" date; anything newer is in `docs/changes/` and `git log`.
-2. If `docs/handoff.md` exists, read it: it describes the task in progress from the previous session.
+2. If `docs/practicumsystem-handoff.md` exists, read it: it describes the task in progress from the previous session.
 3. Run `git status` and `git branch --show-current` before editing; the repo is worked on from two machines (see `system-facts.md`).
 
 ## 1. Project purpose

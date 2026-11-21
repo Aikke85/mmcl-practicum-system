@@ -4,7 +4,7 @@ This folder is the team's single list of **what works, what is built but not yet
 
 Last checked: **2026-11-21**, against the PC's working tree (base commit `5facaa7` on local `uat/day2`, with uncommitted changes since 2026-11-16) and the live Supabase dev project `practicum-dev`. The live Vercel site still runs `feature/coordinator` @ `9505bf3` (2026-11-12).
 
-Work in progress from the last session: see [../handoff.md](../handoff.md).
+Work in progress from the last session: see [../practicumsystem-handoff.md](../practicumsystem-handoff.md).
 
 ## Files in this folder
 
