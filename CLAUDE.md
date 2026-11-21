@@ -3,7 +3,7 @@
 This file contains the project-specific instructions for developing and maintaining this repository. Its purpose is to preserve the project's architecture decisions, the boundaries of the institutional evidence, the approval requirements, and development safety. It is self-contained: everything needed to work safely in this repository is stated here.
 
 ## 0. Start here (new session)
-1. Read `docs/status/README.md`: what works, what is built but unproven, what is missing, and which decisions are open (`features-by-role.md`, `to-build-and-decisions.md`, `system-facts.md`). Note its "Last checked" date; anything newer is in `docs/changes/` and `git log`.
+1. Read `docs/status/README.md` only. Note its "Last checked" date; anything newer is in `docs/changes/` and `git log`. Open the files it links (`features-by-role.md`, `to-build-and-decisions.md`, `system-facts.md`) only when the task needs them.
 2. If `docs/practicumsystem-handoff.md` exists, read it: it describes the task in progress from the previous session.
 3. Run `git status` and `git branch --show-current` before editing; the repo is worked on from two machines (see `system-facts.md`).
 
