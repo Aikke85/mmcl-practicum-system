@@ -65,6 +65,8 @@ const NAV: Record<Exclude<Role, "admin">, { tag: string; items: NavItem[] }> = {
       { label: "Requirements", href: "/coordinator/requirements", icon: ClipboardList, group: "Students" },
       { label: "Grade sheet", href: "/coordinator/grades", icon: GraduationCap, group: "Students", short: "Grades" },
       { label: "Faculty Assignment", href: "/coordinator/faculty", icon: UserCog, group: "Students", mobile: true, short: "Faculty" },
+      // Read-only view of the OSPGE's list (2026-11-21); admins get the editable Companies and MOA pages instead.
+      { label: "Partner companies", href: "/coordinator/partners", icon: Building2, group: "Partners", short: "Partners" },
       { label: "Announcements", href: "/coordinator/notifications", icon: Megaphone, group: "Communication" },
       { label: "Messages", href: "/messages", icon: MessageSquare, group: "Communication" },
       { label: "SIP Report", href: "/coordinator/export", icon: FileDown, group: "Reports", mobile: true },
@@ -138,7 +140,9 @@ export function RoleShell({
               ? [it, ...NAV.ospge.items.filter((o) => o.href.startsWith("/coordinator/")).map((o) => ({ ...o, group: "Companies", mobile: false }))]
               : it.href === "/coordinator/checklist"
                 ? [{ label: "Settings", href: "/coordinator/settings", icon: Settings, group: "Administration" }]
-                : [it],
+                : it.href === "/coordinator/partners"
+                  ? []
+                  : [it],
           ),
         }
       : role === "student"

@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/github-state.sh\"",
+            "timeout": 40,
+            "statusMessage": "Checking GitHub state..."
+          }
+        ]
+      }
+    ]
+  }
+}

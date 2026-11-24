@@ -73,7 +73,8 @@ Demo accounts (password `Practicum2026!`) are listed in [system-facts.md](system
 | Accounts: reset a password by hand | `/coordinator/accounts` | 🟡 | never | `resetPassword`. Staff sets a temporary password. |
 | Checklist and documents (read-only), download and send blank forms | `/coordinator/checklist` | ✅ | 2026-11-10 | `sendStageTemplate`. **No form is uploaded in the live database right now** (test uploads were removed), so Send/Download are greyed out until the Admin uploads one. |
 | Audit log | `/coordinator/audit` | ✅ reads only | | System review (B11): coordinators see actions by people in their program only; 50 per page; sign-ins hidden unless asked for. |
-| Companies, postings, MOA | | removed | | Moved to OSPGE on 2026-11-10 (owner decision). |
+| Companies, postings, MOA (editing) | | removed | | Moved to OSPGE on 2026-11-10 (owner decision). |
+| Partner companies, read-only (MOA status, signed, expires) | `/coordinator/partners` | ✅ reads only | 2026-11-21 (reads only) | Added 2026-11-21 (aike approved the read-only exception). Filters Active MOA (default), pending, expired, no MOA, all. No forms; OSPGE keeps editing. Counts matched the live DB (3/3/1/1, 8) signed in as the coordinator; e2e `partners.spec.ts` 8/8, full suite 138/138 on the production build. See docs/changes/2026-11-21-coordinator-partner-companies.md. |
 
 ## 4. Company Supervisor (`hte`) · `app/hte/`
 

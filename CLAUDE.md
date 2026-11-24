@@ -3,9 +3,10 @@
 This file contains the project-specific instructions for developing and maintaining this repository. Its purpose is to preserve the project's architecture decisions, the boundaries of the institutional evidence, the approval requirements, and development safety. It is self-contained: everything needed to work safely in this repository is stated here.
 
 ## 0. Start here (new session)
+0. Run `git fetch --prune` first (the SessionStart hook `.claude/hooks/github-state.sh` does this and prints the GitHub branches at startup; if its output is missing, run it yourself). The handoff and status docs are snapshots; GitHub is the current state. Follow section 0 of `docs/practicumsystem-handoff.md` to compare them, and if they disagree, say what differs before doing anything else.
 1. Read `docs/status/README.md` only. Note its "Last checked" date; anything newer is in `docs/changes/` and `git log`. Open the files it links (`features-by-role.md`, `to-build-and-decisions.md`, `system-facts.md`) only when the task needs them.
 2. If `docs/practicumsystem-handoff.md` exists, read it: it describes the task in progress from the previous session.
-3. Run `git status` and `git branch --show-current` before editing; the repo is worked on from two machines (see `system-facts.md`).
+3. Run `git status` and `git branch --show-current` before editing; the repo is worked on from two machines (see `system-facts.md`), and other sessions may share this folder (see `docs/lessons-learned.md`).
 
 ## 1. Project purpose
 Practicum Management System: a web app for managing student practicum (internship) placements and supervision. Six roles (names follow the seniors' E-Practicum, decided by the owner 2026-11-10; role keys in code are unchanged):
@@ -128,3 +129,10 @@ Keep these apart and do not let one stand in for another:
 - **System specification:** not yet written. The prototype, the README, and any plan are not one. Do not create one unless asked.
 - **Implementation:** the source code, which currently reflects prototype behavior.
 - **Git history:** commits and branches. Do not rewrite or add to them without confirmation.
+
+## 15. Lessons learned (fix it, then record it)
+When something goes wrong (a bug that slipped through, a wrong assumption, a workflow mistake, an instruction that was misread), fixing the result is not enough:
+1. Fix the underlying cause.
+2. Add an entry to `docs/lessons-learned.md`: date, what happened, the cause, the fix, and the rule that prevents it next time. Say whether the cause is verified or a suspicion.
+3. If the rule should guide every session, propose adding it to this file (state the exact line) and add it once the owner agrees.
+Read `docs/lessons-learned.md` before work in an area it lists. Record real incidents only, not hypothetical risks.

@@ -1,0 +1,33 @@
+# Lessons learned
+
+Real incidents only. Newest first. Each entry: what happened, cause, fix, and the rule that prevents it. See CLAUDE.md section 15.
+
+Areas used: `git`, `sessions`, `build`, `database`, `tests`.
+
+---
+
+## 2026-11-21: A commit landed on another session's branch
+- **Area:** git, sessions
+- **What happened:** Two Claude sessions worked in the same folder. One created and switched to `uat/coordinator-partners`; the other then committed a CLAUDE.md change meant for `uat/day2`, and it landed on `uat/coordinator-partners`. The push failed because that branch had no remote.
+- **Cause (verified):** sessions in one folder share one Git checkout, so a branch switch in one changes the branch for all of them.
+- **Fix:** `uat/day2` was fast-forwarded to the commit (it was a direct child) and pushed. No history was rewritten.
+- **Rule:** run `git branch --show-current` right before every commit, not only at session start. Only one session writes code in a folder at a time; a second writer gets its own worktree.
+
+## 2026-11-21: Five days of work existed only on one PC
+- **Area:** git
+- **What happened:** Work from 2026-11-16 to 2026-11-21 (Day 2-3 commits plus about 99 changed files) was never pushed; `uat/day2` had no remote. A disk failure would have lost it a day before the code freeze.
+- **Cause (verified):** commits stayed local and new work stayed uncommitted while the deploy branch (`feature/coordinator`) was left untouched on purpose.
+- **Fix:** committed in three logical commits and pushed `uat/day2` as a backup branch, without touching `feature/coordinator` or Vercel.
+- **Rule:** at the end of each work day, commit and push the working branch as a backup (with the owner's approval). Pushing a backup branch does not deploy anything.
+
+## Before 2026-11-21: `next dev` and `next build` interfere
+- **Area:** build
+- **What happened:** recorded in the 2026-11-21 handoff as a known trap. Details of the original incident were not recorded.
+- **Cause (not re-verified):** both use the `.next` folder.
+- **Rule:** stop `next dev` before `next build`, and delete `.next` when switching between them.
+
+## Before 2026-11-21: Test runs leave rows in `audit_log`
+- **Area:** database, tests
+- **What happened:** recorded in the 2026-11-21 handoff: every e2e run leaves audit rows that cannot be cleaned up.
+- **Cause (from the handoff, not re-verified):** `audit_log` refuses deletes by design.
+- **Rule:** expect audit rows from test runs; do not try to delete them or weaken that protection to tidy up test data.
