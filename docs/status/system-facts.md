@@ -4,12 +4,14 @@ Checked 2026-11-21 (branches, checks and code locations; database counts are sti
 
 ## Branches (GitHub `Aikke85/mmcl-practicum-system`)
 
-| Branch | Role | State on 2026-11-16 |
-|---|---|---|
-| `feature/coordinator` | Main branch. Deploys to Vercel for the team. | `9505bf3` (2026-11-12), "Sign-in page: remove the mcl.edu.ph and Blackboard links". |
-| `claude/jarvis-improve-2026-11-10` | Backup branch, kept separate. | Behind main (`d0446ba`); has nothing main lacks. |
-| `uat/day2` | UAT work on the PC. **Local only, no remote.** | `5facaa7` (Day 2-3 commits) plus ~95 uncommitted changes since 2026-11-16 (2026-11-21). |
-| `docs/claude-md-handoff` | Created 2026-11-21 by another session at `5facaa7`; currently checked out on the PC. | Same commit as `uat/day2`; same working tree. |
+Updated 2026-11-24. The current commits are in `docs/practicumsystem-handoff.md` section 7 (and on GitHub).
+
+| Branch | Role |
+|---|---|
+| `feature/coordinator` | Main branch. Vercel deploys it for the team. The only branch work is committed to (aike, 2026-11-24). |
+| `main` | Initial commit only (`e0ba83d`); kept. |
+
+GitHub keeps only these two branches (aike, 2026-11-24: fewer branches to track). Other branches deleted on GitHub on 2026-11-24 were all contained in `feature/coordinator`. Old local copies on the PC (`uat/day2`, `uat/coordinator-partners`, `claude/jarvis-improve-2026-11-10`, `fix/legion`) are not used.
 
 Rule: verified work goes to `feature/coordinator` only when aike says so. Every push gets a descriptive commit message and a `docs/changes/<date>-*.md` file.
 

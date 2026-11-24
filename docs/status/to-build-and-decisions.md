@@ -37,6 +37,15 @@ Checked 2026-11-21 (updated 2026-11-17 Day 2, and 2026-11-20 for the coordinator
 | C4 | Office spelling: manuscript says "OSPAGE", the system says "OSPGE". | OSPGE. |
 | C5 | System name | Placeholder "CCIS Practicum". Must use "practicum". PRISM is the leading candidate. |
 | C6 | What the match score means to the E-Practicum authors | Author interview question 7, still open. |
+| C8 | Rename `feature/coordinator` to `SYSDEV`? | Undecided. If renamed, change Vercel's production branch (Settings → Environments → Production → Branch Tracking) at the same time. |
+
+## C3. Decided in the coordinator review (aike, 2026-11-20 to 2026-11-24)
+
+| # | Question | Decision |
+|---|---|---|
+| R1 | Grade on the class grade sheet | Stays free text: the grading scale is unconfirmed (matrix E-2). Admins view and download the sheet but do not encode. |
+| R2 | Partner companies for coordinators (concern 3) | Read-only page; OSPGE keeps ownership (exception to the 2026-11-10 decision). |
+| R3 | Order of work | One concern at a time, explained in plain words with one decision; built only when aike says so. |
 
 ## C2. Decided in the system review (aike, 2026-11-17)
 
