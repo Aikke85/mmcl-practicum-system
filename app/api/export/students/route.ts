@@ -8,7 +8,7 @@ import { todayManila } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
-// The coordinator's Students sheet as CSV (opens in Excel): ?q=&status=&program=, the same filters
+// The coordinator's Students sheet as CSV (opens in Excel): ?q=&status=&company=&program=, the same filters
 // as /coordinator/students. Scope is coordinatorRows: own program for a coordinator, all for an admin.
 export async function GET(request: NextRequest) {
   const me = await getCurrentProfile();
@@ -19,6 +19,7 @@ export async function GET(request: NextRequest) {
   const filters = {
     q: params.get("q") ?? "",
     status: params.get("status") ?? "",
+    company: params.get("company") ?? "",
     program: isAdmin ? (params.get("program") ?? "") : "",
   };
   const { term, rows } = await coordinatorMonitoring();

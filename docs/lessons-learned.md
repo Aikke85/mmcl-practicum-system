@@ -6,6 +6,13 @@ Areas used: `git`, `sessions`, `build`, `database`, `tests`.
 
 ---
 
+## 2026-11-24: A wrong column name passed every static check
+- **Area:** database
+- **What happened:** while building concern 4, the dashboard's submissions query selected `file_path`; the database column is `file_url` (`mapSubmission` renames it). `tsc`, lint and the build all passed, and the dashboard showed "0 documents to review" while the queue showed 1. Caught before commit by comparing the card with the list it links to.
+- **Cause (verified):** the Supabase client is untyped here, so column names in `.select()` are not checked; and the dashboard ignored the query's `error`, so the failed query looked like "no rows".
+- **Fix:** selected `file_url`; the dashboard now throws on that query's error. A new e2e test (`tests/e2e/dashboard.spec.ts`) checks each count against its list.
+- **Rule:** take column names from the `mapX` function in `lib/db.ts` (or the migration), not from the TypeScript type. When a page shows a count of something, check it against the list it summarizes before calling it done.
+
 ## 2026-11-21: A commit landed on another session's branch
 - **Area:** git, sessions
 - **What happened:** Two Claude sessions worked in the same folder. One created and switched to `uat/coordinator-partners`; the other then committed a CLAUDE.md change meant for `uat/day2`, and it landed on `uat/coordinator-partners`. The push failed because that branch had no remote.

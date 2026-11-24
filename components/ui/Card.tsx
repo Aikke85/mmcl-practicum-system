@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export function Card({
   title,
   action,
@@ -33,18 +35,31 @@ export function StatCard({
   label,
   value,
   hint,
+  href,
 }: {
   label: string;
   value: string;
   hint?: string;
+  /** When set, the whole card is a link to the list behind the number. */
+  href?: string;
 }) {
-  return (
-    <div className="min-w-0 bg-white border border-border rounded-xl p-3.5 sm:p-5">
+  const body = (
+    <>
       <p className="text-xs font-semibold text-ink mb-1.5 sm:mb-2">{label}</p>
       <p className="text-xl sm:text-3xl font-bold tabular-nums text-navy mb-0.5 sm:mb-1">
         {value}
       </p>
       {hint && <p className="text-xs text-muted-light">{hint}</p>}
-    </div>
+    </>
+  );
+  const box = "min-w-0 bg-white border border-border rounded-xl p-3.5 sm:p-5";
+  if (!href) return <div className={box}>{body}</div>;
+  return (
+    <Link
+      href={href}
+      className={`${box} block transition-colors hover:border-brand hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy`}
+    >
+      {body}
+    </Link>
   );
 }

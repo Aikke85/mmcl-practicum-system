@@ -31,34 +31,50 @@ export default async function CoordinatorDashboard(props: PageProps) {
   }
 
   const ids = rows.map((r) => r.id);
-  const [{ data: subs }, { count: endorsementRequests }] = await Promise.all([
-    ids.length ? db().from("student_stage_submission").select("placement_id, stage_id, version, status").in("placement_id", ids) : Promise.resolve({ data: [] }),
+  const [{ data: subs, error: subsError }, { count: endorsementRequests }] = await Promise.all([
+    ids.length ? db().from("student_stage_submission").select("placement_id, stage_id, version, status, file_url").in("placement_id", ids) : Promise.resolve({ data: [], error: null }),
     ids.length
       ? db().from("student_hte_preference").select("preference_id", { count: "exact", head: true }).in("placement_id", ids).eq("status", "requested")
       : Promise.resolve({ count: 0 }),
   ]);
-  const latest = new Map<string, { version: number; status: string }>();
+  // A failed query would otherwise show "0 documents to review" (error.tsx shows the failure instead).
+  if (subsError) throw new Error(`Dashboard submissions query failed: ${subsError.message}`);
+  const latest = new Map<string, { version: number; status: string; file: boolean }>();
   for (const s of subs ?? []) {
     const key = `${s.placement_id}:${s.stage_id}`;
-    if (!latest.has(key) || latest.get(key)!.version < (s.version as number)) latest.set(key, { version: s.version as number, status: s.status as string });
+    if (!latest.has(key) || latest.get(key)!.version < (s.version as number))
+      latest.set(key, { version: s.version as number, status: s.status as string, file: !!s.file_url });
   }
-  const toReview = Array.from(latest.values()).filter((s) => s.status === "pending").length;
+  // Same rule as the Requirements queue the card links to: the latest version, pending, with a file.
+  const toReview = Array.from(latest.values()).filter((s) => s.status === "pending" && s.file).length;
 
   const placed = rows.filter((r) => r.company);
   const unplaced = rows.filter((r) => !r.company && r.status !== "withdrawn");
   const unfinished = placed.filter((r) => r.required_hours && r.hours < r.required_hours && r.status !== "completed" && r.status !== "withdrawn");
   const byStatus = STATUSES.map((s) => ({ s, n: rows.filter((r) => r.status === s).length }));
   const byType = ["on-site", "remote", "hybrid"].map((t) => ({ t, n: placed.filter((r) => r.ojt_type === t).length }));
+  // Concern 4 (paper: how many are placed "and in which companies"): placed students per company, most first.
+  const perCompany = Array.from(
+    placed.reduce((m, r) => m.set(r.company!.id, { name: r.company!.name, n: (m.get(r.company!.id)?.n ?? 0) + 1 }), new Map<string, { name: string; n: number }>()),
+  )
+    .map(([id, c]) => ({ id, ...c }))
+    .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+  const studentsLink = (p: Record<string, string>) => `/coordinator/students?${new URLSearchParams(p).toString()}`;
   const stats = (await statsPromise).filter((c) => c.hostCount > 0).sort((a, b) => (b.hostAverage ?? 0) - (a.hostAverage ?? 0));
 
   return (
     <>
       <Flash searchParams={searchParams} />
       <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-4">
-        <StatCard label="Students this term" value={String(rows.length)} hint={term.name} />
-        <StatCard label="With a company" value={String(placed.length)} hint={`${unplaced.length} still without a company`} />
-        <StatCard label="Documents to review" value={String(toReview)} hint={`${endorsementRequests ?? 0} endorsement requests`} />
-        <StatCard label="Completed" value={String(rows.filter((r) => r.status === "completed").length)} hint={`${unfinished.length} placed but short on hours`} />
+        <StatCard label="Students this term" value={String(rows.length)} hint={term.name} href="/coordinator/students" />
+        <StatCard label="With a company" value={String(placed.length)} hint={`${unplaced.length} still without a company`} href={studentsLink({ company: "with" })} />
+        <StatCard label="Documents to review" value={String(toReview)} hint={`${endorsementRequests ?? 0} endorsement requests`} href="/coordinator/requirements" />
+        <StatCard
+          label="Completed"
+          value={String(rows.filter((r) => r.status === "completed").length)}
+          hint={`${unfinished.length} placed but short on hours`}
+          href={studentsLink({ status: "completed" })}
+        />
       </div>
 
       <div className="grid gap-5 lg:grid-cols-3">
@@ -68,7 +84,9 @@ export default async function CoordinatorDashboard(props: PageProps) {
               {byStatus.map(({ s, n }) => (
                 <div key={s}>
                   <div className="mb-1 flex justify-between text-xs">
-                    <span className="text-ink">{STATUS_LABEL[s]}</span>
+                    <Link href={studentsLink({ status: s })} className="text-ink hover:text-brand">
+                      {STATUS_LABEL[s]}
+                    </Link>
                     <span className="text-muted-light">{n}</span>
                   </div>
                   <Bar value={rows.length ? (n / rows.length) * 100 : 0} tone="navy" />
@@ -76,7 +94,24 @@ export default async function CoordinatorDashboard(props: PageProps) {
               ))}
             </div>
             <div className="space-y-3">
-              <p className="text-xs font-medium text-muted">Type of OJT (placed students)</p>
+              <p className="text-xs font-medium text-muted">Placed per company</p>
+              {perCompany.length === 0 ? (
+                <p className="text-xs text-muted-light">No student has a company yet.</p>
+              ) : (
+                <ul className="divide-y divide-border text-sm">
+                  {perCompany.map((c) => (
+                    <li key={c.id} className="flex items-center justify-between gap-3 py-1.5">
+                      <Link href={studentsLink({ company: "with", q: c.name })} className="min-w-0 truncate text-ink hover:text-brand">
+                        {c.name}
+                      </Link>
+                      <span className="shrink-0 text-xs tabular-nums text-muted-light">
+                        {c.n} {c.n === 1 ? "student" : "students"}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="pt-2 text-xs font-medium text-muted">Type of OJT (placed students)</p>
               {byType.map(({ t, n }) => (
                 <div key={t}>
                   <div className="mb-1 flex justify-between text-xs">

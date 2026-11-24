@@ -21,12 +21,13 @@ export default async function CoordinatorStudentsPage(props: PageProps) {
   const isAdmin = me.role === "admin";
   const q = searchParams?.q ?? "";
   const status = searchParams?.status ?? "";
+  const company = searchParams?.company === "with" || searchParams?.company === "without" ? searchParams.company : "";
   // A coordinator has one program, so only admins get the program picker.
   const program = isAdmin ? (searchParams?.program ?? "") : "";
   const programs = Array.from(new Set(rows.map((r) => r.program?.code).filter(Boolean))).sort() as string[];
-  const filtered = filterStudentRows(rows, { q, status, program });
+  const filtered = filterStudentRows(rows, { q, status, program, company });
 
-  const query = new URLSearchParams(Object.entries({ q, status, program }).filter(([, v]) => v)).toString();
+  const query = new URLSearchParams(Object.entries({ q, status, company, program }).filter(([, v]) => v)).toString();
   const download = (
     <a href={`/api/export/students${query ? `?${query}` : ""}`} className={`${BUTTON_BASE} ${BUTTON.secondary} whitespace-nowrap`} download>
       <Download className="h-4 w-4" aria-hidden="true" />
@@ -36,7 +37,7 @@ export default async function CoordinatorStudentsPage(props: PageProps) {
 
   return (
     <Card title={`Students (${filtered.length})`} action={download}>
-      <form method="get" className={`mb-4 grid gap-2 ${isAdmin ? "sm:grid-cols-[1fr_180px_140px_auto]" : "sm:grid-cols-[1fr_180px_auto]"}`}>
+      <form method="get" className={`mb-4 grid gap-2 ${isAdmin ? "sm:grid-cols-[1fr_180px_180px_140px_auto]" : "sm:grid-cols-[1fr_180px_180px_auto]"}`}>
         <Input aria-label="Search students" name="q" placeholder="Search name, number, company, email" defaultValue={q} />
         <Select aria-label="Status" name="status" defaultValue={status}>
           <option value="">All statuses</option>
@@ -45,6 +46,11 @@ export default async function CoordinatorStudentsPage(props: PageProps) {
               {STATUS_LABEL[s]}
             </option>
           ))}
+        </Select>
+        <Select aria-label="Company" name="company" defaultValue={company}>
+          <option value="">With or without a company</option>
+          <option value="with">With a company</option>
+          <option value="without">Without a company</option>
         </Select>
         {isAdmin && (
           <Select aria-label="Program" name="program" defaultValue={program}>

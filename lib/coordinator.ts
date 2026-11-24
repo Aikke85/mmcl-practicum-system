@@ -57,7 +57,8 @@ export async function coordinatorMonitoring() {
   return { me, term, rows: monitoring };
 }
 
-export type StudentFilters = { q?: string; status?: string; program?: string };
+/** company: "with" = has a company; "without" = no company and not withdrawn (the dashboard's two counts). */
+export type StudentFilters = { q?: string; status?: string; program?: string; company?: string };
 
 /** The Students page filters, shared by the page and its CSV download so both show the same rows. */
 export function filterStudentRows<T extends PlacementRow>(rows: T[], f: StudentFilters): T[] {
@@ -66,7 +67,9 @@ export function filterStudentRows<T extends PlacementRow>(rows: T[], f: StudentF
     (r) =>
       (!q || [r.student.full_name, r.student.student_no, r.company?.name, r.student.email].some((v) => v?.toLowerCase().includes(q))) &&
       (!f.status || r.status === f.status) &&
-      (!f.program || r.program?.code === f.program),
+      (!f.program || r.program?.code === f.program) &&
+      (f.company !== "with" || !!r.company) &&
+      (f.company !== "without" || (!r.company && r.status !== "withdrawn")),
   );
 }
 
