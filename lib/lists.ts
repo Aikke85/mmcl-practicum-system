@@ -1,6 +1,6 @@
-import { listCompanies, listPrograms, profilesByEntity, queryPlacements } from "@/lib/db";
+import { db, listCompanies, listPrograms, mapSection, profilesByEntity, queryPlacements } from "@/lib/db";
 import { hoursByPlacement } from "@/lib/practicum";
-import type { Company, Placement, Profile, Program } from "@/lib/types";
+import type { Company, Placement, Profile, Program, Section } from "@/lib/types";
 
 export type PlacementRow = Placement & {
   student: Profile;
@@ -8,6 +8,8 @@ export type PlacementRow = Placement & {
   adviser: Profile | null;
   supervisor: Profile | null;
   program: Program | null;
+  /** This term's section (DUR-2), or null. */
+  section: Section | null;
   hours: number;
 };
 
@@ -24,14 +26,17 @@ export async function listPlacements(
   });
   if (!placements.length) return [];
 
-  const [students, advisers, reps, companies, programs, hours] = await Promise.all([
+  const sectionIds = Array.from(new Set(placements.map((p) => p.section_id).filter((x): x is string => Boolean(x))));
+  const [students, advisers, reps, companies, programs, hours, sectionRows] = await Promise.all([
     profilesByEntity("student", placements.map((p) => p.student_id)),
     profilesByEntity("faculty", placements.map((p) => p.adviser_id)),
     profilesByEntity("hte", placements.map((p) => p.supervisor_id)),
     listCompanies(Array.from(new Set(placements.map((p) => p.company_id).filter((x): x is string => Boolean(x))))),
     listPrograms(),
     hoursByPlacement(placements.map((p) => p.id)),
+    sectionIds.length ? db().from("section").select("*").in("section_id", sectionIds).then((r) => r.data ?? []) : Promise.resolve([]),
   ]);
+  const sectionById = new Map(sectionRows.map((r) => { const sec = mapSection(r); return [sec.id, sec] as const; }));
   const companyById = new Map(companies.map((c) => [c.id, c]));
   const programById = new Map(programs.map((p) => [p.id, p]));
 
@@ -46,6 +51,7 @@ export async function listPlacements(
         adviser: p.adviser_id ? advisers.get(p.adviser_id) ?? null : null,
         supervisor: p.supervisor_id ? reps.get(p.supervisor_id) ?? null : null,
         program: student.program_id ? programById.get(student.program_id) ?? null : null,
+        section: p.section_id ? sectionById.get(p.section_id) ?? null : null,
         hours: hours.get(p.id) ?? 0,
       };
     })

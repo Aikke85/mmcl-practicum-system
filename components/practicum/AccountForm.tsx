@@ -38,12 +38,15 @@ export function AccountForm({
   roles,
   programs,
   companies,
+  sections,
   fixedProgram,
 }: {
   action: (form: FormData) => Promise<void>;
   roles: Role[];
   programs: Option[];
   companies: Option[];
+  /** The current term's sections in scope (DUR-2). */
+  sections: Option[];
   /** A coordinator's own program, shown instead of a picker. */
   fixedProgram: string | null;
 }) {
@@ -96,9 +99,16 @@ export function AccountForm({
           <Field label="Student number">
             <Input name="student_no" required maxLength={40} />
           </Field>
-          <Field label="Section / year level">
+          <Field label="Section / year level" hint={sections.length ? undefined : "No sections this term yet: add them on the Sections page."}>
             <div className="flex gap-2">
-              <Input aria-label="Section" name="section" maxLength={40} placeholder="Section" />
+              <Select aria-label="Section" name="section_id" defaultValue="">
+                <option value="">No section</option>
+                {sections.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.label}
+                  </option>
+                ))}
+              </Select>
               <Input aria-label="Year level" type="number" name="year_level" min={1} max={6} placeholder="Year" className="w-20" />
             </div>
           </Field>

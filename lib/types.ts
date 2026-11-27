@@ -49,6 +49,9 @@ export type Program = {
 
 export type Term = { id: string; name: string; starts_on: string | null; ends_on: string | null; is_current: boolean };
 
+/** A practicum section of one program in one term (DUR-2). It only groups students. */
+export type Section = { id: string; program_id: string; term_id: string; name: string };
+
 export type MoaStatus = "active" | "pending" | "expired" | "none";
 
 export type Company = {
@@ -80,6 +83,7 @@ export type Placement = {
   id: string;
   student_id: string; // student.student_id
   term_id: string | null;
+  section_id: string | null;
   status: PlacementStatus;
   company_id: string | null; // hte_id
   adviser_id: string | null; // faculty_adviser.adviser_id

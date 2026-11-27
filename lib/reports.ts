@@ -9,7 +9,7 @@ export function sipRows(rows: PlacementRow[]) {
     "Student name": r.student.full_name,
     "Student no.": r.student.student_no ?? "",
     Program: r.program?.code ?? "",
-    Section: r.student.section ?? "",
+    Section: r.section?.name ?? "",
     Status: STATUS_LABEL[r.status] ?? r.status,
     Company: r.company?.name ?? "",
     "Company address": [r.company?.address, r.company?.city].filter(Boolean).join(", "),

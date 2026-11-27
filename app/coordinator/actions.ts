@@ -1,8 +1,8 @@
 "use server";
 
-import { db, getPlacement, getProfile, listStages, profilesByEntity } from "@/lib/db";
+import { db, getPlacement, getProfile, getSection, listSections, listStages, profilesByEntity } from "@/lib/db";
 import { requireRole, requireStaff } from "@/lib/auth";
-import { staffCovers } from "@/lib/access";
+import { staffCovers, staffStudentFilter } from "@/lib/access";
 import { announce, audit, notify } from "@/lib/audit";
 import { CLUSTERS, STATUSES, STATUS_LABEL } from "@/lib/constants";
 import { back as backPath, check, done, fail, num, optional, str } from "@/lib/flash";
@@ -10,7 +10,8 @@ import { ensureCurrentPlacement, ensurePlacementsForTerm, getCurrentTerm, loadPl
 import { isManualStep } from "@/lib/steps";
 import { coordinatorMonitoring } from "@/lib/coordinator";
 import { decideGrade, type GradeDecision } from "@/lib/grade-rules";
-import type { Placement, PlacementStatus, Profile, Role } from "@/lib/types";
+import { canDeleteSection, normalizeSectionName, parseSectionChoice, sectionFitsPlacement, sectionNameTaken, splitByProgram } from "@/lib/sections";
+import type { Placement, PlacementStatus, Profile, Role, Section } from "@/lib/types";
 
 const ROLES: Role[] = ["student", "faculty", "coordinator", "hte", "admin", "ospge"];
 
@@ -48,7 +49,8 @@ type NewUser = {
   password: string;
   program_id: string | null;
   student_number: string | null;
-  section: string | null;
+  /** A section of the student's program in the current term (DUR-2), checked by the caller. */
+  section_id: string | null;
   year_level: number | null;
   hte_id: string | null;
   position: string | null;
@@ -73,7 +75,7 @@ async function createUser(me: Profile, u: NewUser): Promise<string | null> {
   if (u.role === "student") {
     ({ error: roleError } = await db()
       .from("student")
-      .insert({ user_id: id, program_id: u.program_id, student_number: u.student_number, section: u.section, year_level: u.year_level }));
+      .insert({ user_id: id, program_id: u.program_id, student_number: u.student_number, year_level: u.year_level }));
   } else if (u.role === "faculty") {
     ({ error: roleError } = await db().from("faculty_adviser").insert({ user_id: id, program_id: u.program_id, max_load: u.max_load ?? 5 }));
   } else if (u.role === "coordinator") {
@@ -87,7 +89,8 @@ async function createUser(me: Profile, u: NewUser): Promise<string | null> {
 
   if (u.role === "student") {
     const profile = await getProfile(id);
-    if (profile) await ensureCurrentPlacement(profile);
+    const placement = profile ? await ensureCurrentPlacement(profile) : null;
+    if (placement && u.section_id) await db().from("placement").update({ section_id: u.section_id }).eq("placement_id", placement.id);
   }
   await audit(me, "account.create", "users", id, { role: u.role, email: u.email });
   return null;
@@ -116,6 +119,11 @@ export async function createAccount(form: FormData) {
   if (role === "student" && !studentNumber) fail(back, "Students need a student number.");
   const hteId = optional(form, "company_id");
   if (role === "hte" && !hteId) fail(back, "Company supervisors need a company.");
+  const sectionId = role === "student" ? optional(form, "section_id") : null;
+  if (sectionId) {
+    const [section, term] = await Promise.all([getSection(sectionId), getCurrentTerm()]);
+    if (!section || !term || !sectionFitsPlacement(section, { term_id: term.id }, programId)) fail(back, "That section is not in the chosen program this term.");
+  }
 
   const error = await createUser(me, {
     role,
@@ -124,7 +132,7 @@ export async function createAccount(form: FormData) {
     password,
     program_id: role === "hte" || role === "admin" || role === "ospge" ? null : programId,
     student_number: studentNumber,
-    section: optional(form, "section"),
+    section_id: sectionId,
     year_level: num(form, "year_level"),
     hte_id: role === "hte" ? hteId : null,
     position: optional(form, "position"),
@@ -134,7 +142,11 @@ export async function createAccount(form: FormData) {
   done(back, `Account created for ${name}. Share the email and temporary password with them.`);
 }
 
-/** Bulk student import. One student per line: full name, email, student number, section. */
+/**
+ * Bulk student import. One student per line: full name, email, student number, section.
+ * The section must already exist for the program this term (Sections page); an unknown name
+ * refuses that line, so a typo never makes a second section (DUR-2).
+ */
 export async function importStudents(form: FormData) {
   const me = await requireStaff();
   const back = "/coordinator/accounts";
@@ -156,6 +168,11 @@ export async function importStudents(form: FormData) {
   const { data: existingUsers } = emails.length ? await db().from("users").select("email").in("email", emails) : { data: [] };
   const already = new Set((existingUsers ?? []).map((u) => String(u.email).toLowerCase()));
 
+  const term = await getCurrentTerm();
+  const sectionByName = new Map(
+    (term?.is_current ? await listSections({ termId: term.id, programIds: [programId] }) : []).map((s) => [s.name.toLowerCase(), s.id]),
+  );
+
   const errors: string[] = [];
   let created = 0;
   let skipped = 0;
@@ -169,6 +186,12 @@ export async function importStudents(form: FormData) {
       skipped += 1;
       continue;
     }
+    const sectionName = section ? normalizeSectionName(section) : null;
+    const sectionId = sectionName ? sectionByName.get(sectionName.toLowerCase()) : null;
+    if (section && !sectionId) {
+      errors.push(`${email}: no section named "${section}" this term`);
+      continue;
+    }
     const error = await createUser(me, {
       role: "student",
       name,
@@ -176,7 +199,7 @@ export async function importStudents(form: FormData) {
       password,
       program_id: programId,
       student_number: studentNo,
-      section: section || null,
+      section_id: sectionId ?? null,
       year_level: null,
       hte_id: null,
       position: null,
@@ -268,6 +291,12 @@ export async function updatePlacement(form: FormData) {
   if (repId && (!companyId || !(await supervisorAtCompany(repId, companyId)))) {
     fail(back, "That company supervisor does not work at the chosen company. Save the company first, then pick its supervisor.");
   }
+  // Section (DUR-2): only one of this student's program in the placement's term.
+  const sectionId = optional(form, "section_id");
+  if (sectionId) {
+    const section = await getSection(sectionId);
+    if (!section || !sectionFitsPlacement(section, placement, student.program_id)) fail(back, "That section is not in this student's program and term.");
+  }
   let warning = "";
   if (adviserId && adviserId !== placement.adviser_id) {
     const [{ data: adviser }, { count }] = await Promise.all([
@@ -292,6 +321,7 @@ export async function updatePlacement(form: FormData) {
       start_date: startDate,
       end_date: endDate,
       required_hours: requiredHours,
+      section_id: sectionId,
       updated_at: new Date().toISOString(),
     })
     .eq("placement_id", placement.id);
@@ -774,4 +804,89 @@ export async function saveAssessment(form: FormData) {
   if (error) fail(back, error.message);
   await audit(me, "assessment.save", "skill_assessment", id, { program_id: programId, items: items.length });
   done(back, `Assessment saved with ${items.length} items.`);
+}
+
+// ------------------------------------------------------------------ sections (DUR-2)
+// A coordinator manages the sections of their own program in the current term; an admin, every program's.
+// Sections only group students (aike, 2026-11-27).
+
+const SECTIONS = "/coordinator/sections";
+
+/** Loads a section the signed-in staff member may change, or stops with a message. */
+async function sectionForStaff(me: Profile, sectionId: string, back: string): Promise<Section> {
+  const section = await getSection(sectionId || null);
+  if (!section || (me.role !== "admin" && section.program_id !== me.program_id)) fail(back, "That section is outside your program.");
+  return section;
+}
+
+export async function createSection(form: FormData) {
+  const me = await requireStaff();
+  const programId = me.role === "admin" ? optional(form, "program_id") : me.program_id;
+  if (!programId) fail(SECTIONS, "Choose a program.");
+  const term = await getCurrentTerm();
+  if (!term || !term.is_current) fail(SECTIONS, "No current term. The administrator sets one in Settings.");
+  const name = normalizeSectionName(str(form, "name"));
+  if (!name) fail(SECTIONS, "Section names are 1 to 40 characters.");
+  if (sectionNameTaken(await listSections({ termId: term.id, programIds: [programId] }), name)) fail(SECTIONS, `${name} already exists this term.`);
+  const result = await db().from("section").insert({ program_id: programId, term_id: term.id, name }).select("section_id").single();
+  check(result, SECTIONS, `${name} already exists this term.`);
+  await audit(me, "section.create", "section", result.data?.section_id ?? null, { name, program_id: programId, term_id: term.id });
+  done(SECTIONS, `Section ${name} added.`);
+}
+
+export async function renameSection(form: FormData) {
+  const me = await requireStaff();
+  const section = await sectionForStaff(me, str(form, "section_id"), SECTIONS);
+  const name = normalizeSectionName(str(form, "name"));
+  if (!name) fail(SECTIONS, "Section names are 1 to 40 characters.");
+  if (name === section.name) done(SECTIONS, "Nothing changed.");
+  if (sectionNameTaken(await listSections({ termId: section.term_id, programIds: [section.program_id] }), name, section.id)) fail(SECTIONS, `${name} already exists this term.`);
+  check(await db().from("section").update({ name }).eq("section_id", section.id), SECTIONS, `${name} already exists this term.`);
+  await audit(me, "section.rename", "section", section.id, { from: section.name, to: name });
+  done(SECTIONS, `${section.name} renamed to ${name}.`);
+}
+
+export async function deleteSection(form: FormData) {
+  const me = await requireStaff();
+  const section = await sectionForStaff(me, str(form, "section_id"), SECTIONS);
+  const { count } = await db().from("placement").select("placement_id", { count: "exact", head: true }).eq("section_id", section.id);
+  if (!canDeleteSection(count ?? 0)) fail(SECTIONS, `Move its ${count} student${count === 1 ? "" : "s"} to another section first.`);
+  check(await db().from("section").delete().eq("section_id", section.id), SECTIONS);
+  await audit(me, "section.delete", "section", section.id, { name: section.name });
+  done(SECTIONS, `Section ${section.name} deleted.`);
+}
+
+/** Puts the ticked students (placement_id, repeated) in one section, or takes them out of theirs (section_id "none"). */
+export async function assignSection(form: FormData) {
+  const me = await requireStaff();
+  const back = backPath(form, "/coordinator/students");
+  const ids = Array.from(new Set(form.getAll("placement_id").map(String).filter(Boolean)));
+  if (!ids.length) fail(back, "Tick at least one student first.");
+  if (ids.length > 500) fail(back, "Move up to 500 students at a time.");
+  const choice = parseSectionChoice(optional(form, "section_id"));
+  if (!choice) fail(back, "Choose a section to move the ticked students to.");
+  const section = "sectionId" in choice ? await sectionForStaff(me, choice.sectionId, back) : null;
+
+  // Only placements the staff member covers; others are ignored as if they were not ticked.
+  const scope = await staffStudentFilter(me);
+  const { data } = await db().from("placement").select("placement_id, student_id, term_id").in("placement_id", ids);
+  const placements = ((data ?? []) as { placement_id: string; student_id: string; term_id: string | null }[]).filter((p) => !scope || scope.includes(p.student_id));
+  if (!placements.length) fail(back, "None of those students are in your program.");
+  const { data: students } = await db().from("student").select("student_id, program_id").in("student_id", placements.map((p) => p.student_id));
+  const programOf = new Map(((students ?? []) as { student_id: string; program_id: string }[]).map((s) => [s.student_id, s.program_id]));
+  const rows = placements.map((p) => ({ ...p, programId: programOf.get(p.student_id) ?? null }));
+
+  let fit = rows;
+  let skipped = 0;
+  if (section) {
+    const split = splitByProgram(rows, section.program_id);
+    fit = split.fit.filter((r) => sectionFitsPlacement(section, r, r.programId));
+    skipped = rows.length - fit.length;
+  }
+  if (!fit.length) fail(back, `None of the ticked students can join ${section?.name ?? "that section"}: they are in another program or term.`);
+  check(await db().from("placement").update({ section_id: section?.id ?? null, updated_at: new Date().toISOString() }).in("placement_id", fit.map((r) => r.placement_id)), back);
+  await audit(me, "section.assign", "section", section?.id ?? null, { count: fit.length, skipped });
+  const who = `${fit.length} student${fit.length === 1 ? "" : "s"}`;
+  const skippedText = skipped ? ` Skipped ${skipped} from another program or term.` : "";
+  done(back, section ? `Moved ${who} to ${section.name}.${skippedText}` : `Took ${who} out of their section.`);
 }

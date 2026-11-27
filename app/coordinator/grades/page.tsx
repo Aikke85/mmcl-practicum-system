@@ -2,10 +2,11 @@ import Link from "next/link";
 import { Download } from "lucide-react";
 import { BUTTON, BUTTON_BASE } from "@/components/ui/button-styles";
 import { Card } from "@/components/ui/Card";
-import { Empty, Input, Table, Td } from "@/components/ui/Form";
+import { Button, Empty, Input, Select, Table, Td } from "@/components/ui/Form";
 import { GradeSheetSave } from "@/components/practicum/GradeSheetSave";
 import { saveGradeSheet } from "@/app/coordinator/actions";
-import { coordinatorGradeSheet } from "@/lib/coordinator";
+import { coordinatorGradeSheet, filterStudentRows } from "@/lib/coordinator";
+import { listPrograms, listSections } from "@/lib/db";
 import { MAX_GRADE } from "@/lib/grade-rules";
 import type { PageProps } from "@/lib/flash";
 
@@ -24,7 +25,13 @@ const RESULT: Record<string, { text: string; tone: string }> = {
 // consolidated evaluations, into the Official Grade Sheet. Until now that was one student at a time.
 export default async function CoordinatorGradesPage(props: PageProps) {
   const searchParams = await props.searchParams;
-  const { me, term, rows } = await coordinatorGradeSheet();
+  const { me, term, rows: allRows } = await coordinatorGradeSheet();
+  const isAdmin = me.role === "admin";
+  // Section filter (DUR-2): a section id, "none", or empty for every student.
+  const section = searchParams?.section ?? "";
+  const [sections, programs] = term?.is_current ? await Promise.all([listSections({ termId: term.id, programIds: isAdmin ? null : [me.program_id ?? ""] }), listPrograms()]) : [[], []];
+  const codeOf = new Map(programs.map((p) => [p.id, p.code]));
+  const rows = filterStudentRows(allRows, { section });
   const canEncode = me.role === "coordinator" && Boolean(me.coordinator_id);
   const results = new Map(
     (searchParams?.r ?? "")
@@ -34,7 +41,7 @@ export default async function CoordinatorGradesPage(props: PageProps) {
   );
 
   const download = (
-    <a href="/api/export/grades" className={`${BUTTON_BASE} ${BUTTON.secondary} whitespace-nowrap`} download aria-label="Download grade sheet (CSV)">
+    <a href={`/api/export/grades${section ? `?section=${encodeURIComponent(section)}` : ""}`} className={`${BUTTON_BASE} ${BUTTON.secondary} whitespace-nowrap`} download aria-label="Download grade sheet (CSV)">
       <Download className="h-4 w-4" aria-hidden="true" />
       <span className="sm:hidden">Download CSV</span>
       <span className="hidden sm:inline">Download grade sheet (CSV)</span>
@@ -49,8 +56,22 @@ export default async function CoordinatorGradesPage(props: PageProps) {
       </p>
       <p className="mb-4 text-xs text-muted-light">Project layout, not the official grade sheet template (not provided yet). The grading scale is not confirmed, so the grade is free text.</p>
       {!canEncode && <p className="mb-4 rounded-lg border border-warn/20 bg-warn-soft px-4 py-2.5 text-sm text-warn">Only the program&apos;s practicum coordinator encodes final grades. You can view and download the sheet.</p>}
+      <form method="get" className="mb-4 flex flex-wrap items-end gap-2">
+        <div className="w-full sm:w-60">
+          <Select aria-label="Section" name="section" defaultValue={section}>
+            <option value="">All sections</option>
+            <option value="none">No section</option>
+            {sections.map((s) => (
+              <option key={s.id} value={s.id}>
+                {isAdmin ? `${codeOf.get(s.program_id) ?? "?"} · ${s.name}` : s.name}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <Button variant="secondary">Filter</Button>
+      </form>
       {rows.length === 0 ? (
-        <Empty>No students this term.</Empty>
+        <Empty>{section ? "No students in this section." : "No students this term."}</Empty>
       ) : (
         <form action={saveGradeSheet}>
           <Table label="Grade sheet" head={["Student", "Adviser evaluation", "Supervisor evaluation", "Documents", "Presentation", "Final grade"]}>
@@ -68,6 +89,7 @@ export default async function CoordinatorGradesPage(props: PageProps) {
                     <p className="text-[11px] text-muted-light">
                       {r.student.student_no ?? "No student no."}
                       {me.role === "admin" && r.program?.code ? ` · ${r.program.code}` : ""}
+                      {r.section ? ` · ${r.section.name}` : ""}
                     </p>
                   </Td>
                   <Td>{r.adviser_eval ?? <span className="text-muted-light">Not yet</span>}</Td>

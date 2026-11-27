@@ -36,7 +36,7 @@ test.describe("coordinator Students monitoring sheet", () => {
   test("shows company, supervisor, dates, adviser visit, hours and documents per student", async ({ page }) => {
     await page.goto("/coordinator/students");
     const table = page.getByRole("region", { name: "Students" });
-    await expect(table.locator("thead th")).toHaveText(["Student", "Status", "Company", "Dates", "Adviser", "Hours", "Documents", "Grade", ""]);
+    await expect(table.locator("thead th")).toHaveText(["", "Student", "Status", "Company", "Dates", "Adviser", "Hours", "Documents", "Grade", ""]);
     const gian = table.locator("tr", { hasText: "Gian Student" });
     await expect(gian).toContainText(/\d+ of \d+ approved/);
     await expect(gian).toContainText(/Last visit|No visit yet/);

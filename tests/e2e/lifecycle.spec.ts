@@ -68,7 +68,7 @@ test("OSPGE adds a partner company, then its active MOA on the MOA page", async 
 test("coordinator creates the student and the company supervisor", async () => {
   const p = await as("coordinator");
   for (const [role, values] of [
-    ["student", { full_name: UAT.studentName, email: UAT.studentEmail, password: PASSWORD, student_no: "UAT-0001", section: "BSIT-4A" }],
+    ["student", { full_name: UAT.studentName, email: UAT.studentEmail, password: PASSWORD, student_no: "UAT-0001" }],
     ["hte", { full_name: UAT.supervisorName, email: UAT.supervisorEmail, password: PASSWORD, company_id: "", position: "UAT Manager" }],
   ] as const) {
     await go(p, "/coordinator/accounts");

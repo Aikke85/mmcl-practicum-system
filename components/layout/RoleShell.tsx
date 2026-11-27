@@ -12,6 +12,7 @@ import {
   GraduationCap,
   HelpCircle,
   History,
+  Layers,
   LayoutDashboard,
   ListChecks,
   MapPin,
@@ -61,6 +62,7 @@ const NAV: Record<Exclude<Role, "admin">, { tag: string; items: NavItem[] }> = {
     items: [
       { label: "Dashboard", href: "/coordinator", icon: LayoutDashboard, mobile: true, short: "Home" },
       { label: "Students", href: "/coordinator/students", icon: Users, group: "Students", mobile: true },
+      { label: "Sections", href: "/coordinator/sections", icon: Layers, group: "Students" },
       { label: "Endorsements", href: "/coordinator/endorsements", icon: FileSignature, group: "Students" },
       { label: "Requirements", href: "/coordinator/requirements", icon: ClipboardList, group: "Students" },
       { label: "Grade sheet", href: "/coordinator/grades", icon: GraduationCap, group: "Students", short: "Grades" },

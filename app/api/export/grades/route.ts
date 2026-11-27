@@ -1,7 +1,7 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { audit } from "@/lib/audit";
-import { coordinatorGradeSheet, gradeSheetCsvRows } from "@/lib/coordinator";
+import { coordinatorGradeSheet, filterStudentRows, gradeSheetCsvRows } from "@/lib/coordinator";
 import { listPrograms } from "@/lib/db";
 import { toCsv } from "@/lib/reports";
 import { todayManila } from "@/lib/time";
@@ -10,12 +10,13 @@ export const dynamic = "force-dynamic";
 
 // The class grade sheet as CSV (opens in Excel). Same scope as /coordinator/grades (coordinatorRows):
 // own program for a coordinator, every program for an admin. Project layout, not the official template.
-export async function GET() {
+export async function GET(request: NextRequest) {
   const me = await getCurrentProfile();
   if (!me || (me.role !== "coordinator" && me.role !== "admin")) return new NextResponse("Forbidden", { status: 403 });
 
   const { term, rows } = await coordinatorGradeSheet();
-  const out = gradeSheetCsvRows(rows);
+  // ?section= : the same section filter as the page (DUR-2).
+  const out = gradeSheetCsvRows(filterStudentRows(rows, { section: request.nextUrl.searchParams.get("section") ?? "" }));
   const csv = toCsv(out);
 
   const program = me.role === "admin" ? "all" : ((await listPrograms()).find((p) => p.id === me.program_id)?.code ?? "program");

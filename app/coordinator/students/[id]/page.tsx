@@ -7,7 +7,7 @@ import { RequirementList } from "@/components/practicum/Requirements";
 import { EvaluationView, VisitList } from "@/components/practicum/Evaluations";
 import { Section, StaffLead, type Todo } from "@/components/practicum/StaffLead";
 import { FormSheet, StatusText } from "@/components/practicum/StudentUi";
-import { listCompanies, listCriteria, listProfiles } from "@/lib/db";
+import { listCompanies, listCriteria, listProfiles, listSections } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
 import { staffCovers } from "@/lib/access";
 import { CLUSTER_LABEL, ENDORSEMENT_LABEL, MESSAGING_ENABLED, JOURNAL_STATUS, MOA_LABEL, STATUSES, STATUS_LABEL } from "@/lib/constants";
@@ -27,16 +27,18 @@ export default async function CoordinatorStudentPage(props: PageProps & { params
 
   // The access check and the page's pick-lists don't depend on each other: run them together.
   // Nothing is shown until the check has passed.
-  const [covers, companies, advisers, supervisors, criteria, assessment] = await Promise.all([
+  const [covers, companies, advisers, supervisors, criteria, assessment, allSections] = await Promise.all([
     staffCovers(me, b.placement.student_id),
     listCompanies(),
     listProfiles({ role: "faculty", activeOnly: true }),
     listProfiles({ role: "hte", activeOnly: true }),
     listCriteria(),
     getLatestAssessment(b.student.student_id),
+    b.placement.term_id && b.student.program_id ? listSections({ termId: b.placement.term_id, programIds: [b.student.program_id] }) : Promise.resolve([]),
   ]);
   if (!covers) notFound();
   const p = b.placement;
+  const sectionName = allSections.find((s) => s.id === p.section_id)?.name ?? null;
   const back = `/coordinator/students/${p.id}`;
   // Owner decision C2: the grade is locked while any required document is not approved.
   const missingDocs = missingRequirements(b.requirements);
@@ -135,6 +137,16 @@ export default async function CoordinatorStudentPage(props: PageProps & { params
                       {s.full_name}
                     </option>
                   ))}
+              </Select>
+            </Field>
+            <Field label="Section" hint={allSections.length ? undefined : "No sections this term yet: add them on the Sections page."}>
+              <Select name="section_id" defaultValue={p.section_id ?? ""}>
+                <option value="">No section</option>
+                {allSections.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
               </Select>
             </Field>
             <Field label="Position">
@@ -280,7 +292,7 @@ export default async function CoordinatorStudentPage(props: PageProps & { params
             <h3 className="mb-2 text-sm font-bold text-ink">Contact</h3>
             <dl className="space-y-1.5 text-sm">
               <Row label="Student no." value={b.student.student_no} />
-              <Row label="Section" value={b.student.section} />
+              <Row label="Section" value={sectionName} />
               <Row label="Email" value={b.student.email} />
               <Row label="Mobile" value={openForDisplay(b.student.phone_enc)} />
               <Row label="Guardian" value={openForDisplay(b.student.guardian_enc)} />

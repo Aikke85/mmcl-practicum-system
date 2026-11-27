@@ -2,7 +2,8 @@ import { Card } from "@/components/ui/Card";
 import { AccountForm } from "@/components/practicum/AccountForm";
 import { Pill } from "@/components/ui/Pill";
 import { Button, Empty, Field, Flash, Input, Select, Table, Td, Textarea } from "@/components/ui/Form";
-import { listCompanies, listPrograms, listProfiles } from "@/lib/db";
+import { listCompanies, listPrograms, listProfiles, listSections } from "@/lib/db";
+import { getCurrentTerm } from "@/lib/practicum";
 import { requireStaff } from "@/lib/auth";
 import { ROLE_LABEL } from "@/lib/constants";
 import type { PageProps } from "@/lib/flash";
@@ -16,7 +17,8 @@ export default async function AccountsPage(props: PageProps) {
   const me = await requireStaff();
   const isAdmin = me.role === "admin";
   const roleFilter = (searchParams?.role ?? "") as Role | "";
-  const [people, programs, companies] = await Promise.all([listProfiles(roleFilter ? { role: roleFilter } : {}), listPrograms(), listCompanies()]);
+  const [people, programs, companies, term] = await Promise.all([listProfiles(roleFilter ? { role: roleFilter } : {}), listPrograms(), listCompanies(), getCurrentTerm()]);
+  const sections = term?.is_current ? await listSections({ termId: term.id, programIds: isAdmin ? null : [me.program_id ?? ""] }) : [];
   const programCode = new Map(programs.map((p) => [p.id, p.code]));
   const companyName = new Map(companies.map((c) => [c.id, c.name]));
   const creatable: Role[] = isAdmin ? ["student", "faculty", "coordinator", "hte", "ospge", "admin"] : ["student", "faculty", "hte"];
@@ -46,13 +48,14 @@ export default async function AccountsPage(props: PageProps) {
             roles={creatable}
             programs={programs.map((p) => ({ id: p.id, label: `${p.code} · ${p.name}` }))}
             companies={companies.map((c) => ({ id: c.id, label: c.name }))}
+            sections={sections.map((s) => ({ id: s.id, label: isAdmin ? `${programCode.get(s.program_id) ?? "?"} · ${s.name}` : s.name }))}
             fixedProgram={isAdmin ? null : (programCode.get(me.program_id ?? "") ?? "Your program")}
           />
         </Card>
 
         <Card title="Import students">
           <form action={importStudents} className="space-y-3">
-            <Field label="One student per line: full name, email, student number, section">
+            <Field label="One student per line: full name, email, student number, section" hint="The section is optional and must already exist on the Sections page for this term.">
               <Textarea name="rows" rows={6} required placeholder={"Juan Dela Cruz, juan@example.com, 2022-100001, BSIT-4A"} />
             </Field>
             <div className="grid gap-3 sm:grid-cols-2">

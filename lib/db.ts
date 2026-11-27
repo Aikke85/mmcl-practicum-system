@@ -7,6 +7,7 @@ import { todayManila } from "@/lib/time";
 import type {
   Company,
   Criterion,
+  Section,
   Endorsement,
   Evaluation,
   Journal,
@@ -67,7 +68,7 @@ function applyRoleRow(p: Profile, r: Row) {
       student_id: r.student_id,
       program_id: r.program_id,
       student_no: r.student_number,
-      section: r.section ?? null,
+      section: null, // filled from the current placement by getProfile (DUR-2); student.section is no longer used
       year_level: r.year_level ?? null,
       phone_enc: r.phone_enc ?? null,
       address_enc: r.address_enc ?? null,
@@ -105,7 +106,20 @@ async function profilesFromUsers(users: Row[]): Promise<Profile[]> {
 export async function getProfile(userId: string): Promise<Profile | null> {
   const { data } = await db().from("users").select("*").eq("user_id", userId).maybeSingle();
   if (!data) return null;
-  return (await profilesFromUsers([data]))[0];
+  const profile = (await profilesFromUsers([data]))[0];
+  if (profile.role === "student") profile.section = await currentSectionName(profile.student_id);
+  return profile;
+}
+
+/** The name of the section on the student's current-term placement (DUR-2), or null. */
+async function currentSectionName(studentId: string | null): Promise<string | null> {
+  if (!studentId) return null;
+  const { data: term } = await db().from("term").select("term_id").eq("is_current", true).maybeSingle();
+  if (!term) return null;
+  const { data: placement } = await db().from("placement").select("section_id").eq("student_id", studentId).eq("term_id", term.term_id).maybeSingle();
+  if (!placement?.section_id) return null;
+  const { data: section } = await db().from("section").select("name").eq("section_id", placement.section_id).maybeSingle();
+  return section?.name ?? null;
 }
 
 export async function getProfilesByUserIds(ids: string[]): Promise<Profile[]> {
@@ -223,6 +237,29 @@ export async function getCompany(id: string | null) {
   return (await listCompanies([id]))[0] ?? null;
 }
 
+// ------------------------------------------------------------------ sections (DUR-2)
+
+export function mapSection(r: Row): Section {
+  return { id: r.section_id, program_id: r.program_id, term_id: r.term_id, name: r.name };
+}
+
+/** Sections of a term, by name; limited to the given programs when programIds is set. */
+export async function listSections(filter: { termId: string; programIds?: string[] | null }): Promise<Section[]> {
+  let q = db().from("section").select("*").eq("term_id", filter.termId).order("name");
+  if (filter.programIds) {
+    if (!filter.programIds.length) return [];
+    q = q.in("program_id", filter.programIds);
+  }
+  const { data } = await q;
+  return ((data ?? []) as Row[]).map(mapSection);
+}
+
+export async function getSection(id: string | null): Promise<Section | null> {
+  if (!id) return null;
+  const { data } = await db().from("section").select("*").eq("section_id", id).maybeSingle();
+  return data ? mapSection(data) : null;
+}
+
 // ------------------------------------------------------------------ placements
 
 export function mapPlacement(r: Row, grade?: Row): Placement {
@@ -230,6 +267,7 @@ export function mapPlacement(r: Row, grade?: Row): Placement {
     id: r.placement_id,
     student_id: r.student_id,
     term_id: r.term_id ?? null,
+    section_id: r.section_id ?? null,
     status: (r.status ?? "pending") as PlacementStatus,
     company_id: r.hte_id ?? null,
     adviser_id: r.adviser_id ?? null,
