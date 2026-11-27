@@ -25,6 +25,27 @@ echo
 echo "-- Local branch and uncommitted work --"
 git status -sb | head -30
 
+branch=$(git branch --show-current 2>/dev/null)
+if [ -n "$branch" ] && git rev-parse --verify -q "origin/$branch" >/dev/null; then
+  read -r behind ahead < <(git rev-list --left-right --count "origin/$branch...$branch" 2>/dev/null)
+  echo "Local $branch vs origin: ahead $ahead, behind $behind."
+  if [ "${behind:-0}" -gt 0 ]; then
+    echo "BEHIND GitHub (likely pushed from the other machine). Ask aike before running: git pull --ff-only"
+  fi
+fi
+
 echo
-echo "Compare this with section 7 of docs/practicumsystem-handoff.md. If they differ, GitHub wins: tell the user what differs, then update the handoff."
+echo "-- Last 10 commits on this branch --"
+git log --oneline -10
+
+echo
+echo "-- docs/practicumsystem-handoff.md --"
+if [ -f docs/practicumsystem-handoff.md ]; then
+  head -80 docs/practicumsystem-handoff.md
+else
+  echo "(no handoff file)"
+fi
+
+echo
+echo "Compare the GitHub state above with section 7 of the handoff. If they differ, GitHub wins: tell the user what differs, then update the handoff. End the session with /handoff."
 exit 0

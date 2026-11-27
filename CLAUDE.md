@@ -7,6 +7,7 @@ This file contains the project-specific instructions for developing and maintain
 1. Read `docs/status/README.md` only. Note its "Last checked" date; anything newer is in `docs/changes/` and `git log`. Open the files it links (`features-by-role.md`, `to-build-and-decisions.md`, `system-facts.md`) only when the task needs them.
 2. If `docs/practicumsystem-handoff.md` exists, read it: it describes the task in progress from the previous session.
 3. Run `git status` and `git branch --show-current` before editing; the repo is worked on from two machines (see `system-facts.md`), and other sessions may share this folder (see `docs/lessons-learned.md`).
+4. End every session with `/handoff` (`.claude/commands/handoff.md`): checks, handoff rewrite, commit and push on the owner's OK. One feature or concern per session; run it when the context feels heavy, not after it degrades.
 
 ## 1. Project purpose
 Practicum Management System: a web app for managing student practicum (internship) placements and supervision. Six roles (names follow the seniors' E-Practicum, decided by the owner 2026-11-10; role keys in code are unchanged):

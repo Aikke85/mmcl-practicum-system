@@ -30,7 +30,7 @@ Then the Practicum Adviser review, then the Student Intern review.
 - `E2E_PASSWORD` only in the shell for a run, never saved in a file. Reason: keep the password out of the repo.
 
 ## 5. Traps
-- The Ultron plugin hook blocks every `git push` from Claude; aike runs pushes in PowerShell.
+- Ultron plugin removed 2026-11-27; Claude can push again (tested: `git push origin feature/coordinator` → "Everything up-to-date"). Push still only on aike's OK.
 - Full e2e suite NOT run on `d581d7a`, `1337b46` or `9d935d8` (only the subsets in section 2): unverified. Admin view of the new dashboard not checked by hand.
 - SessionStart hook still never seen firing in a new session (this session started outside the project folder): unverified.
 - Supabase client is untyped: tsc misses a wrong column in `.select()`; take names from `mapX` in `lib/db.ts` (lessons-learned 2026-11-24).
