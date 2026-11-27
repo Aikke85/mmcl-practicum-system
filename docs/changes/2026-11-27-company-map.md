@@ -39,4 +39,4 @@ No new practicum rule is added. The map only shows placements, advisers, MOAs an
 - The adviser's "Plain map" toggle is not covered by an e2e test (the coordinator's is).
 - Vercel deployment not checked.
 - Deferred review points (minor): plain map does not list active-MOA companies without coordinates; plain pins are 18 px (under the 24 px touch target); the map re-fits after an assignment; the legend's "No adviser yet" also counts students not on the map; colors repeat after 8 advisers (admin view); the adviser's "Not yet visited" list still includes withdrawn advisees (older code); e2e counts could pass with 0 pins.
-- `components/practicum/CompanyMap.tsx` is no longer used, and the CSP still allows `frame-src https://www.openstreetmap.org` for it; removing both waits for aike's OK.
+- Follow-up (aike's OK, same day): the unused `components/practicum/CompanyMap.tsx` was deleted and `frame-src https://www.openstreetmap.org` removed from the CSP (no page embeds a frame now). Checked: build OK, lint 0 errors, `npm test` 45/45.

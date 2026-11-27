@@ -18,10 +18,9 @@ Defense roadmap (`docs/superpowers/plans/2026-11-27-defense-roadmap.md`): 7 one-
 - Checks on this tree (2026-11-27): `npm run build` OK, `npm run lint` 0 errors 1 old warning, `npm test` 45/45. On a production build after the review fixes: `map.spec.ts` 6/6, `a11y.spec.ts` 54/54.
 
 ## 3. Next, in order
-1. aike pushes (7 commits + this handoff), then checks the Vercel deployment: map tiles load on the live site (CSP), pins on `/coordinator/faculty`.
-2. aike decides: delete the unused `components/practicum/CompanyMap.tsx` and drop `frame-src https://www.openstreetmap.org` from `next.config.mjs` (asked, not yet answered).
+1. Pushed through `796358b` plus the CompanyMap removal; aike checks the Vercel deployment: map tiles load on the live site (CSP), pins on `/coordinator/faculty`.
+2. On the laptop: copy `.claude/user-commands/startup.md` to `~/.claude/commands/` once (PowerShell, in the project folder: `Copy-Item .claude\user-commands\startup.md $HOME\.claude\commands\`), so `/startup` exists there.
 3. Roadmap package 2: Sections (DUR-2).
-   On the laptop: copy `.claude/user-commands/startup.md` to `~/.claude/commands/` once, so `/startup` exists there.
 4. Optional: the deferred map minors (18 px plain pins under the 24 px target, map re-fits after an assignment, plain map doesn't list unlocated companies).
 
 ## 4. Decisions not yet in CLAUDE.md (each needs aike's OK to move there)
