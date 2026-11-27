@@ -1,4 +1,4 @@
-# Handoff (snapshot: 2026-11-24, session close after concern 4)
+# Handoff (snapshot: 2026-11-27, company map built: roadmap package 1, MAP-2 to MAP-7)
 
 ## 0. Check first: this file is a snapshot, GitHub is the current state
 The SessionStart hook (`.claude/hooks/github-state.sh`) prints this at startup; if it didn't, run:
@@ -9,44 +9,41 @@ The SessionStart hook (`.claude/hooks/github-state.sh`) prints this at startup; 
 Compare with section 7. If they differ, GitHub wins: tell aike what differs, then update section 7.
 
 ## 1. Task
-Role-by-role review: Practicum Coordinator first, then Practicum Adviser, then Student Intern, so coordinators stop falling back to Excel. Tie every change to the IRR, the paper or the coordinator interviews. Review doc (9 concerns): https://claude.ai/artifact/BxCDc4ZuxfUbauouK5ZTqn
+Defense roadmap (`docs/superpowers/plans/2026-11-27-defense-roadmap.md`): 7 one-session packages that close the Must gaps in `docs/system-definition.md` (the requirement list; every task needs an ID there). Package 1 (company map) is done. The coordinator review doc (https://claude.ai/artifact/BxCDc4ZuxfUbauouK5ZTqn) concerns 5-9 are folded into the roadmap.
 
 ## 2. Done
-- Concerns 1-2 (monitoring sheet, class grade sheet + CSV): `d581d7a`. e2e 9/9 + 6/6 (2026-11-20).
-- Concern 3 (read-only `/coordinator/partners`): `1337b46`. e2e 8/8, full suite 138/138 (2026-11-21).
-- Concern 4 (dashboard counts link to their lists, placed per company, Status card filled, Students "company" filter, "Documents to review" uses the queue's rule): `9d935d8`. Verified 2026-11-24: production build checked in the browser as the demo coordinator (counts 4/1/1/0 match their lists, phone width no sideways scroll); e2e `dashboard.spec.ts` 5/5; `students-monitoring` + coordinator/OSPGE/admin a11y 34/34. Note: `docs/changes/2026-11-24-coordinator-dashboard-links.md`.
-- Branch decisions moved to `docs/status/system-facts.md`; grade-sheet and review decisions to `to-build-and-decisions.md` (C3, C8).
+- 2026-11-27 (earlier session): `docs/system-definition.md` (49 Must requirements), roadmap and map plan: commit `857c7b1`.
+- 2026-11-27, company map (plan `docs/superpowers/plans/2026-11-27-company-map.md`, executed inline): `5bc5559` pin logic `lib/map.ts`, `459b7fd` Leaflet 1.9.4 + react-leaflet 5.0.0 + CSP `img-src` for OSM tiles, `68a340b` `PracticumMap`/`LeafletMap`, `b8af8d5` coordinator/adviser/student pages, `686797c` e2e `map.spec.ts`, `1907e4d` docs (MAP-2..7 ✅, scoreboard 36/49). Note: `docs/changes/2026-11-27-company-map.md`.
+- Fresh whole-branch review (Opus): 0 critical; 5 important fixed (screen-reader name, stale titles after toggle, cross-program assign in the admin popup, deactivated adviser's students, e2e restore); minors deferred (listed in the change note).
+- Checks on this tree (2026-11-27): `npm run build` OK, `npm run lint` 0 errors 1 old warning, `npm test` 45/45. On a production build after the review fixes: `map.spec.ts` 6/6, `a11y.spec.ts` 54/54.
 
 ## 3. Next, in order
-1. aike pushes, then checks the Vercel deployment (not checked for `d581d7a`, `1337b46` or concern 4: unverified).
-2. Concern 5: list of students whose company said "not accepted".
-3. Concern 6: weekly journal compliance. 4. Concern 7: HTE summary with comments (IRR p.5).
-5. Concern 8: units-remaining qualification (needs registrar data). 6. Concern 9: continuing students across terms (after the defense).
-Then the Practicum Adviser review, then the Student Intern review.
+1. aike pushes (7 commits + this handoff), then checks the Vercel deployment: map tiles load on the live site (CSP), pins on `/coordinator/faculty`.
+2. aike decides: delete the unused `components/practicum/CompanyMap.tsx` and drop `frame-src https://www.openstreetmap.org` from `next.config.mjs` (asked, not yet answered).
+3. Roadmap package 2 (see the roadmap file).
+4. Optional: the deferred map minors (18 px plain pins under the 24 px target, map re-fits after an assignment, plain map doesn't list unlocated companies).
 
-## 4. Decisions not yet in CLAUDE.md (aike, 2026-11-24; each belongs in CLAUDE.md, needs aike's OK)
-- Commit only to `feature/coordinator`, checked out directly. Reason: one branch to track; it is what Vercel deploys.
-- Session close: build, lint, tests → handoff → commit on aike's OK → aike pushes. Stop if a check fails. Reason: every push deploys live.
-- `E2E_PASSWORD` only in the shell for a run, never saved in a file. Reason: keep the password out of the repo.
+## 4. Decisions not yet in CLAUDE.md (each needs aike's OK to move there)
+- From 2026-11-24, still pending: commit only to `feature/coordinator`; session close = checks → handoff → commit on OK → aike pushes; `E2E_PASSWORD` only in the shell.
+- 2026-11-27 (aike): map design as in `system-definition.md` 4.4 (coordinator hotspots + adviser colors, adviser visit checklist, student active-MOA map, plain-map switch). Claude's rulings (plain pins navy, adviser pins colored by visit) are in the change note.
 
 ## 5. Traps
-- Ultron plugin removed 2026-11-27; Claude can push again (tested: `git push origin feature/coordinator` → "Everything up-to-date"). Push still only on aike's OK.
-- Full e2e suite NOT run on `d581d7a`, `1337b46` or `9d935d8` (only the subsets in section 2): unverified. Admin view of the new dashboard not checked by hand.
-- SessionStart hook still never seen firing in a new session (this session started outside the project folder): unverified.
-- Supabase client is untyped: tsc misses a wrong column in `.select()`; take names from `mapX` in `lib/db.ts` (lessons-learned 2026-11-24).
-- Stop `next start`/`next dev` before `next build`; delete `.next` when switching. `audit_log` refuses deletes, so test runs leave rows.
-- Live DB has test leftovers (RETEST companies, "Test New Student") and Gian's pre-lock grade "P" (kept, Q3).
-- Desktop browser pane pauses hidden pages; for long checks use Playwright with Edge (`channel: msedge`).
+- On Windows, stopping a background `npm start` from Claude (TaskStop) leaves `next start` listening on port 3000. Kill the PID on the port and check it is free before `npm run build` (lessons-learned 2026-11-27).
+- Split pin colors and hotspot sizes are proven by unit tests only: the demo data has one company per coordinator/adviser. Unverified on screen.
+- The adviser's "Plain map" toggle has no e2e test (the coordinator's does). Admin view of the map not checked by hand: unverified.
+- `assignAdviser` can still half-assign across programs from the old checkbox form for an admin (pre-existing; the popup no longer can).
+- Full e2e suite not run since before `d581d7a`; only subsets: unverified.
+- Supabase client is untyped: take column names from `mapX` in `lib/db.ts`.
+- `audit_log` refuses deletes, so test runs leave rows. Live DB has test leftovers (RETEST companies, "Test New Student") and Gian's pre-lock grade "P" (kept, Q3).
 - `docs/status/features-by-role.md` contains the demo accounts' password (committed before; not changed).
 
-## 6. State (2026-11-24, before the session-close commit)
-Branch `feature/coordinator` at `24f3d8b`, 2 commits ahead of GitHub (`9d935d8`, `24f3d8b`). Uncommitted: this file, `docs/status/system-facts.md`, `docs/status/to-build-and-decisions.md`. Left out: `test-results/`.
-Checks on this tree (2026-11-24): `npm run build` OK, `npm run lint` 0 errors 1 old warning, `npm test` 34/34.
+## 6. State (2026-11-27, before the session-close commit)
+Branch `feature/coordinator` at `1907e4d`, 7 commits ahead of GitHub, 0 behind. Uncommitted: this file, `docs/status/README.md`, `docs/lessons-learned.md`. Left out: `test-results/`.
 
 ## 7. Branches and deploys (expected after aike's push)
 | Branch | Where | Commit | Role |
 |---|---|---|---|
-| `feature/coordinator` | GitHub | session-close commit on top of `24f3d8b` | Vercel deploys it; concerns 1-4. |
+| `feature/coordinator` | GitHub | session-close commit on top of `1907e4d` | Vercel deploys it; concerns 1-4 + company map. |
 | `main` | GitHub | `e0ba83d` | Initial commit only; kept. |
 | `feature/coordinator` | this PC | same commit | Working branch, checked out. |
 | `uat/coordinator-partners`, `uat/day2`, `claude/jarvis-improve-2026-11-10`, `fix/legion` | this PC only | old | Contained in `feature/coordinator`; not used. Deleting needs aike's OK. |

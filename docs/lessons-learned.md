@@ -6,6 +6,13 @@ Areas used: `git`, `sessions`, `build`, `database`, `tests`.
 
 ---
 
+## 2026-11-27: A stopped `next start` kept running
+- **Area:** build, sessions
+- **What happened:** during the company map work, Claude stopped its background `npm start` with the task-stop tool and moved on. A later `curl http://localhost:3000/login` still returned 200: `next start` was still listening, and the next `npm run build` would have run beside it.
+- **Cause (verified):** on Windows, stopping the background shell ends `npm` but not its child `node ... next start`. The process on port 3000 was found with `Get-NetTCPConnection -LocalPort 3000` and stopped by PID.
+- **Fix:** killed the PID on port 3000 and checked the port was free before each later build.
+- **Rule:** after stopping a dev or production server on Windows, check that port 3000 is free (`Get-NetTCPConnection -LocalPort 3000 -State Listen`) before `npm run build`; kill the PID if not.
+
 ## 2026-11-24: A wrong column name passed every static check
 - **Area:** database
 - **What happened:** while building concern 4, the dashboard's submissions query selected `file_path`; the database column is `file_url` (`mapSubmission` renames it). `tsc`, lint and the build all passed, and the dashboard showed "0 documents to review" while the queue showed 1. Caught before commit by comparing the card with the list it links to.
