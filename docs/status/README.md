@@ -2,7 +2,7 @@
 
 This folder is the team's single list of **what works, what is built but not yet proven, and what is still missing** in the practicum system. Check it before you start any feature, so nobody rebuilds something that already exists.
 
-Last checked: **2026-11-27** for the company map rows in `features-by-role.md` (code and e2e on `feature/coordinator` @ `1907e4d`); everything else **2026-11-21**, against the PC's working tree (base commit `5facaa7` on local `uat/day2`, with uncommitted changes since 2026-11-16) and the live Supabase dev project `practicum-dev`. The live Vercel site still runs `feature/coordinator` @ `9505bf3` (2026-11-12).
+Last checked: **2026-11-27** for the Sections row in `features-by-role.md` (code on `feature/coordinator` @ `d7a6856`, browser test not run) and the company map rows (code and e2e @ `1907e4d`); everything else **2026-11-21**, against the PC's working tree (base commit `5facaa7` on local `uat/day2`, with uncommitted changes since 2026-11-16) and the live Supabase dev project `practicum-dev`. The live Vercel site still runs `feature/coordinator` @ `9505bf3` (2026-11-12).
 
 Work in progress from the last session: see [../practicumsystem-handoff.md](../practicumsystem-handoff.md).
 

@@ -26,7 +26,7 @@ Sync through GitHub: pull before work, push after. `.env.local` must be identica
 
 ## Database (Supabase project `practicum-dev`)
 
-- All 10 migrations in `supabase/migrations/` are applied to the live dev database, and the list matches the repo exactly (checked 2026-11-16 with `list_migrations`): 001, 002, 003, 004, 005 to 008 (2026-11-06), `ospge_role` and `stage_templates` (2026-11-10).
+- All 11 migrations in `supabase/migrations/` are applied to the live dev database, and the list matches the repo exactly (checked 2026-11-27 with `list_migrations`): 001, 002, 003, 004, 005 to 008 (2026-11-06), `ospge_role` and `stage_templates` (2026-11-10), `20261127053733_sections` (2026-11-27, applied with the Supabase MCP; the file is named after the recorded version).
 - Synthetic data only (decision A5). Live counts on 2026-11-16: 13 users (6 students, 2 advisers, 1 coordinator, 2 supervisors, 1 admin, 1 OSPGE), 6 placements, 6 companies, 5 MOAs, 0 postings, 28 checklist items, 0 uploaded blank forms.
 - Don't run `npm run seed` with old data.
 

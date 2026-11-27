@@ -1,4 +1,4 @@
-# Handoff (snapshot: 2026-11-27, company map built: roadmap package 1, MAP-2 to MAP-7)
+# Handoff (snapshot: 2026-11-27, sections built: roadmap package 2, DUR-2)
 
 ## 0. Check first: this file is a snapshot, GitHub is the current state
 The SessionStart hook (`.claude/hooks/github-state.sh`) prints this at startup; if it didn't, run:
@@ -9,41 +9,41 @@ The SessionStart hook (`.claude/hooks/github-state.sh`) prints this at startup; 
 Compare with section 7. If they differ, GitHub wins: tell aike what differs, then update section 7.
 
 ## 1. Task
-Defense roadmap (`docs/superpowers/plans/2026-11-27-defense-roadmap.md`): 7 one-session packages that close the Must gaps in `docs/system-definition.md` (the requirement list; every task needs an ID there). Package 1 (company map) is done. The coordinator review doc (https://claude.ai/artifact/BxCDc4ZuxfUbauouK5ZTqn) concerns 5-9 are folded into the roadmap.
+Defense roadmap (`docs/superpowers/plans/2026-11-27-defense-roadmap.md`). Package 1 (map) ✅. Package 2 (Sections, DUR-2) is built but not proven in the browser, so DUR-2 stays ⚠️. Scoreboard: **36/49 Must done** (unchanged).
 
 ## 2. Done
-- 2026-11-27 (earlier session): `docs/system-definition.md` (49 Must requirements), roadmap and map plan: commit `857c7b1`.
-- 2026-11-27, company map (plan `docs/superpowers/plans/2026-11-27-company-map.md`, executed inline): `5bc5559` pin logic `lib/map.ts`, `459b7fd` Leaflet 1.9.4 + react-leaflet 5.0.0 + CSP `img-src` for OSM tiles, `68a340b` `PracticumMap`/`LeafletMap`, `b8af8d5` coordinator/adviser/student pages, `686797c` e2e `map.spec.ts`, `1907e4d` docs (MAP-2..7 ✅, scoreboard 36/49). Note: `docs/changes/2026-11-27-company-map.md`.
-- Fresh whole-branch review (Opus): 0 critical; 5 important fixed (screen-reader name, stale titles after toggle, cross-program assign in the admin popup, deactivated adviser's students, e2e restore); minors deferred (listed in the change note).
-- Checks on this tree (2026-11-27): `npm run build` OK, `npm run lint` 0 errors 1 old warning, `npm test` 45/45. On a production build after the review fixes: `map.spec.ts` 6/6, `a11y.spec.ts` 54/54.
+- 2026-11-27 (earlier session): company map, MAP-2 to MAP-7 ✅ (`5bc5559`..`1907e4d`, `cabb9b6`).
+- 2026-11-27, sections (design `docs/superpowers/specs/2026-11-27-sections-design.md`, plan `docs/superpowers/plans/2026-11-27-sections.md`), commit `d7a6856`: `section` table per program and term + `placement.section_id`; migration `20261127053733_sections` applied to practicum-dev with aike's OK (5 sections, 8 placements backfilled from `student.section`, RLS on). Sections page, bulk "Move selected" and per-student picker, section filter on Students, Grade sheet and both CSVs, SIP report uses the term's section, account form and import pick an existing section. Note: `docs/changes/2026-11-27-sections.md`.
+- Fresh whole-change review (Opus): access checks sound; fixed the bulk picker defaulting to "No section" and the broken `lifecycle.spec.ts` field.
+- Checks on this tree (2026-11-27): `npm run build` OK, `npm run lint` 0 errors 1 old warning, `npm test` 58/58. **E2E not run** (aike skipped them).
 
 ## 3. Next, in order
-1. Pushed through `796358b` plus the CompanyMap removal; aike checks the Vercel deployment: map tiles load on the live site (CSP), pins on `/coordinator/faculty`.
-2. On the laptop: copy `.claude/user-commands/startup.md` to `~/.claude/commands/` once (PowerShell, in the project folder: `Copy-Item .claude\user-commands\startup.md $HOME\.claude\commands\`), so `/startup` exists there.
-3. Roadmap package 2: Sections (DUR-2).
-4. Optional: the deferred map minors (18 px plain pins under the 24 px target, map re-fits after an assignment, plain map doesn't list unlocated companies).
+1. Run the browser tests with `E2E_PASSWORD` in the shell on a production build: `npx playwright test sections.spec.ts lifecycle.spec.ts a11y.spec.ts grade-sheet.spec.ts students-monitoring.spec.ts`. If they pass: DUR-2 sections part ✅ in `system-definition.md` and `features-by-role.md` (terms part stays 🟡 until package 6), recount the scoreboard.
+2. ⏸ aike: push `d7a6856` and the handoff commit, then check the Vercel deployment (Sections in the Students menu).
+3. ⏸ aike: should `scripts/seed.mjs` and `scripts/uat-data.mjs` create sections? Today they write only `student.section`, so a re-seeded database has no sections.
+4. Roadmap package 3: pre-practicum gaps (PRE-1, PRE-3, PRE-8).
+5. On the laptop, once: `Copy-Item .claude\user-commands\startup.md $HOME\.claude\commands\`.
 
 ## 4. Decisions not yet in CLAUDE.md (each needs aike's OK to move there)
-- None open. On 2026-11-27 aike had CLAUDE.md updated: section 1a (system definition and roadmap as the scope), the 2026-11-24 branch/push rules, `E2E_PASSWORD` in the shell only, the port-3000 check, and `/startup`'s master copy in `.claude/user-commands/`.
-- Map design details and Claude's map rulings are in `docs/changes/2026-11-27-company-map.md`.
+- Migrations applied with the Supabase MCP get a version stamped by the server; rename the repo file to that version (done for `20261127053733`, as for `ospge_role`). Reason: keeps `list_migrations` and the repo identical.
+- Claude's calls in the Sections design (in the change note): an unknown section name in the import is refused; `student.section` kept but unused; saving the grade sheet drops the section filter.
 
 ## 5. Traps
-- On Windows, stopping a background `npm start` from Claude (TaskStop) leaves `next start` listening on port 3000. Kill the PID on the port and check it is free before `npm run build` (lessons-learned 2026-11-27).
-- Split pin colors and hotspot sizes are proven by unit tests only: the demo data has one company per coordinator/adviser. Unverified on screen.
-- The adviser's "Plain map" toggle has no e2e test (the coordinator's does). Admin view of the map not checked by hand: unverified.
-- `assignAdviser` can still half-assign across programs from the old checkbox form for an admin (pre-existing; the popup no longer can).
-- Full e2e suite not run since before `d581d7a`; only subsets: unverified.
+- Sections are **unverified in the browser**: `sections.spec.ts` (6 tests) and the edited `lifecycle`, `a11y`, `students-monitoring` specs have not run.
+- Deferred minors (change note): forged posts can remove, rename or delete a past term's section; `createUser` ignores an error writing the new placement's section; an admin posting an unknown program sees a raw foreign-key message.
+- On Windows, a stopped background `npm start` can keep port 3000; check it is free before `npm run build` (lessons-learned 2026-11-27).
+- From the map session, still unverified: split pin colors on screen, the adviser "Plain map" toggle, the admin map view; full e2e suite not run since before `d581d7a`.
 - Supabase client is untyped: take column names from `mapX` in `lib/db.ts`.
 - `audit_log` refuses deletes, so test runs leave rows. Live DB has test leftovers (RETEST companies, "Test New Student") and Gian's pre-lock grade "P" (kept, Q3).
 - `docs/status/features-by-role.md` contains the demo accounts' password (committed before; not changed).
 
 ## 6. State (2026-11-27, session close)
-Branch `feature/coordinator`: map work and handoff pushed (`be6852a`, 0 ahead/behind at that point). Then CLAUDE.md, `/handoff`, `/startup` (master copy) and the roadmap were updated for the session workflow: see the commit after `be6852a`. Left out: `test-results/`. Checks on `be6852a`: build OK, lint 0 errors, `npm test` 45/45.
+Branch `feature/coordinator` at `d7a6856` plus the handoff commit, ahead of GitHub until aike pushes. Left out: `test-results/`. Checks on this tree: build OK, lint 0 errors, `npm test` 58/58; e2e not run.
 
 ## 7. Branches and deploys (expected after aike's push)
 | Branch | Where | Commit | Role |
 |---|---|---|---|
-| `feature/coordinator` | GitHub | workflow commit on top of `be6852a` | Vercel deploys it; concerns 1-4 + company map. |
+| `feature/coordinator` | GitHub | handoff commit on top of `d7a6856` | Vercel deploys it; concerns 1-4, company map, sections. |
 | `main` | GitHub | `e0ba83d` | Initial commit only; kept. |
 | `feature/coordinator` | this PC | same commit | Working branch, checked out. |
 | `uat/coordinator-partners`, `uat/day2`, `claude/jarvis-improve-2026-11-10`, `fix/legion` | this PC only | old | Contained in `feature/coordinator`; not used. Deleting needs aike's OK. |
