@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Button, Flash, Input, Select } from "@/components/ui/Form";
-import { CompanyMap } from "@/components/practicum/CompanyMap";
+import { PracticumMap } from "@/components/practicum/PracticumMap";
 import { EmptyLine, PageSection, Sheet, StatusText } from "@/components/practicum/StudentUi";
 import { requireRole } from "@/lib/auth";
 import { CLUSTER_LABEL, OJT_TYPE_LABEL, levelWord } from "@/lib/constants";
@@ -8,6 +8,7 @@ import { alignment, compareFit, getLatestAssessment, recommend, type Alignment }
 import { ensureCurrentPlacement } from "@/lib/practicum";
 import { formatDate, type PageProps } from "@/lib/flash";
 import { getCompany, listCompanies, listPostings } from "@/lib/db";
+import { plainPins } from "@/lib/map";
 import { todayManila } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
@@ -192,7 +193,7 @@ export default async function CompaniesPage(props: PageProps) {
 
       <PageSection id="map" title="Where they are">
         <div className="overflow-hidden rounded-[8px] border border-border bg-white p-3">
-          <CompanyMap companies={recs.map((r) => r.company)} />
+          <PracticumMap views={[{ key: "plain", label: "Map", pins: plainPins(companies, open) }]} emptyText="No partner company has a location yet." />
         </div>
       </PageSection>
     </>

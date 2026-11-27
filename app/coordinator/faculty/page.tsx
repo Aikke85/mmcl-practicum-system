@@ -2,8 +2,10 @@ import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
 import { Button, Empty, Field, Flash, Select, Table, Td } from "@/components/ui/Form";
-import { CompanyMap } from "@/components/practicum/CompanyMap";
-import { listProfiles, queryPlacements } from "@/lib/db";
+import { PracticumMap } from "@/components/practicum/PracticumMap";
+import { listCompanies, listPostings, listProfiles, queryPlacements } from "@/lib/db";
+import { adviserColors, coordinatorPins, legend, mapAdvisers, plainPins, unlocatedCompanies } from "@/lib/map";
+import { todayManila } from "@/lib/time";
 import { coordinatorRows } from "@/lib/coordinator";
 import type { PageProps } from "@/lib/flash";
 import { assignAdviser } from "@/app/coordinator/actions";
@@ -14,18 +16,45 @@ export default async function FacultyAssignmentPage(props: PageProps) {
   const searchParams = await props.searchParams;
   const { me, term, rows } = await coordinatorRows();
   // Loads count every program's active students this term (deactivated students are left out).
-  const [allAdvisers, allPlacements] = await Promise.all([
-    listProfiles({ role: "faculty", activeOnly: true }),
+  const [allAdvisers, allPlacements, companies, postings] = await Promise.all([
+    listProfiles({ role: "faculty" }),
     term ? queryPlacements({ termId: term.id }) : Promise.resolve([]),
+    listCompanies(),
+    listPostings({ openOnly: true }),
   ]);
-  const advisers = allAdvisers.filter((a) => a.adviser_id && (me.role === "admin" || a.program_id === me.program_id));
+  // Deactivated advisers are kept for the map only (their students keep a color, review I-5).
+  const programAdvisers = allAdvisers.filter((a) => a.adviser_id && (me.role === "admin" || a.program_id === me.program_id));
+  const advisers = programAdvisers.filter((a) => a.active);
   const load = new Map<string, number>();
   for (const p of allPlacements) if (p.adviser_id) load.set(p.adviser_id, (load.get(p.adviser_id) ?? 0) + 1);
   const unassigned = rows.filter((r) => !r.adviser_id && r.status !== "withdrawn");
 
+  // Company map (MAP-5 to MAP-7): this term's students by company, colored by adviser.
+  const mapAdviserList = mapAdvisers(rows, programAdvisers);
+  const colors = adviserColors(mapAdviserList.map((a) => a.adviserId));
+  const loadLabel = (a: (typeof advisers)[number]) => `${a.full_name} (${load.get(a.adviser_id!) ?? 0} of max ${a.max_load ?? "?"})`;
+  const today = todayManila();
+  // The plain map shows what a student of this program sees (admins: every program).
+  const openPostings = postings.filter(
+    (p) => (me.role === "admin" || p.program_id === null || p.program_id === me.program_id) && (!p.closes_on || p.closes_on >= today),
+  );
+
   return (
     <>
       <Flash searchParams={searchParams} />
+      <Card title="Where your students are">
+        <PracticumMap
+          views={[
+            { key: "assignments", label: "Assignments", pins: coordinatorPins(rows, colors) },
+            { key: "plain", label: "Plain map", pins: plainPins(companies, openPostings) },
+          ]}
+          legend={legend(rows, mapAdviserList, colors)}
+          unlocated={unlocatedCompanies(rows)}
+          assign={{ advisers: advisers.map((a) => ({ adviserId: a.adviser_id!, label: loadLabel(a), programId: a.program_id })) }}
+          emptyText="None of your students has a company with a location yet."
+        />
+      </Card>
+
       <Card title={`Assign an adviser (${unassigned.length} students unassigned)`}>
         {unassigned.length === 0 ? (
           <Empty>Every student has an adviser.</Empty>
@@ -38,7 +67,7 @@ export default async function FacultyAssignmentPage(props: PageProps) {
                 </option>
                 {advisers.map((a) => (
                   <option key={a.id} value={a.adviser_id!}>
-                    {a.full_name} ({load.get(a.adviser_id!) ?? 0} of max {a.max_load ?? "?"})
+                    {loadLabel(a)}
                   </option>
                 ))}
               </Select>
@@ -91,10 +120,6 @@ export default async function FacultyAssignmentPage(props: PageProps) {
             })}
           </Table>
         )}
-      </Card>
-
-      <Card title="Where students are placed">
-        <CompanyMap companies={Array.from(new Map(rows.filter((r) => r.company).map((r) => [r.company!.id, r.company!])).values())} />
       </Card>
     </>
   );
