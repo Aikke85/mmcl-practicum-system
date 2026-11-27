@@ -88,7 +88,7 @@ test.describe("coordinator sections", () => {
     const id = (await sectionId(NAME))!;
 
     await page.goto("/coordinator/students");
-    await page.getByRole("checkbox", { name: "Select Gian Student", exact: true }).check();
+    await page.getByRole("checkbox", { name: "Select Gian Student" }).check();
     await page.getByRole("checkbox", { name: `Select ${other.name}`, exact: true }).check();
     await page.getByLabel("Section for the ticked students").selectOption({ label: NAME });
     const r = await submit(page, page.getByRole("button", { name: "Move selected" }));
