@@ -1,0 +1,19 @@
+# Defense roadmap: closing the must-have gaps
+
+**Spec:** `docs/system-definition.md` (approved by aike 2026-11-27). Scoreboard at start: 30 of 49 must-haves done; 12 partly; 7 missing.
+**Deadline:** capstone defense, about mid-January 2027.
+
+One package per session (CLAUDE.md: one feature or concern per session). Each package gets its own detailed plan in this folder when it starts. A package is finished when every requirement in it passes its "Done means" check and `system-definition.md` is updated with the new status and scoreboard.
+
+| # | Package | Requirements | Why this order | Target |
+|---|---|---|---|---|
+| 1 | **Company map** | MAP-2 to MAP-7 | Largest gap (6 missing); aike calls it critical | Week of 2026-11-30 |
+| 2 | **Sections** | DUR-2 | E-Practicum floor; the map and lists can filter by it afterwards | Week of 2026-12-07 |
+| 3 | **Pre-practicum gaps** | PRE-1 qualified mark, PRE-3 optional scan on ticked steps, PRE-8 not-accepted list | Completes the pre stage | Week of 2026-12-07 |
+| 4 | **Profiles for every role** | DUR-16 | E-Practicum floor (every role had one) | Week of 2026-12-14 |
+| 5 | **Company feedback** | POST-8 ratings per company with comments (printable), POST-10 summary for the OSPGE, DUR-19 adviser view | Manuscript objective 3 | Week of 2026-12-14 |
+| 6 | **Prove the unproven** | DUR-1 (CSV import, password reset), DUR-5 (confirm acceptance), DUR-14 (MOA and posting as OSPGE), DUR-2 terms | Built but never saved: one e2e test each | Week of 2026-12-21 |
+| 7 | **Defense readiness** | PLT-1 every page at phone width, PLT-2 Vercel deploy, full e2e suite, demo data | Nothing ships unverified | Week of 2027-01-04 |
+
+**Buffer:** the week of 2026-12-28 is kept free for slips.
+**Later (not before the defense unless time is left):** DUR-12 journal compliance, ASM-1 to ASM-4 assessment layer, native mobile app.
