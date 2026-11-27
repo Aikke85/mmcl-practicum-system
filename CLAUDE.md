@@ -3,11 +3,14 @@
 This file contains the project-specific instructions for developing and maintaining this repository. Its purpose is to preserve the project's architecture decisions, the boundaries of the institutional evidence, the approval requirements, and development safety. It is self-contained: everything needed to work safely in this repository is stated here.
 
 ## 0. Start here (new session)
+Type `/startup` at the start of every session: it runs the steps below and reports in about 12 lines. By hand:
 0. Run `git fetch --prune` first (the SessionStart hook `.claude/hooks/github-state.sh` does this and prints the GitHub branches at startup; if its output is missing, run it yourself). The handoff and status docs are snapshots; GitHub is the current state. Follow section 0 of `docs/practicumsystem-handoff.md` to compare them, and if they disagree, say what differs before doing anything else.
-1. Read `docs/status/README.md` only. Note its "Last checked" date; anything newer is in `docs/changes/` and `git log`. Open the files it links (`features-by-role.md`, `to-build-and-decisions.md`, `system-facts.md`) only when the task needs them.
-2. If `docs/practicumsystem-handoff.md` exists, read it: it describes the task in progress from the previous session.
-3. Run `git status` and `git branch --show-current` before editing; the repo is worked on from two machines (see `system-facts.md`), and other sessions may share this folder (see `docs/lessons-learned.md`).
-4. End every session with `/handoff` (`.claude/commands/handoff.md`): checks, handoff rewrite, commit and push on the owner's OK. One feature or concern per session; run it when the context feels heavy, not after it degrades.
+1. Read `docs/status/README.md`. Note its "Last checked" date; anything newer is in `docs/changes/` and `git log`. Open the files it links (`features-by-role.md`, `to-build-and-decisions.md`, `system-facts.md`) only when the task needs them.
+2. Read `docs/system-definition.md` sections 1 (goal) and 5 (scoreboard), and the package table in `docs/superpowers/plans/2026-11-27-defense-roadmap.md`. The first package not marked ✅ is the default next work. Open section 4 only for the requirement IDs the task touches (see section 1a below).
+3. If `docs/practicumsystem-handoff.md` exists, read it: it describes the task in progress from the previous session.
+4. Run `git status` and `git branch --show-current` before editing; the repo is worked on from two machines (see `system-facts.md`), and other sessions may share this folder (see `docs/lessons-learned.md`).
+5. End every session with `/handoff` (`.claude/commands/handoff.md`): checks, requirement status, handoff rewrite, commit and push on the owner's OK. One roadmap package, feature or concern per session; run it when the context feels heavy, not after it degrades.
+- `/startup` is a user-level command (`~/.claude/commands/startup.md`) so it works even when a session opens outside this folder. The repo keeps the master copy in `.claude/user-commands/startup.md`; after changing it, copy it to `~/.claude/commands/` on each machine (the laptop needs the copy once).
 
 ## 1. Project purpose
 Practicum Management System: a web app for managing student practicum (internship) placements and supervision. Six roles (names follow the seniors' E-Practicum, decided by the owner 2026-11-10; role keys in code are unchanged):
@@ -20,8 +23,17 @@ Practicum Management System: a web app for managing student practicum (internshi
 
 The project owner has set the target scope to the **whole school**, not only CCIS. "CCIS" in file names and UI text is legacy naming. Do not rename it unless asked.
 
+## 1a. End goal and scope (owner, 2026-11-27)
+- **What we build and when it is done:** `docs/system-definition.md`. The goal: retrofit the seniors' 2018 E-Practicum and never fall below it, add pre- and post-practicum, add the company map, keep Encrypt-then-MAC, and add the skill assessment last. Defense about mid-January 2027.
+- **Every task maps to a requirement ID** in that file (PRE-, DUR-, POST-, MAP-, ASM-, SEC-, PLT-). No ID means out of scope: ask aike to add it (with a source) before building.
+- **Order of work:** the roadmap's packages (`docs/superpowers/plans/2026-11-27-defense-roadmap.md`), Must items first. A package with several tasks gets its own plan in `docs/superpowers/plans/` before code.
+- **Done** means the requirement's "Done means" check passed in this session. Then, in the same commit: mark it ✅ with the date and proof (test names), recount the scoreboard (section 5), and mark the roadmap package ✅ when all its requirements are done.
+- Changing the goal, a requirement, the E-Practicum floor decisions (section 3 there) or the roadmap order needs aike's OK.
+- The definition does not override section 6 below: requirements that depend on unconfirmed institutional rules stay settings, not hard-coded rules.
+
 ## 2. Tech stack (verified from `package.json` and code)
 - Next.js 15 (App Router), React 19, TypeScript 5, Tailwind CSS 3, lucide-react, ESLint 9 (`eslint.config.mjs`).
+- Leaflet 1.9.4 + react-leaflet 5.0.0 for the company map (OpenStreetMap tiles; loaded in the browser only).
 - In Next.js 15, page `params` and `searchParams`, and `cookies()`, are promises: await them.
 - Supabase (`@supabase/ssr`, `@supabase/supabase-js`): Auth, Postgres and Storage (decision A1).
 - Environment values live in `.env.local` (gitignored). Do not read, print, copy, or modify them unless the task requires it, and never expose their values.
@@ -36,6 +48,8 @@ The project owner has set the target scope to the **whole school**, not only CCI
 - `supabase/migrations/`: every database change, timestamp-named. See `SETUP.md`.
 - `docs/architecture/`: decision record, evidence matrix, evidence requests, analysis, collection guide.
 - `docs/evidence/institutional/`: source PDFs (read-only evidence, never edit).
+- `docs/system-definition.md` (goal, requirements, scoreboard), `docs/superpowers/plans/` (roadmap and per-package plans), `docs/changes/` (one note per finished change).
+- `.claude/commands/handoff.md` (`/handoff`), `.claude/user-commands/startup.md` (master copy of `/startup`), `.claude/hooks/github-state.sh` (SessionStart: GitHub state).
 
 ## 4. Current implementation state
 - **Auth:** Supabase Auth sign-in. Every portal layout and server action checks the role on the server (`lib/auth.ts`, `lib/access.ts`).
@@ -87,6 +101,10 @@ Ask for confirmation before:
 - system-level installs, configuration, or environment changes;
 - widening the task beyond what was approved.
 
+Branch and push rules (owner, 2026-11-24):
+- Commit only to `feature/coordinator`, checked out directly: it is what Vercel deploys. Run `git branch --show-current` right before every commit.
+- Push only on aike's OK: every push deploys live. After a push, aike checks the Vercel deployment.
+
 Approval of one task is not approval of a later one. Part of `docs/` is committed, but newer files there may still be untracked (check `git status docs`); untracked files have no Git history, so treat them as irreplaceable.
 
 ## 10. Validation
@@ -95,7 +113,8 @@ Scripts (`package.json`): `dev`, `build`, `start`, `lint`, `test`, `e2e`, plus d
 - After meaningful changes, run `npm run build` (includes the type check). `npx tsc --noEmit` is acceptable as a faster type check.
 - `npm run lint` runs ESLint 9 with `eslint.config.mjs` (Next.js core-web-vitals and TypeScript rules).
 - `npm test` runs the unit tests in `tests/*.test.ts` (encryption, hours, grades, requirements and more) with Node's built-in test runner.
-- `npm run e2e` runs the Playwright tests in `tests/e2e/` against a running app (`E2E_BASE_URL`, default `http://localhost:3000`); they need the dev database, so run them only when that is available.
+- `npm run e2e` runs the Playwright tests in `tests/e2e/` against a running app (`E2E_BASE_URL`, default `http://localhost:3000`); they need the dev database, so run them only when that is available. The demo password goes in `E2E_PASSWORD` in the shell for one run only, never in a file.
+- Stop `next dev`/`next start` before `npm run build`. On Windows a stopped background server can keep running: check port 3000 is free (`Get-NetTCPConnection -LocalPort 3000 -State Listen`) and stop that PID if not (lessons-learned 2026-11-27).
 - Written code is not "done". Done means the behavior works, relevant existing behavior still works, and the relevant checks pass. If a check fails, investigate whether the change caused it.
 - Report results honestly, including what could not be verified and why. For UI changes, check the affected routes when feasible.
 - Verify that a fix addresses the underlying cause, not only the visible error.
@@ -127,7 +146,7 @@ Keep these apart and do not let one stand in for another:
 - **Project instructions:** this file (how to work in this repo).
 - **Architecture decisions:** `decision-record-a1-a5.md` (what is decided and what is pending).
 - **Institutional evidence:** the evidence matrix, request list, and source PDFs (what is known and unknown).
-- **System specification:** not yet written. The prototype, the README, and any plan are not one. Do not create one unless asked.
+- **Product definition:** `docs/system-definition.md` (what we build and when it is done; section 1a). It is the owner's scope decision, not institutional evidence and not a source for practicum rules. The prototype, the README and plans are not a specification.
 - **Implementation:** the source code, which currently reflects prototype behavior.
 - **Git history:** commits and branches. Do not rewrite or add to them without confirmation.
 

@@ -7,7 +7,7 @@ One package per session (CLAUDE.md: one feature or concern per session). Each pa
 
 | # | Package | Requirements | Why this order | Target |
 |---|---|---|---|---|
-| 1 | **Company map** | MAP-2 to MAP-7 | Largest gap (6 missing); aike calls it critical | Week of 2026-11-30 |
+| 1 | **Company map** | MAP-2 to MAP-7 | Largest gap (6 missing); aike calls it critical | ✅ 2026-11-27 (`1907e4d`) |
 | 2 | **Sections** | DUR-2 | E-Practicum floor; the map and lists can filter by it afterwards | Week of 2026-12-07 |
 | 3 | **Pre-practicum gaps** | PRE-1 qualified mark, PRE-3 optional scan on ticked steps, PRE-8 not-accepted list | Completes the pre stage | Week of 2026-12-07 |
 | 4 | **Profiles for every role** | DUR-16 | E-Practicum floor (every role had one) | Week of 2026-12-14 |

@@ -20,12 +20,13 @@ Defense roadmap (`docs/superpowers/plans/2026-11-27-defense-roadmap.md`): 7 one-
 ## 3. Next, in order
 1. aike pushes (7 commits + this handoff), then checks the Vercel deployment: map tiles load on the live site (CSP), pins on `/coordinator/faculty`.
 2. aike decides: delete the unused `components/practicum/CompanyMap.tsx` and drop `frame-src https://www.openstreetmap.org` from `next.config.mjs` (asked, not yet answered).
-3. Roadmap package 2 (see the roadmap file).
+3. Roadmap package 2: Sections (DUR-2).
+   On the laptop: copy `.claude/user-commands/startup.md` to `~/.claude/commands/` once, so `/startup` exists there.
 4. Optional: the deferred map minors (18 px plain pins under the 24 px target, map re-fits after an assignment, plain map doesn't list unlocated companies).
 
 ## 4. Decisions not yet in CLAUDE.md (each needs aike's OK to move there)
-- From 2026-11-24, still pending: commit only to `feature/coordinator`; session close = checks → handoff → commit on OK → aike pushes; `E2E_PASSWORD` only in the shell.
-- 2026-11-27 (aike): map design as in `system-definition.md` 4.4 (coordinator hotspots + adviser colors, adviser visit checklist, student active-MOA map, plain-map switch). Claude's rulings (plain pins navy, adviser pins colored by visit) are in the change note.
+- None open. On 2026-11-27 aike had CLAUDE.md updated: section 1a (system definition and roadmap as the scope), the 2026-11-24 branch/push rules, `E2E_PASSWORD` in the shell only, the port-3000 check, and `/startup`'s master copy in `.claude/user-commands/`.
+- Map design details and Claude's map rulings are in `docs/changes/2026-11-27-company-map.md`.
 
 ## 5. Traps
 - On Windows, stopping a background `npm start` from Claude (TaskStop) leaves `next start` listening on port 3000. Kill the PID on the port and check it is free before `npm run build` (lessons-learned 2026-11-27).
@@ -37,13 +38,13 @@ Defense roadmap (`docs/superpowers/plans/2026-11-27-defense-roadmap.md`): 7 one-
 - `audit_log` refuses deletes, so test runs leave rows. Live DB has test leftovers (RETEST companies, "Test New Student") and Gian's pre-lock grade "P" (kept, Q3).
 - `docs/status/features-by-role.md` contains the demo accounts' password (committed before; not changed).
 
-## 6. State (2026-11-27, before the session-close commit)
-Branch `feature/coordinator` at `1907e4d`, 7 commits ahead of GitHub, 0 behind. Uncommitted: this file, `docs/status/README.md`, `docs/lessons-learned.md`. Left out: `test-results/`.
+## 6. State (2026-11-27, session close)
+Branch `feature/coordinator`: map work and handoff pushed (`be6852a`, 0 ahead/behind at that point). Then CLAUDE.md, `/handoff`, `/startup` (master copy) and the roadmap were updated for the session workflow: see the commit after `be6852a`. Left out: `test-results/`. Checks on `be6852a`: build OK, lint 0 errors, `npm test` 45/45.
 
 ## 7. Branches and deploys (expected after aike's push)
 | Branch | Where | Commit | Role |
 |---|---|---|---|
-| `feature/coordinator` | GitHub | session-close commit on top of `1907e4d` | Vercel deploys it; concerns 1-4 + company map. |
+| `feature/coordinator` | GitHub | workflow commit on top of `be6852a` | Vercel deploys it; concerns 1-4 + company map. |
 | `main` | GitHub | `e0ba83d` | Initial commit only; kept. |
 | `feature/coordinator` | this PC | same commit | Working branch, checked out. |
 | `uat/coordinator-partners`, `uat/day2`, `claude/jarvis-improve-2026-11-10`, `fix/legion` | this PC only | old | Contained in `feature/coordinator`; not used. Deleting needs aike's OK. |
