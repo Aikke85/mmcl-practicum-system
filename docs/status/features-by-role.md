@@ -26,6 +26,7 @@ Demo accounts (password `Practicum2026!`) are listed in [system-facts.md](system
 | Profile (contact, guardian; encrypted) | `/student/profile` | ✅ | 2026-11-16 | `saveProfile`. Mobile, address, guardian are encrypted. Since the UX pass (2026-11-16, `uat/day2`, not committed): section is read-only for students (set by the school). |
 | Skill assessment | `/student/assessment` | ⚠️ Partly | 2026-11-12 | `submitAssessment` saves (encrypted). **The questions are placeholders** (`lib/constants.ts` line 60): the real instrument is not approved yet. |
 | Company list with recommendations | `/student/companies` | ⚠️ Partly | reads only | Rule-based match in `lib/alignment.ts` (student level vs. company minimum per skill cluster). Only companies with an active MOA. Depends on placeholder questions and on companies having requirements (4 of 6 live companies do). |
+| Company map: active-MOA companies, details on tap | `/student/companies` | ✅ | 2026-11-27 | `PracticumMap` (plain view); e2e `map.spec.ts`. |
 | Request endorsement (incl. proposing a new company) | `/student/endorsements` | ✅ | 2026-11-12 | `requestEndorsement`. |
 | Withdraw an endorsement request | `/student/endorsements` | 🟡 | never | `withdrawEndorsement`. |
 | Report company's answer (accepted / not accepted) | `/student/endorsements` | 🟡 | never | `reportEndorsementOutcome`. Accepted also sets the placement's company. |
@@ -46,6 +47,7 @@ Demo accounts (password `Practicum2026!`) are listed in [system-facts.md](system
 | Student detail: requirements, hours, journals, evaluations | `/faculty/students/[id]` | ✅ reads only | | |
 | Review weekly journal (acknowledge / return) | `/faculty/students/[id]` | ✅ retest | 2026-10-05 (acknowledge) | `reviewJournal`. "Return" has never been saved. |
 | Log a visit with proof file | `/faculty/students/[id]`, `/faculty/visits` | ✅ | 2026-11-16 | `logVisit`. Proof is encrypted. Opens in the browser with its real type since `uat/day2` (was a download). |
+| Company map: advisees' companies marked visited / partly / not yet; plain map toggle | `/faculty/visits` | ✅ | 2026-11-27 | `PracticumMap`; e2e `map.spec.ts`. |
 | Adviser evaluation (Pass / Fail / Conditional) | `/faculty/students/[id]` | ✅ retest | 2026-10-05 | `submitAdviserEvaluation`. |
 | Announcements to advisees | `/faculty/announcements` | ✅ | 2026-10-28 | `postAdviseeAnnouncement`. |
 | Download a blank form sent by the coordinator | link in announcement | ✅ | 2026-11-10 | `/api/templates/[id]`. |
@@ -64,6 +66,7 @@ Demo accounts (password `Practicum2026!`) are listed in [system-facts.md](system
 | Printable endorsement letter | `/endorsement/[id]` | ✅ reads only | | Real institutional letter template not provided yet. |
 | Review requirement documents (approve / return with remarks) | `/coordinator/requirements` | ✅ retest | 2026-10-05 | `reviewSubmission`. |
 | Assign advisers (with company map) | `/coordinator/faculty` | ✅ | 2026-11-03 | `assignAdviser`. |
+| Company map: students per company, adviser colors, assign from a pin, plain map | `/coordinator/faculty` | ✅ | 2026-11-27 | `PracticumMap`, `lib/map.ts`; e2e `map.spec.ts`. |
 | Announcements (broadcast) | `/coordinator/notifications` | ✅ | 2026-11-17 | `broadcast`. In-app only, no email or SMS. System review (B2): a coordinator reaches their own program only ("Everyone in my program", "Company supervisors of my interns"); admin stays school-wide. |
 | SIP report (view, CSV) | `/coordinator/export`, `/api/export/sip` | ✅ retest | 2026-10-05 | |
 | Reports: Feedback on HTE, Practicum summary, Adviser visits, Honoraria (table, CSV, print) | `/coordinator/reports`, `/api/export/report` | ✅ | 2026-10-28 | `lib/reports.ts`. Not the school's official templates. |

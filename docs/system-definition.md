@@ -102,12 +102,12 @@ One map on the companies' stored coordinates. Every role can **switch to the pla
 | ID | Requirement | Done means | Source | Status | Pri |
 |---|---|---|---|---|---|
 | MAP-1 | Companies have **coordinates** (entered by the OSPGE) | Company form saves latitude and longitude | MS p.19 | ✅ | M |
-| MAP-2 | A **real interactive map** with one pin per company | Pins appear at the right places; zoom and pan work on a phone | MS p.19, A | ⬜ Today: a plain map frame without pins (`CompanyMap.tsx`) | M |
-| MAP-3 | **Student view**: all active-MOA companies, name on each pin; tapping a pin shows the company's details (address, industry, MOA validity, open postings) | Student taps a pin and sees the details | A | ⬜ | M |
-| MAP-4 | **Adviser view**: only the companies of their own advisees, each marked **visited / not yet visited** (from the visit log) | After logging a visit, that pin shows visited | A | ⬜ | M |
-| MAP-5 | **Coordinator view**: pins only for companies that have the coordinator's placed students, with the **student count** on each pin (hotspots); tapping shows the company's details, its students, and **Assign adviser** | Coordinator assigns an adviser from a pin; all unassigned students there get that adviser | A | ⬜ | M |
-| MAP-6 | **Adviser colors**: an assigned pin takes its adviser's color, unassigned pins are gray, a company with students under different advisers shows a split color; a legend shows each adviser's color and student count | Colors update right after an assignment | A | ⬜ | M |
-| MAP-7 | **Switch to plain map** for every role | Toggle shows the student-style map | A | ⬜ | M |
+| MAP-2 | A **real interactive map** with one pin per company | Pins appear at the right places; zoom and pan work on a phone | MS p.19, A | ✅ 2026-11-27: Leaflet + OpenStreetMap tiles (`PracticumMap`); e2e `map.spec.ts` (all 6), production build, 375 px | M |
+| MAP-3 | **Student view**: all active-MOA companies, name on each pin; tapping a pin shows the company's details (address, industry, MOA validity, open postings) | Student taps a pin and sees the details | A | ✅ 2026-11-27: e2e "student sees active-MOA companies and a popup on tap" | M |
+| MAP-4 | **Adviser view**: only the companies of their own advisees, each marked **visited / not yet visited** (from the visit log) | After logging a visit, that pin shows visited | A | ✅ 2026-11-27: e2e "adviser sees only their advisees' companies, with visit marks"; unit `adviserPins` | M |
+| MAP-5 | **Coordinator view**: pins only for companies that have the coordinator's placed students, with the **student count** on each pin (hotspots); tapping shows the company's details, its students, and **Assign adviser** | Coordinator assigns an adviser from a pin; all unassigned students there get that adviser | A | ✅ 2026-11-27: e2e "coordinator sees one pin per company…", "assigning from a pin colors it" | M |
+| MAP-6 | **Adviser colors**: an assigned pin takes its adviser's color, unassigned pins are gray, a company with students under different advisers shows a split color; a legend shows each adviser's color and student count | Colors update right after an assignment | A | ✅ 2026-11-27: e2e "assigning from a pin colors it" (legend +1); unit `coordinatorPins`, `legend`. Split colors proven by unit test only (demo data has one company) | M |
+| MAP-7 | **Switch to plain map** for every role | Toggle shows the student-style map | A | ✅ 2026-11-27: e2e "plain map toggle" (coordinator); adviser has the same toggle, checked by build and screenshot only | M |
 
 ### 4.5 Skill assessment and company recommendation (later layer)
 
@@ -128,16 +128,16 @@ One map on the companies' stored coordinates. Every role can **switch to the pla
 | PLT-1 | **Works on phones** (responsive, no sideways scroll) | Every menu page checked at phone width | A | ⚠️ Checked on some pages only | M |
 | PLT-2 | **Online deployment** of the defense version | Vercel production shows the latest commit, green | A | ⚠️ Recent deploys not checked | M |
 
-## 5. Scoreboard (2026-11-27)
+## 5. Scoreboard (2026-11-27, recounted after the map)
 
 | | Must (M) | Done ✅ | Partly ⚠️ / 🟡 | Missing ⬜ |
 |---|---|---|---|---|
 | Pre-practicum | 9 | 6 | 2 | 1 |
 | During | 18 | 12 | 6 | 0 *(DUR-12 is L)* |
 | Post-practicum | 10 | 8 | 2 | 0 |
-| Map | 7 | 1 | 0 | 6 |
+| Map | 7 | 7 | 0 | 0 |
 | Security and platform | 5 | 3 | 2 | 0 |
-| **Total** | **49** | **30 (61%)** | **12** | **7** |
+| **Total** | **49** | **36 (73%)** | **12** | **1** |
 
 The assessment layer (4 items) is **L** and not counted. Recount this table whenever a status changes.
 
