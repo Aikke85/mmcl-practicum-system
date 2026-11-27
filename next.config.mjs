@@ -1,12 +1,12 @@
 const isDev = process.env.NODE_ENV !== "production";
 
 // Content Security Policy. Next.js needs inline scripts for hydration, and the
-// browser talks to Supabase only for sign-in. The company map embeds OpenStreetMap.
+// browser talks to Supabase only for sign-in. The company map loads OpenStreetMap tiles.
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https://*.tile.openstreetmap.org",
   "font-src 'self' data:",
   "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
   "frame-src https://www.openstreetmap.org",
