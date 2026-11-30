@@ -6,7 +6,15 @@ Areas used: `git`, `sessions`, `build`, `database`, `tests`.
 
 ---
 
+## 2026-11-27: An e2e test assumed a demo name without "(demo)"
+- **Area:** tests
+- **What happened:** `sections.spec.ts` was committed (`d7a6856`) without being run. Its first run failed: `getByRole("checkbox", { name: "Select Gian Student", exact: true })` found nothing and timed out, which also skipped the 4 tests after it.
+- **Cause (verified):** `scripts/seed.mjs` names every demo account "… (demo)", so the label is "Select Gian Student (demo)". The app was right; the locator was wrong.
+- **Fix:** dropped `exact` (as line 154 of the same file already did); 6/6 passed.
+- **Rule:** in e2e locators, match demo names by prefix or read the name from the database (as `secondStudent()` does); never `exact: true` on a hand-typed demo name. A new spec is not done until it has run once.
+
 ## 2026-11-27: A stopped `next start` kept running
+- **Seen again** the same day in the sections session (PID on port 3000 after TaskStop); the rule below caught it.
 - **Area:** build, sessions
 - **What happened:** during the company map work, Claude stopped its background `npm start` with the task-stop tool and moved on. A later `curl http://localhost:3000/login` still returned 200: `next start` was still listening, and the next `npm run build` would have run beside it.
 - **Cause (verified):** on Windows, stopping the background shell ends `npm` but not its child `node ... next start`. The process on port 3000 was found with `Get-NetTCPConnection -LocalPort 3000` and stopped by PID.
