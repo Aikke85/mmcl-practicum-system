@@ -75,6 +75,7 @@ Demo accounts (password `Practicum2026!`) are listed in [system-facts.md](system
 | Announcements (broadcast) | `/coordinator/notifications` | ✅ | 2026-11-17 | `broadcast`. In-app only, no email or SMS. System review (B2): a coordinator reaches their own program only ("Everyone in my program", "Company supervisors of my interns"); admin stays school-wide. |
 | SIP report (view, CSV) | `/coordinator/export`, `/api/export/sip` | ✅ retest | 2026-10-05 | |
 | Reports: Feedback on HTE, Practicum summary, Adviser visits, Honoraria (table, CSV, print) | `/coordinator/reports`, `/api/export/report` | ✅ | 2026-10-28 | `lib/reports.ts`. Not the school's official templates. |
+| Company ratings for the MOA review (OSPGE, admin): one printed page per company, per-item averages, comments, each adviser's latest "endorse next batch" mark (POST-8, POST-10) | `/coordinator/companies/ratings` | ✅ | 2026-11-30 | `lib/company-ratings.ts`. `company-feedback.spec.ts` 12/12 on a production build; read-only page. |
 | Accounts: create one | `/coordinator/accounts` | ✅ retest | 2026-10-05 | `createAccount`. Form changes with the role picked (2026-11-10). |
 | Accounts: import students (CSV) | `/coordinator/accounts` | 🟡 | never | `importStudents`. |
 | Accounts: deactivate / reactivate | `/coordinator/accounts` | ✅ | 2026-11-17 | `setAccountActive`. Both retested 2026-11-16. Since `uat/day2`, deactivated students drop out of every term list, count, adviser load and picker (`queryPlacements`); Accounts still lists them. |

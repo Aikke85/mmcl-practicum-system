@@ -78,7 +78,7 @@ A requirement counts as **done** only when its "Done means" check passes.
 | DUR-16 | **Profile** page for every role | Each role can view (and where allowed edit) its own profile | EP (every role) | ✅ 2026-11-30: `/student/profile` and `/profile` for the other five roles (`profile.spec.ts` 7/7, `profile.test.ts`) | M |
 | DUR-17 | **FAQ** page | Opens for every role | EP | ✅ | M |
 | DUR-18 | Student **rates the company** | Evaluation saves; opens once the student is deployed | EP (opened at 80% DTR) | ✅ | M |
-| DUR-19 | Company evaluation results visible to the **coordinator and the adviser** | Both can see the results for their students | EP | ⚠️ Coordinator ✅ (reports); adviser view not confirmed | M |
+| DUR-19 | Company evaluation results visible to the **coordinator and the adviser** | Both can see the results for their students | EP | ✅ 2026-11-30: adviser and coordinator student pages show both evaluations (`company-feedback.spec.ts`: "adviser/coordinator sees Gian's company evaluations") | M |
 
 ### 4.3 Post-practicum
 
@@ -91,9 +91,9 @@ A requirement counts as **done** only when its "Done means" check passes.
 | POST-5 | **Final grade** encoded (locked until documents are approved) and **class grade sheet** with CSV | Lock refuses early grade; sheet saves and downloads | IRR, A | ✅ | M |
 | POST-6 | **Certificate of completion** | Certificate is part of the final compilation | MS (App. C) | ✅ As an upload of the company's certificate (BSIT) | M |
 | POST-7 | **SIP report** for the OSPGE | Report opens and downloads as CSV | MS obj. 3, p.18 | ✅ (retest) | M |
-| POST-8 | **Consolidated company ratings**: per company, average rating and comments, printable, for the OSPGE's MOA review | One page per company with averages and comments; prints cleanly | MS obj. 3, p.18 | ⚠️ "Feedback on HTE" report exists; comments and print layout not confirmed (concern 7) | M |
+| POST-8 | **Consolidated company ratings**: per company, average rating and comments, printable, for the OSPGE's MOA review | One page per company with averages and comments; prints cleanly | MS obj. 3, p.18 | ✅ 2026-11-30: `/coordinator/companies/ratings` for the OSPGE, one printed page per company (`company-feedback.spec.ts`, `company-ratings.test.ts`) | M |
 | POST-9 | **Reports**: practicum summary, adviser visits, honoraria | Each opens, downloads, prints | EP | ✅ Project layouts | M |
-| POST-10 | Adviser **recommends (or not) the company for the next batch** | Adviser marks a recommendation per company; coordinator and OSPGE see it | MS p.18 | ⚠️ Recorded on each visit log ("Endorse next batch"); counted per company in the coordinator's visits report; the OSPGE cannot see it | M |
+| POST-10 | Adviser **recommends (or not) the company for the next batch** | Adviser marks a recommendation per company; coordinator and OSPGE see it | MS p.18 | ✅ 2026-11-30: marked on each visit log; coordinator sees it in Reports, the OSPGE in Company ratings with each adviser's latest mark (`company-feedback.spec.ts`) | M |
 
 ### 4.4 Company map (aike, 2026-11-27)
 
@@ -128,16 +128,16 @@ One map on the companies' stored coordinates. Every role can **switch to the pla
 | PLT-1 | **Works on phones** (responsive, no sideways scroll) | Every menu page checked at phone width | A | ⚠️ Checked on some pages only | M |
 | PLT-2 | **Online deployment** of the defense version | Vercel production shows the latest commit, green | A | ⚠️ Recent deploys not checked | M |
 
-## 5. Scoreboard (2026-11-30, recounted after package 4)
+## 5. Scoreboard (2026-11-30, recounted after package 5)
 
 | | Must (M) | Done ✅ | Partly ⚠️ / 🟡 | Missing ⬜ |
 |---|---|---|---|---|
 | Pre-practicum | 9 | 9 | 0 | 0 |
-| During | 18 | 13 | 5 | 0 *(DUR-12 is L)* |
-| Post-practicum | 10 | 8 | 2 | 0 |
+| During | 18 | 14 | 4 | 0 *(DUR-12 is L)* |
+| Post-practicum | 10 | 10 | 0 | 0 |
 | Map | 7 | 7 | 0 | 0 |
 | Security and platform | 5 | 3 | 2 | 0 |
-| **Total** | **49** | **40 (82%)** | **9** | **0** |
+| **Total** | **49** | **43 (88%)** | **6** | **0** |
 
 The assessment layer (4 items) is **L** and not counted. Recount this table whenever a status changes.
 

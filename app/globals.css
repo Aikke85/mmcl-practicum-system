@@ -76,3 +76,11 @@ body {
     display: none;
   }
 }
+
+/* Printed pages are white, not the app's grey background. */
+@media print {
+  html,
+  body {
+    background: #fff;
+  }
+}

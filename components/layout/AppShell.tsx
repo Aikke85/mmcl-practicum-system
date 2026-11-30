@@ -146,8 +146,8 @@ export function AppShell({
   );
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-surface md:flex-row">
-      <header className="fixed inset-x-0 top-0 z-20 flex h-14 items-center gap-2 border-b border-border bg-white px-3 md:h-[92px] md:gap-0 md:px-8">
+    <div className="flex h-dvh flex-col overflow-hidden bg-surface md:flex-row print:block print:h-auto print:overflow-visible print:bg-white">
+      <header className="fixed inset-x-0 top-0 z-20 print:hidden flex h-14 items-center gap-2 border-b border-border bg-white px-3 md:h-[92px] md:gap-0 md:px-8">
         {parent && (
           <Link href={parent.href} aria-label={`Back to ${parent.label}`} className="-ml-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink hover:bg-surface md:hidden">
             <ArrowLeft size={19} />
@@ -174,7 +174,7 @@ export function AppShell({
       </header>
 
       {/* ---- Sidebar: icon rail at md, full grouped menu at lg ---- */}
-      <aside className="fixed bottom-0 left-0 top-[92px] z-10 hidden w-[72px] flex-col bg-navy md:flex lg:w-[248px]">
+      <aside className="fixed bottom-0 left-0 top-[92px] z-10 hidden print:!hidden w-[72px] flex-col bg-navy md:flex lg:w-[248px]">
         <nav aria-label="Main" className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-3 py-4">
           {groups.map((g, gi) => (
             <div key={g.name ?? gi} className={gi ? "mt-3 border-t border-white/10 pt-3 lg:mt-2.5 lg:border-0 lg:pt-0" : ""}>
@@ -228,13 +228,13 @@ export function AppShell({
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col pt-14 md:ml-[72px] md:pt-[92px] lg:ml-[248px]">
-        <main key={searchKey} className="flex-1 space-y-4 overflow-auto p-4 pb-24 sm:p-6 sm:pb-24 md:space-y-6 md:p-8 md:pb-8">
+      <div className="flex min-w-0 flex-1 flex-col pt-14 md:ml-[72px] md:pt-[92px] lg:ml-[248px] print:!m-0 print:!p-0">
+        <main key={searchKey} className="flex-1 space-y-4 overflow-auto p-4 pb-24 sm:p-6 sm:pb-24 md:space-y-6 md:p-8 md:pb-8 print:overflow-visible print:!p-0">
           {children}
         </main>
 
         {/* ---- Mobile bottom nav (below md): up to 4 tabs plus More ---- */}
-        <nav aria-label="Main" className="fixed bottom-0 left-0 right-0 z-30 flex bg-navy pb-[env(safe-area-inset-bottom)] md:hidden">
+        <nav aria-label="Main" className="fixed bottom-0 left-0 right-0 z-30 flex bg-navy pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
           {tabs.map((it) => (
             <Link key={it.label} href={it.href} aria-current={isActive(it.href) ? "page" : undefined} className={`flex min-h-14 min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2 ${isActive(it.href) ? "shadow-[inset_0_3px_0_#D0141B]" : ""}`}>
               <it.icon size={19} className={isActive(it.href) ? "text-white" : "text-[#C9D3E6]"} />

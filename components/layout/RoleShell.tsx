@@ -96,6 +96,7 @@ const NAV: Record<Exclude<Role, "admin">, { tag: string; items: NavItem[] }> = {
     items: [
       { label: "MOA", href: "/coordinator/moa", icon: FileText, mobile: true },
       { label: "Companies", href: "/coordinator/companies", icon: Building2, group: "Partners", mobile: true },
+      { label: "Company ratings", href: "/coordinator/companies/ratings", icon: Star, group: "Partners" },
       { label: "Postings", href: "/coordinator/postings", icon: Briefcase, group: "Partners", mobile: true },
       { label: "Profile", href: "/profile", icon: User, group: "Support" },
       { label: "Messages", href: "/messages", icon: MessageSquare, group: "Support" },

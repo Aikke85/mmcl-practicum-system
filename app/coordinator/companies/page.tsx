@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { Card } from "@/components/ui/Card";
+import { BUTTON, BUTTON_BASE } from "@/components/ui/button-styles";
 import { Flash } from "@/components/ui/Form";
 import { CompanyTable } from "@/components/practicum/CompanyTable";
 import { CompanyForm } from "@/components/practicum/CompanyForm";
@@ -15,7 +17,14 @@ export default async function CoordinatorCompaniesPage(props: PageProps) {
   return (
     <>
       <Flash searchParams={searchParams} />
-      <Card title="Partner companies (HTEs)">
+      <Card
+        title="Partner companies (HTEs)"
+        action={
+          <Link href="/coordinator/companies/ratings" className={`${BUTTON_BASE} ${BUTTON.secondary}`}>
+            Company ratings
+          </Link>
+        }
+      >
         <p className="mb-4 text-xs text-muted-light">
           Only companies with an active MOA are shown to students. Documented competency requirements drive the skill-based recommendations.
         </p>

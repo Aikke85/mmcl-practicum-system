@@ -1,4 +1,5 @@
-import { db, listCompanies, listEvaluations, mapTimeRecord, mapVisit } from "@/lib/db";
+import { db, listCompanies, listCriteria, listEvaluations, mapTimeRecord, mapVisit, profilesByEntity } from "@/lib/db";
+import { consolidateRatings, type CompanyRating } from "@/lib/company-ratings";
 import { listPlacements, type PlacementRow } from "@/lib/lists";
 import { ENDORSE_NEXT_BATCH, MOA_LABEL, OJT_TYPE_LABEL, STATUS_LABEL, VISIT_MODE_LABEL } from "@/lib/constants";
 import type { Company } from "@/lib/types";
@@ -79,6 +80,32 @@ export async function companyStats(): Promise<CompanyStats[]> {
       endorseNo: vs.filter((v) => v.endorse_next_batch === "no").length,
       comments: [...host.map((e) => e.comments), ...vs.map((v) => v.company_strengths)].filter((c): c is string => Boolean(c)),
     };
+  });
+}
+
+/** Consolidated ratings per company for the OSPGE's MOA review (POST-8, POST-10). termId null = every term. */
+export async function companyRatings(termId: string | null): Promise<CompanyRating[]> {
+  let q = db().from("placement").select("placement_id, hte_id");
+  if (termId) q = q.eq("term_id", termId);
+  const { data: placementRows } = await q;
+  const placements = (placementRows ?? []).map((p) => ({ id: p.placement_id as string, company_id: (p.hte_id as string | null) ?? null }));
+  const ids = placements.map((p) => p.id);
+  if (!ids.length) return [];
+  const [companies, evaluations, { data: visitRows }, criteria] = await Promise.all([
+    listCompanies(Array.from(new Set(placements.map((p) => p.company_id).filter((x): x is string => Boolean(x))))),
+    listEvaluations(ids),
+    db().from("progress_report").select("*").in("placement_id", ids),
+    listCriteria("host"),
+  ]);
+  const visits = (visitRows ?? []).map(mapVisit);
+  const advisers = await profilesByEntity("faculty", visits.map((v) => v.adviser_id));
+  return consolidateRatings({
+    companies,
+    placements,
+    evaluations,
+    visits,
+    criteria,
+    adviserName: (id) => advisers.get(id)?.full_name ?? "Former adviser",
   });
 }
 
