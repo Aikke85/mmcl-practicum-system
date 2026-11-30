@@ -61,7 +61,7 @@ test.describe("coordinator Students monitoring sheet", () => {
     expect([...buf.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
     const lines = buf.toString("utf8").slice(1).split("\r\n");
     expect(cells(lines[0])).toEqual([
-      "Student no.", "Name", "Program", "Section", "Status", "Company", "Company supervisor", "Position", "Type of OJT", "Start date", "End date",
+      "Student no.", "Name", "Program", "Section", "Qualified", "Status", "Company", "Company supervisor", "Position", "Type of OJT", "Start date", "End date",
       "Practicum adviser", "Visits", "Last visit", "Hours approved", "Required hours", "Documents approved", "Documents required", "Missing documents", "Final grade",
     ]);
     const rows = lines.slice(1).filter(Boolean).map(cells);

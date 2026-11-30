@@ -7,7 +7,11 @@ import { announce, audit, notify } from "@/lib/audit";
 import { CLUSTERS, STATUSES, STATUS_LABEL } from "@/lib/constants";
 import { back as backPath, check, done, fail, num, optional, str } from "@/lib/flash";
 import { ensureCurrentPlacement, ensurePlacementsForTerm, getCurrentTerm, loadPlacementBundle, missingRequirements } from "@/lib/practicum";
+import { randomUUID } from "node:crypto";
+import { encryptBytes } from "@/lib/crypto";
+import { readUpload } from "@/lib/files";
 import { isManualStep } from "@/lib/steps";
+import { parseQualifiedChoice } from "@/lib/pre-practicum";
 import { coordinatorMonitoring } from "@/lib/coordinator";
 import { decideGrade, type GradeDecision } from "@/lib/grade-rules";
 import { canDeleteSection, normalizeSectionName, parseSectionChoice, sectionFitsPlacement, sectionNameTaken, splitByProgram } from "@/lib/sections";
@@ -359,10 +363,75 @@ export async function toggleStep(form: FormData) {
       .insert({ placement_id: placement.id, stage_id: stageId, version: 1, status: "approved", reviewed_by: me.id, reviewed_at: new Date().toISOString() });
     if (error && error.code !== "23505") fail(back, `Could not save: ${error.message}`);
   } else {
-    check(await db().from("student_stage_submission").delete().eq("placement_id", placement.id).eq("stage_id", stageId).is("file_url", null), back);
+    // Unticking removes the tick and any scan attached to it (PRE-3). Manual steps never hold a student upload.
+    const { data: ticks } = await db().from("student_stage_submission").select("file_url").eq("placement_id", placement.id).eq("stage_id", stageId);
+    check(await db().from("student_stage_submission").delete().eq("placement_id", placement.id).eq("stage_id", stageId), back);
+    const paths = ((ticks ?? []) as { file_url: string | null }[]).map((t) => t.file_url).filter((x): x is string => Boolean(x));
+    if (paths.length) await db().storage.from("documents").remove(paths);
   }
   await audit(me, "placement.step", "placement", placement.id, { stage_id: stageId, done: str(form, "done") === "1" });
   done(back, "Step updated.");
+}
+
+/** The tick row of a manual step that is done, for attaching or removing its scan (PRE-3). */
+async function tickedStep(form: FormData) {
+  const placementId = str(form, "placement_id");
+  const back = `/coordinator/students/${placementId}#checklist`;
+  const { me, placement, student } = await staffPlacement(placementId, back);
+  const stageId = str(form, "step_id");
+  const stage = (await listStages()).find((s) => s.id === stageId);
+  if (!stage || !stage.active || (stage.program_id && stage.program_id !== student.program_id) || !isManualStep(stage)) fail(back, "That step does not take a scan.");
+  const { data: tick } = await db()
+    .from("student_stage_submission")
+    .select("submission_id, file_url")
+    .eq("placement_id", placement.id)
+    .eq("stage_id", stageId)
+    .eq("status", "approved")
+    .maybeSingle();
+  if (!tick) fail(back, "Tick the step first, then attach its scan.");
+  return { me, back, stage, tick: tick as { submission_id: string; file_url: string | null } };
+}
+
+/** PRE-3: attaches an optional scanned copy to a ticked step, stored encrypted like every upload (Encrypt-then-MAC). */
+export async function attachStepScan(form: FormData) {
+  const { me, back, stage, tick } = await tickedStep(form);
+  const file = form.get("file");
+  if (!(file instanceof File) || file.size === 0) fail(back, "Choose the scan to attach.");
+  if (tick.file_url) fail(back, "This step already has a scan. Remove it first to attach another.");
+  const upload = await readUpload(file, ["pdf", "jpg", "png"], "The scan must be a PDF, JPG, or PNG file.");
+  if (upload.error !== null) fail(back, upload.error);
+
+  const { payload, hmac } = encryptBytes(upload.bytes);
+  const path = `${str(form, "placement_id")}/step-${randomUUID()}.bin`;
+  const { error: uploadError } = await db().storage.from("documents").upload(path, payload, { contentType: "application/octet-stream" });
+  if (uploadError) fail(back, `Upload failed: ${uploadError.message}. Try again.`);
+  const { error } = await db()
+    .from("student_stage_submission")
+    .update({ file_url: path, file_name: file.name.slice(0, 200), mime_type: upload.mime, size_bytes: file.size, file_hmac: hmac })
+    .eq("submission_id", tick.submission_id)
+    .is("file_url", null);
+  if (error) {
+    await db().storage.from("documents").remove([path]);
+    fail(back, `Could not save the scan: ${error.message}`);
+  }
+  await audit(me, "placement.step_scan", "student_stage_submission", tick.submission_id, { step: stage.title, attached: true });
+  done(back, `Scan attached to ${stage.title}.`);
+}
+
+/** PRE-3: removes the scan from a ticked step; the step stays ticked. */
+export async function removeStepScan(form: FormData) {
+  const { me, back, stage, tick } = await tickedStep(form);
+  if (!tick.file_url) fail(back, "This step has no scan.");
+  check(
+    await db()
+      .from("student_stage_submission")
+      .update({ file_url: null, file_name: null, mime_type: null, size_bytes: null, file_hmac: null })
+      .eq("submission_id", tick.submission_id),
+    back,
+  );
+  await db().storage.from("documents").remove([tick.file_url]);
+  await audit(me, "placement.step_scan", "student_stage_submission", tick.submission_id, { step: stage.title, attached: false });
+  done(back, `Scan removed from ${stage.title}.`);
 }
 
 export async function reviewSubmission(form: FormData) {
@@ -889,4 +958,48 @@ export async function assignSection(form: FormData) {
   const who = `${fit.length} student${fit.length === 1 ? "" : "s"}`;
   const skippedText = skipped ? ` Skipped ${skipped} from another program or term.` : "";
   done(back, section ? `Moved ${who} to ${section.name}.${skippedText}` : `Took ${who} out of their section.`);
+}
+
+/**
+ * PRE-1: marks the ticked students (placement_id, repeated) qualified for this term's practicum,
+ * or undoes the mark (qualified "0"). A mark and a filter only: it blocks nothing, because the
+ * qualification rule is not confirmed for every program (system-definition §5).
+ */
+export async function setQualified(form: FormData) {
+  const me = await requireStaff();
+  const back = backPath(form, "/coordinator/students");
+  const ids = Array.from(new Set(form.getAll("placement_id").map(String).filter(Boolean)));
+  if (!ids.length) fail(back, "Tick at least one student first.");
+  if (ids.length > 500) fail(back, "Mark up to 500 students at a time.");
+  const qualified = parseQualifiedChoice(optional(form, "qualified"));
+  if (qualified === null) fail(back, "Choose to mark the students qualified or to undo it.");
+
+  // Only placements the staff member covers; others are ignored as if they were not ticked.
+  const scope = await staffStudentFilter(me);
+  const { data } = await db().from("placement").select("placement_id, student_id").in("placement_id", ids);
+  const fit = ((data ?? []) as { placement_id: string; student_id: string }[]).filter((p) => !scope || scope.includes(p.student_id)).map((p) => p.placement_id);
+  if (!fit.length) fail(back, "None of those students are in your program.");
+
+  const now = new Date().toISOString();
+  // Marking keeps the first date and who marked it for students who were already qualified.
+  const update = db()
+    .from("placement")
+    .update(qualified ? { qualified_at: now, qualified_by: me.id, updated_at: now } : { qualified_at: null, qualified_by: null, updated_at: now })
+    .in("placement_id", fit);
+  check(await (qualified ? update.is("qualified_at", null) : update), back);
+  await audit(me, "placement.qualified", "placement", fit.length === 1 ? fit[0] : null, { qualified, count: fit.length });
+  const who = fit.length === 1 ? "1 student" : `${fit.length} students`;
+  done(back, qualified ? `Marked ${who} qualified.` : `Removed the qualified mark from ${who}.`);
+}
+
+// The Students list's bulk buttons. A button with its own formAction loses its name/value (React uses the
+// name for the action reference), so each bulk choice is its own action that sets "qualified" itself.
+export async function markSelectedQualified(form: FormData) {
+  form.set("qualified", "1");
+  return setQualified(form);
+}
+
+export async function undoSelectedQualified(form: FormData) {
+  form.set("qualified", "0");
+  return setQualified(form);
 }

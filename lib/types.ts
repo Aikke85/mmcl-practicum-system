@@ -95,6 +95,9 @@ export type Placement = {
   end_date: string | null;
   required_hours: number | null;
   acceptance_confirmed_at: string | null;
+  /** PRE-1: when staff marked the student qualified for this term's practicum (a mark only, blocks nothing). */
+  qualified_at: string | null;
+  qualified_by: string | null;
   adviser_eval: "P" | "F" | "C" | null;
   adviser_eval_notes: string | null;
   adviser_eval_at: string | null;
@@ -162,6 +165,8 @@ export type Endorsement = {
   issued_by: string | null;
   remarks: string | null;
   created_at: string;
+  /** PRE-8: when the student reported the company's answer (null for answers reported before 2026-11-30). */
+  answered_at: string | null;
 };
 
 export type TimeRecord = {

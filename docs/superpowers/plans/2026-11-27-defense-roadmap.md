@@ -9,7 +9,7 @@ One package per session (CLAUDE.md: one feature or concern per session). Each pa
 |---|---|---|---|---|
 | 1 | **Company map** | MAP-2 to MAP-7 | Largest gap (6 missing); aike calls it critical | ✅ 2026-11-27 (`1907e4d`) |
 | 2 | **Sections** | DUR-2 | E-Practicum floor; the map and lists can filter by it afterwards | ✅ 2026-11-27 (`d7a6856`; `sections.spec.ts` 6/6). DUR-2 stays ⚠️ for its terms part, proven in package 6 |
-| 3 | **Pre-practicum gaps** | PRE-1 qualified mark, PRE-3 optional scan on ticked steps, PRE-8 not-accepted list | Completes the pre stage | Week of 2026-12-07 |
+| 3 | **Pre-practicum gaps** | PRE-1 qualified mark, PRE-3 optional scan on ticked steps, PRE-8 not-accepted list | Completes the pre stage | ✅ 2026-11-30 (`pre-practicum.spec.ts` 3/3) |
 | 4 | **Profiles for every role** | DUR-16 | E-Practicum floor (every role had one) | Week of 2026-12-14 |
 | 5 | **Company feedback** | POST-8 ratings per company with comments (printable), POST-10 summary for the OSPGE, DUR-19 adviser view | Manuscript objective 3 | Week of 2026-12-14 |
 | 6 | **Prove the unproven** | DUR-1 (CSV import, password reset), DUR-5 (confirm acceptance), DUR-14 (MOA and posting as OSPGE), DUR-2 terms | Built but never saved: one e2e test each | Week of 2026-12-21 |

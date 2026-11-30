@@ -8,6 +8,7 @@ import { listCompanies, listEndorsements } from "@/lib/db";
 import { coordinatorRows } from "@/lib/coordinator";
 import { ENDORSEMENT_LABEL, MOA_LABEL, MOA_TONE } from "@/lib/constants";
 import { formatDate, type PageProps } from "@/lib/flash";
+import { NOT_ACCEPTED_NEXT_LABEL, notAcceptedRows } from "@/lib/pre-practicum";
 import { decideEndorsement } from "@/app/coordinator/actions";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +23,9 @@ export default async function CoordinatorEndorsementsPage(props: PageProps) {
   // letter (withdrawn, not approved) are folded away below them.
   const issued = all.filter((e) => e.reference_no).sort((a, b) => (b.issued_at ?? "").localeCompare(a.issued_at ?? ""));
   const closed = all.filter((e) => e.status !== "requested" && !e.reference_no).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  // PRE-8: students a company did not accept, and whether they have moved on since.
+  const notAccepted = notAcceptedRows(all, (id) => Boolean(byPlacement.get(id)?.company_id));
+  const waitingAfterNo = notAccepted.filter((n) => n.next === "nothing_yet").length;
   const companies = new Map((await listCompanies(Array.from(new Set(requests.map((e) => e.company_id))))).map((c) => [c.id, c]));
 
   return (
@@ -107,6 +111,47 @@ export default async function CoordinatorEndorsementsPage(props: PageProps) {
               );
             })}
           </Table>
+        )}
+      </Card>
+
+      <Card title={`Not accepted by the company (${notAccepted.length})`}>
+        {notAccepted.length === 0 ? (
+          <Empty>No student has reported a company that did not accept them.</Empty>
+        ) : (
+          <>
+            <p className="mb-3 text-sm text-muted">
+              {waitingAfterNo === 0
+                ? "Every student here has a new request or a company."
+                : `${waitingAfterNo} student${waitingAfterNo === 1 ? " has" : "s have"} no new request yet. They are listed first.`}
+            </p>
+            <Table label="Not accepted by the company" head={["Student", "Company that did not accept", "Reported", "Since then"]}>
+              {notAccepted.map(({ endorsement: e, next }) => {
+                const r = byPlacement.get(e.placement_id)!;
+                return (
+                  <tr key={e.id}>
+                    <Td>
+                      <Link href={`/coordinator/students/${r.id}`} className="font-medium text-ink hover:text-navy hover:underline">
+                        {r.student.full_name}
+                      </Link>
+                      {r.program?.code && <span className="text-xs text-muted"> ({r.program.code})</span>}
+                    </Td>
+                    <Td>
+                      {e.company_name}
+                      {e.reference_no && <p className="text-[11px] text-muted-light">Letter {e.reference_no}</p>}
+                    </Td>
+                    <Td className="whitespace-nowrap">{e.answered_at ? formatDate(e.answered_at) : "—"}</Td>
+                    <Td>
+                      {next === "nothing_yet" ? (
+                        <Pill tone="amber">{NOT_ACCEPTED_NEXT_LABEL[next]}</Pill>
+                      ) : (
+                        <StatusText tone={next === "placed" ? "green" : "neutral"}>{NOT_ACCEPTED_NEXT_LABEL[next]}</StatusText>
+                      )}
+                    </Td>
+                  </tr>
+                );
+              })}
+            </Table>
+          </>
         )}
       </Card>
 

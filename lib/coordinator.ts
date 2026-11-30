@@ -6,6 +6,7 @@ import { db, listEvaluations, listStages, mapSubmission } from "@/lib/db";
 import { documentProgress, requirementStates } from "@/lib/requirements";
 import { OJT_TYPE_LABEL, STATUS_LABEL } from "@/lib/constants";
 import { matchesSection } from "@/lib/sections";
+import { matchesQualified } from "@/lib/pre-practicum";
 import type { Stage } from "@/lib/types";
 
 /** The coordinator or admin, the current term, and every placement they are responsible for. */
@@ -60,7 +61,8 @@ export async function coordinatorMonitoring() {
 
 /** company: "with" = has a company; "without" = no company and not withdrawn (the dashboard's two counts). */
 /** section: a section id, "none" for students without one, or empty for all (DUR-2). */
-export type StudentFilters = { q?: string; status?: string; program?: string; company?: string; section?: string };
+/** qualified: "yes" or "no" (PRE-1), or empty for all. */
+export type StudentFilters = { q?: string; status?: string; program?: string; company?: string; section?: string; qualified?: string };
 
 /** The Students page filters, shared by the page and its CSV download so both show the same rows. */
 export function filterStudentRows<T extends PlacementRow>(rows: T[], f: StudentFilters): T[] {
@@ -72,7 +74,8 @@ export function filterStudentRows<T extends PlacementRow>(rows: T[], f: StudentF
       (!f.program || r.program?.code === f.program) &&
       (f.company !== "with" || !!r.company) &&
       (f.company !== "without" || (!r.company && r.status !== "withdrawn")) &&
-      matchesSection(r, f.section),
+      matchesSection(r, f.section) &&
+      matchesQualified(r, f.qualified),
   );
 }
 
@@ -83,6 +86,7 @@ export function monitoringCsvRows(rows: MonitoringRow[]): Record<string, string>
     Name: r.student.full_name,
     Program: r.program?.code ?? "",
     Section: r.section?.name ?? "",
+    Qualified: r.qualified_at ? r.qualified_at.slice(0, 10) : "",
     Status: STATUS_LABEL[r.status] ?? r.status,
     Company: r.company?.name ?? "",
     "Company supervisor": r.supervisor?.full_name ?? "",

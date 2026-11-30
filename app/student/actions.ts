@@ -176,7 +176,7 @@ export async function reportEndorsementOutcome(form: FormData) {
   const { data: e } = await db().from("student_hte_preference").select("*").eq("preference_id", id).eq("placement_id", placement.id).maybeSingle();
   if (!e || e.status !== "issued") fail(back, "Only issued endorsements can be updated.");
 
-  check(await db().from("student_hte_preference").update({ status: outcome }).eq("preference_id", id).eq("status", "issued"), back);
+  check(await db().from("student_hte_preference").update({ status: outcome, answered_at: new Date().toISOString() }).eq("preference_id", id).eq("status", "issued"), back);
   if (outcome === "accepted" && !placement.company_id) {
     check(await db().from("placement").update({ hte_id: e.hte_id, updated_at: new Date().toISOString() }).eq("placement_id", placement.id), back);
   }

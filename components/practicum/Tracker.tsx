@@ -1,4 +1,4 @@
-import { Check, Circle } from "lucide-react";
+import { Check, Circle, Paperclip } from "lucide-react";
 import { Bar } from "@/components/ui/Bar";
 import { Empty } from "@/components/ui/Form";
 import { Pill } from "@/components/ui/Pill";
@@ -31,19 +31,23 @@ export function HoursProgress({ hours, required, pending }: { hours: number; req
   );
 }
 
+type ScanActions = { attach: (form: FormData) => Promise<void>; remove: (form: FormData) => Promise<void> };
+
 /**
  * Steps grouped by phase. When `toggleAction` is given (coordinator view),
- * manual steps get a checkbox form. `progressive` (student dashboard) opens
+ * manual steps get a checkbox form, and with `scanActions` a ticked one can take an optional scan (PRE-3). `progressive` (student dashboard) opens
  * only the current phase, the first one with unfinished steps.
  */
 export function StepTracker({
   steps,
   toggleAction,
+  scanActions,
   placementId,
   progressive = false,
 }: {
   steps: StepState[];
   toggleAction?: (form: FormData) => Promise<void>;
+  scanActions?: ScanActions;
   placementId?: string;
   progressive?: boolean;
 }) {
@@ -85,7 +89,7 @@ export function StepTracker({
             <p className="mb-2 text-xs font-semibold text-ink">
               {PHASE_LABEL[phase]} <span className="font-normal text-muted-light">({doneCount}/{list.length})</span>
             </p>
-            <StepList list={list} toggleAction={toggleAction} placementId={placementId} />
+            <StepList list={list} toggleAction={toggleAction} scanActions={scanActions} placementId={placementId} />
           </div>
         );
       })}
@@ -96,10 +100,12 @@ export function StepTracker({
 function StepList({
   list,
   toggleAction,
+  scanActions,
   placementId,
 }: {
   list: StepState[];
   toggleAction?: (form: FormData) => Promise<void>;
+  scanActions?: ScanActions;
   placementId?: string;
 }) {
   return (
@@ -134,6 +140,35 @@ function StepList({
               {s.responsible ? `${s.responsible}` : ""}
               {s.auto_key ? " · updates automatically" : ""}
             </p>
+            {s.scan && (
+              // A div, not a p: it holds a <form>, which a <p> may not contain.
+              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px]">
+                <a href={`/api/files/${s.scan.id}`} target="_blank" rel="noreferrer" aria-label={`View scan: ${s.title}`} className="inline-flex min-h-6 items-center gap-1 font-semibold text-brand hover:underline">
+                  <Paperclip size={11} aria-hidden="true" />
+                  View scan
+                </a>
+                {scanActions && placementId && (
+                  <form action={scanActions.remove}>
+                    <input type="hidden" name="placement_id" value={placementId} />
+                    <input type="hidden" name="step_id" value={s.id} />
+                    <button className="min-h-6 text-muted underline hover:text-brand" aria-label={`Remove scan: ${s.title}`}>
+                      Remove
+                    </button>
+                  </form>
+                )}
+              </div>
+            )}
+            {!s.scan && s.manual && scanActions && placementId && (
+              <details className="mt-0.5 text-[11px]">
+                <summary className="min-h-6 cursor-pointer text-muted hover:text-brand">Attach scan (optional)</summary>
+                <form action={scanActions.attach} className="mt-1 flex flex-col gap-1">
+                  <input type="hidden" name="placement_id" value={placementId} />
+                  <input type="hidden" name="step_id" value={s.id} />
+                  <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required aria-label={`Scan for ${s.title}`} className="text-[11px]" />
+                  <button className="self-start rounded border border-border bg-white px-2 py-1 font-semibold text-ink hover:border-brand">Attach</button>
+                </form>
+              </details>
+            )}
           </div>
         </li>
       ))}

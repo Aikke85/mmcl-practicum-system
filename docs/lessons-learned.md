@@ -6,6 +6,19 @@ Areas used: `git`, `sessions`, `build`, `database`, `tests`.
 
 ---
 
+## 2026-11-30: A bulk button's value never reached the server action (area: `tests`)
+- **What happened:** "Undo qualified" on the Students list answered "Choose to mark the students qualified or to undo it." The new browser test caught it; type check, lint and build had passed.
+- **Cause (verified by the fix):** the button had `formAction={setQualified}` plus `name="qualified" value="0"`. React uses a `formAction` button's `name` for the action reference, so the pair was never sent.
+- **Fix:** one server action per bulk button (`markSelectedQualified`, `undoSelectedQualified`), each setting the value itself.
+- **Rule:** a button with its own `formAction` carries no `name`/`value`; give each choice its own action, or use a hidden input on a form with a single action.
+
+## 2026-11-30: An `sr-only` span changed a link's accessible name (area: `tests`)
+- **What happened:** the test looked for the link "View scan: Enrolled in the practicum course" and found nothing, though the link was on the page. About an hour went into chasing a "page stuck on Loading…" theory, which came from reading the page mid-load.
+- **Cause (verified):** the visible "View scan" plus a hidden `<span class="sr-only">: title</span>` gives the name "View scan : title": the absolutely positioned span is treated as a block, so a space is added.
+- **Fix:** `aria-label` on the link instead of the hidden span.
+- **Rule:** to give a link a longer name for screen readers, use `aria-label`, not an `sr-only` span. When a locator fails, print the element's `ariaSnapshot()` first, before theorising about rendering.
+
+
 ## 2026-11-27: An e2e test assumed a demo name without "(demo)"
 - **Area:** tests
 - **What happened:** `sections.spec.ts` was committed (`d7a6856`) without being run. Its first run failed: `getByRole("checkbox", { name: "Select Gian Student", exact: true })` found nothing and timed out, which also skipped the 4 tests after it.

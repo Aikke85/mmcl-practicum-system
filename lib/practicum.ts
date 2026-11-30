@@ -116,7 +116,8 @@ export async function ensurePlacementsForTerm(termId: string): Promise<number> {
 // The document rules live in lib/requirements.ts (no database), re-exported here for existing imports.
 export { stagesForProgram, missingRequirements, type RequirementState } from "@/lib/requirements";
 
-export type StepState = Stage & { done: boolean; manual: boolean; doneAt: string | null };
+/** scan: the optional scanned copy attached to a ticked manual step (PRE-3), opened at /api/files/<id>. */
+export type StepState = Stage & { done: boolean; manual: boolean; doneAt: string | null; scan: { id: string; name: string } | null };
 
 export type PlacementBundle = {
   placement: Placement;
@@ -195,11 +196,12 @@ export async function loadPlacementBundle(placementId: string): Promise<Placemen
     const latest = submissions.find((s) => s.stage_id === stage.id) ?? null;
     if (stage.requires_file) {
       const done = latest?.status === "approved";
-      return { ...stage, done, manual: false, doneAt: done ? latest!.reviewed_at : null };
+      return { ...stage, done, manual: false, doneAt: done ? latest!.reviewed_at : null, scan: null };
     }
     const manual = latest?.status === "approved";
     const auto = stage.auto_key ? autoDone(stage.auto_key, bundle) : false;
-    return { ...stage, done: manual || auto, manual, doneAt: manual ? latest!.reviewed_at : null };
+    const scan = manual && latest!.file_path ? { id: latest!.id, name: latest!.file_name ?? "scan" } : null;
+    return { ...stage, done: manual || auto, manual, doneAt: manual ? latest!.reviewed_at : null, scan };
   });
 
   return bundle;

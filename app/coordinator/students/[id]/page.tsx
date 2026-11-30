@@ -15,7 +15,7 @@ import { openForDisplay } from "@/lib/crypto";
 import { loadPlacementBundle, missingRequirements } from "@/lib/practicum";
 import { getLatestAssessment } from "@/lib/recommend";
 import { formatDate, type PageProps } from "@/lib/flash";
-import { encodeGrade, reviewSubmission, toggleStep, updatePlacement } from "@/app/coordinator/actions";
+import { attachStepScan, encodeGrade, removeStepScan, reviewSubmission, setQualified, toggleStep, updatePlacement } from "@/app/coordinator/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -92,6 +92,25 @@ export default async function CoordinatorStudentPage(props: PageProps & { params
 
       <Section id="placement" title="Placement">
         <FormSheet>
+          {/* PRE-1: a mark and a filter only; it blocks nothing (the qualification rule differs per program). */}
+          <form action={setQualified} className="mb-4 flex flex-wrap items-center gap-3 border-b border-border pb-4 text-sm">
+            <input type="hidden" name="placement_id" value={p.id} />
+            <input type="hidden" name="back" value={`${back}#placement`} />
+            <input type="hidden" name="qualified" value={p.qualified_at ? "0" : "1"} />
+            {p.qualified_at ? (
+              <>
+                <StatusText tone="green">Qualified for the practicum since {formatDate(p.qualified_at)}</StatusText>
+                <Button variant="secondary" confirm="Remove the qualified mark?">
+                  Undo
+                </Button>
+              </>
+            ) : (
+              <>
+                <span className="text-muted">Not yet marked qualified for the practicum.</span>
+                <Button variant="secondary">Mark qualified</Button>
+              </>
+            )}
+          </form>
           <form action={updatePlacement} className="grid gap-3 md:grid-cols-3">
             <KeepDraft id="placement" />
             <input type="hidden" name="placement_id" value={p.id} />
@@ -179,7 +198,7 @@ export default async function CoordinatorStudentPage(props: PageProps & { params
 
       <Section id="checklist" title="Checklist" help="Tick plain steps as they happen. Documents tick themselves when approved, and steps marked “updates automatically” follow the records.">
         <FormSheet>
-          <StepTracker steps={b.steps} toggleAction={toggleStep} placementId={p.id} />
+          <StepTracker steps={b.steps} toggleAction={toggleStep} scanActions={{ attach: attachStepScan, remove: removeStepScan }} placementId={p.id} />
         </FormSheet>
       </Section>
 

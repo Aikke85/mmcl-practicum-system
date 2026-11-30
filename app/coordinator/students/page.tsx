@@ -4,7 +4,7 @@ import { BUTTON, BUTTON_BASE } from "@/components/ui/button-styles";
 import { Card } from "@/components/ui/Card";
 import { Button, Empty, Flash, Input, Select, Table, Td } from "@/components/ui/Form";
 import { StatusPill } from "@/components/practicum/Tracker";
-import { assignSection } from "@/app/coordinator/actions";
+import { assignSection, markSelectedQualified, undoSelectedQualified } from "@/app/coordinator/actions";
 import { coordinatorMonitoring, filterStudentRows } from "@/lib/coordinator";
 import { listPrograms, listSections } from "@/lib/db";
 import { STATUSES, STATUS_LABEL } from "@/lib/constants";
@@ -28,13 +28,14 @@ export default async function CoordinatorStudentsPage(props: PageProps) {
   const program = isAdmin ? (searchParams?.program ?? "") : "";
   const programs = Array.from(new Set(rows.map((r) => r.program?.code).filter(Boolean))).sort() as string[];
   const section = searchParams?.section ?? "";
+  const qualified = searchParams?.qualified === "yes" || searchParams?.qualified === "no" ? searchParams.qualified : "";
   // Sections of the current term in scope (DUR-2); an admin sees "program · name".
   const [sections, allPrograms] = term?.is_current ? await Promise.all([listSections({ termId: term.id, programIds: isAdmin ? null : [me.program_id ?? ""] }), listPrograms()]) : [[], []];
   const codeOf = new Map(allPrograms.map((p) => [p.id, p.code]));
   const sectionLabel = (s: { name: string; program_id: string }) => (isAdmin ? `${codeOf.get(s.program_id) ?? "?"} · ${s.name}` : s.name);
-  const filtered = filterStudentRows(rows, { q, status, program, company, section });
+  const filtered = filterStudentRows(rows, { q, status, program, company, section, qualified });
 
-  const query = new URLSearchParams(Object.entries({ q, status, company, program, section }).filter(([, v]) => v)).toString();
+  const query = new URLSearchParams(Object.entries({ q, status, company, program, section, qualified }).filter(([, v]) => v)).toString();
   const download = (
     <a href={`/api/export/students${query ? `?${query}` : ""}`} className={`${BUTTON_BASE} ${BUTTON.secondary} whitespace-nowrap`} download>
       <Download className="h-4 w-4" aria-hidden="true" />
@@ -45,7 +46,7 @@ export default async function CoordinatorStudentsPage(props: PageProps) {
   return (
     <Card title={`Students (${filtered.length})`} action={download}>
       <Flash searchParams={searchParams} />
-      <form method="get" className={`mb-4 grid gap-2 ${isAdmin ? "sm:grid-cols-[1fr_170px_170px_150px_130px_auto]" : "sm:grid-cols-[1fr_170px_170px_150px_auto]"}`}>
+      <form method="get" className={`mb-4 grid gap-2 ${isAdmin ? "sm:grid-cols-2 lg:grid-cols-[1fr_160px_160px_140px_140px_120px_auto]" : "sm:grid-cols-2 lg:grid-cols-[1fr_160px_160px_140px_140px_auto]"}`}>
         <Input aria-label="Search students" name="q" placeholder="Search name, number, company, email" defaultValue={q} />
         <Select aria-label="Status" name="status" defaultValue={status}>
           <option value="">All statuses</option>
@@ -69,6 +70,11 @@ export default async function CoordinatorStudentsPage(props: PageProps) {
             </option>
           ))}
         </Select>
+        <Select aria-label="Qualified" name="qualified" defaultValue={qualified}>
+          <option value="">Qualified or not yet</option>
+          <option value="yes">Qualified</option>
+          <option value="no">Not yet qualified</option>
+        </Select>
         {isAdmin && (
           <Select aria-label="Program" name="program" defaultValue={program}>
             <option value="">All programs</option>
@@ -79,25 +85,40 @@ export default async function CoordinatorStudentsPage(props: PageProps) {
         )}
         <Button variant="secondary">Filter</Button>
       </form>
-      {filtered.length > 0 && sections.length > 0 && (
+      {filtered.length > 0 && (
+        // One form for the ticked students: the section move (when the term has sections) and the
+        // qualified mark (PRE-1). The qualified buttons skip the section picker's "required" check.
         <form id="assign-section" action={assignSection} className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-white px-3 py-2 text-sm">
           <input type="hidden" name="back" value={`/coordinator/students${query ? `?${query}` : ""}`} />
           <span className="text-muted">Tick students below, then</span>
-          <div className="w-full sm:w-56">
-            <Select aria-label="Section for the ticked students" name="section_id" defaultValue="" required>
-              <option value="" disabled>
-                Choose a section
-              </option>
-              <option value="none">Remove from their section</option>
-              {sections.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {sectionLabel(s)}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <Button variant="secondary" pendingText="Moving…">
-            Move selected
+          {sections.length > 0 && (
+            <>
+              <div className="w-full sm:w-56">
+                <Select aria-label="Section for the ticked students" name="section_id" defaultValue="" required>
+                  <option value="" disabled>
+                    Choose a section
+                  </option>
+                  <option value="none">Remove from their section</option>
+                  {sections.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {sectionLabel(s)}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <Button variant="secondary" pendingText="Moving…">
+                Move selected
+              </Button>
+              <span className="hidden text-muted-light sm:inline" aria-hidden="true">
+                |
+              </span>
+            </>
+          )}
+          <Button variant="secondary" formAction={markSelectedQualified} formNoValidate>
+            Mark qualified
+          </Button>
+          <Button variant="secondary" formAction={undoSelectedQualified} formNoValidate confirm="Remove the qualified mark from the ticked students?">
+            Undo qualified
           </Button>
         </form>
       )}
@@ -122,6 +143,7 @@ export default async function CoordinatorStudentsPage(props: PageProps) {
                     {isAdmin && r.program?.code ? ` · ${r.program.code}` : ""}
                     {r.section ? ` · ${r.section.name}` : ""}
                   </p>
+                  {r.qualified_at && <p className="text-[11px] font-semibold text-success">Qualified {formatDate(r.qualified_at)}</p>}
                 </Td>
                 <Td>
                   <StatusPill status={r.status} />

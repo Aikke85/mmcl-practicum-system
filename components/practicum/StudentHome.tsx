@@ -146,6 +146,15 @@ function StepStatus({ s, doc }: { s: StepState; doc: DocStatus }) {
     return (
       <span className="font-semibold text-success" title={s.doneAt ? `Approved ${formatDate(s.doneAt)}` : undefined}>
         Completed
+        {/* PRE-3: the coordinator may attach a scan of an outside-office clearance. */}
+        {s.scan && (
+          <>
+            {" · "}
+            <a href={`/api/files/${s.scan.id}`} target="_blank" rel="noreferrer" aria-label={`View scan: ${s.title}`} className="text-brand hover:underline">
+              View scan
+            </a>
+          </>
+        )}
       </span>
     );
   }

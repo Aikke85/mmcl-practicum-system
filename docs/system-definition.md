@@ -46,14 +46,14 @@ A requirement counts as **done** only when its "Done means" check passes.
 
 | ID | Requirement | Done means | Source | Status | Pri |
 |---|---|---|---|---|---|
-| PRE-1 | Coordinator marks a student **qualified** to take the practicum | Coordinator sets "Qualified" on a student; the student list can filter qualified / not yet | MS p.17, A | ⬜ No qualification mark exists | M |
+| PRE-1 | Coordinator marks a student **qualified** to take the practicum | Coordinator sets "Qualified" on a student; the student list can filter qualified / not yet | MS p.17, A | ✅ 2026-11-30: mark on the student page and in bulk, Students filter and CSV (`pre-practicum.spec.ts` PRE-1; `tests/pre-practicum.test.ts`) | M |
 | PRE-2 | Student submits the **practicum intent form**; coordinator approves or returns it | Student uploads; coordinator approves; the step shows done on both sides | MS p.17, IRR | ✅ Checklist item OVPAA-030A (upload + review) | M |
-| PRE-3 | **Outside-office steps tracked**: clinic and guidance clearances, plan of study checked, dean approval | Coordinator ticks each step for a student; the student sees it ticked. Optional scanned copy can be attached | MS p.17, A | ⚠️ Ticks work (BSIT steps seeded); no optional scan on tick-only steps | M |
+| PRE-3 | **Outside-office steps tracked**: clinic and guidance clearances, plan of study checked, dean approval | Coordinator ticks each step for a student; the student sees it ticked. Optional scanned copy can be attached | MS p.17, A | ✅ 2026-11-30: ticks (BSIT steps seeded) plus an optional encrypted scan on a ticked step, opened by staff and the student (`pre-practicum.spec.ts` PRE-3) | M |
 | PRE-4 | **Orientation** announced and attendance recorded | Coordinator posts the announcement; ticks "orientation attended" | MS p.17, IRR | ✅ Announcement + checklist step | M |
 | PRE-5 | Student sees **companies with an active MOA** and open **internship postings** | Student opens Companies and sees only active-MOA companies and their postings | EP, MS p.17 | ✅ (0 postings in the live DB today) | M |
 | PRE-6 | Student **requests an endorsement**, including proposing a new company | Request saved; coordinator sees it in Endorsements | EP, MS p.17, IRR | ✅ | M |
 | PRE-7 | Coordinator **issues or declines** the endorsement; **printable letter** | Letter opens with reference number, ready to print | MS p.17, IRR | ✅ Project layout; school template not provided | M |
-| PRE-8 | Student reports the **company's answer**; coordinator sees the list of **not accepted** | Student reports "not accepted"; the student appears in the coordinator's not-accepted list | MS problem 2 (App. C) | ⚠️ Reporting built, never saved (🟡); the list is missing (concern 5) | M |
+| PRE-8 | Student reports the **company's answer**; coordinator sees the list of **not accepted** | Student reports "not accepted"; the student appears in the coordinator's not-accepted list | MS problem 2 (App. C) | ✅ 2026-11-30: the student's report saved in the browser, "Not accepted by the company" list on Endorsements (`pre-practicum.spec.ts` PRE-8) | M |
 | PRE-9 | **Blank forms** downloadable by students and staff | Admin uploads a form; student downloads it from Requirements | EP | ✅ (no form uploaded in the live DB today) | M |
 
 ### 4.2 During practicum
@@ -128,16 +128,16 @@ One map on the companies' stored coordinates. Every role can **switch to the pla
 | PLT-1 | **Works on phones** (responsive, no sideways scroll) | Every menu page checked at phone width | A | ⚠️ Checked on some pages only | M |
 | PLT-2 | **Online deployment** of the defense version | Vercel production shows the latest commit, green | A | ⚠️ Recent deploys not checked | M |
 
-## 5. Scoreboard (2026-11-27, recounted after the map)
+## 5. Scoreboard (2026-11-30, recounted after package 3)
 
 | | Must (M) | Done ✅ | Partly ⚠️ / 🟡 | Missing ⬜ |
 |---|---|---|---|---|
-| Pre-practicum | 9 | 6 | 2 | 1 |
+| Pre-practicum | 9 | 9 | 0 | 0 |
 | During | 18 | 12 | 6 | 0 *(DUR-12 is L)* |
 | Post-practicum | 10 | 8 | 2 | 0 |
 | Map | 7 | 7 | 0 | 0 |
 | Security and platform | 5 | 3 | 2 | 0 |
-| **Total** | **49** | **36 (73%)** | **12** | **1** |
+| **Total** | **49** | **39 (80%)** | **10** | **0** |
 
 The assessment layer (4 items) is **L** and not counted. Recount this table whenever a status changes.
 
