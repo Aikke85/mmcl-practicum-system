@@ -6,6 +6,12 @@ Areas used: `git`, `sessions`, `build`, `database`, `tests`.
 
 ---
 
+## 2026-11-30: `getByRole("alert")` matched Next.js's route announcer (area: `tests`)
+- **What happened:** the first run of `accounts.spec.ts` failed in 1 second: a sign-in helper that waits for either a page change or the login error got an empty string back.
+- **Cause (verified by the fix):** Next.js adds an empty route announcer with role="alert" to every page, so `getByRole("alert")` resolved at once, before sign-in finished.
+- **Fix:** wait for the login form's own error line, `p[role=alert]`; 2/2 passed.
+- **Rule:** never wait on a bare `getByRole("alert")` in this app; target the specific element (or filter by text).
+
 ## 2026-11-30: A bulk button's value never reached the server action (area: `tests`)
 - **What happened:** "Undo qualified" on the Students list answered "Choose to mark the students qualified or to undo it." The new browser test caught it; type check, lint and build had passed.
 - **Cause (verified by the fix):** the button had `formAction={setQualified}` plus `name="qualified" value="0"`. React uses a `formAction` button's `name` for the action reference, so the pair was never sent.

@@ -77,9 +77,9 @@ Demo accounts (password `Practicum2026!`) are listed in [system-facts.md](system
 | Reports: Feedback on HTE, Practicum summary, Adviser visits, Honoraria (table, CSV, print) | `/coordinator/reports`, `/api/export/report` | ✅ | 2026-10-28 | `lib/reports.ts`. Not the school's official templates. |
 | Company ratings for the MOA review (OSPGE, admin): one printed page per company, per-item averages, comments, each adviser's latest "endorse next batch" mark (POST-8, POST-10) | `/coordinator/companies/ratings` | ✅ | 2026-11-30 | `lib/company-ratings.ts`. `company-feedback.spec.ts` 12/12 on a production build; read-only page. |
 | Accounts: create one | `/coordinator/accounts` | ✅ retest | 2026-10-05 | `createAccount`. Form changes with the role picked (2026-11-10). |
-| Accounts: import students (CSV) | `/coordinator/accounts` | 🟡 | never | `importStudents`. |
+| Accounts: import students (CSV) | `/coordinator/accounts` | ✅ | 2026-11-30 | `importStudents`. e2e `accounts.spec.ts`: section by name, unknown section refused per line, repeats skipped. |
 | Accounts: deactivate / reactivate | `/coordinator/accounts` | ✅ | 2026-11-17 | `setAccountActive`. Both retested 2026-11-16. Since `uat/day2`, deactivated students drop out of every term list, count, adviser load and picker (`queryPlacements`); Accounts still lists them. |
-| Accounts: reset a password by hand | `/coordinator/accounts` | 🟡 | never | `resetPassword`. Staff sets a temporary password. |
+| Accounts: reset a password by hand | `/coordinator/accounts` | ✅ | 2026-11-30 | `resetPassword`. Staff sets a temporary password; e2e `accounts.spec.ts` (new one signs in, old one refused). |
 | Checklist and documents (read-only), download and send blank forms | `/coordinator/checklist` | ✅ | 2026-11-10 | `sendStageTemplate`. **No form is uploaded in the live database right now** (test uploads were removed), so Send/Download are greyed out until the Admin uploads one. |
 | Audit log | `/coordinator/audit` | ✅ reads only | | System review (B11): coordinators see actions by people in their program only; 50 per page; sign-ins hidden unless asked for. |
 | Companies, postings, MOA (editing) | | removed | | Moved to OSPGE on 2026-11-10 (owner decision). |
@@ -90,7 +90,7 @@ Demo accounts (password `Practicum2026!`) are listed in [system-facts.md](system
 | Feature | Page | Status | Last saved | Notes |
 |---|---|---|---|---|
 | My trainees | `/hte` | ✅ reads only | | Only trainees assigned to this supervisor. |
-| Confirm a trainee's acceptance | `/hte` | 🟡 | never | `confirmAcceptance`. |
+| Confirm a trainee's acceptance | `/hte` | ✅ | 2026-11-30 | `confirmAcceptance`. e2e `acceptance.spec.ts` (and `lifecycle.spec.ts`). |
 | Approve / reject a DTR day | `/hte/trainees/[id]` | ✅ | 2026-11-17 | `reviewTimeRecord`. A **reason is required to reject** (decision C1, 2026-11-16; branch `uat/day2`), checked in the browser and on the server. The student sees it on Weekly Reports. |
 | Verify time records in bulk | `/hte/trainees/[id]` | ✅ | 2026-10-28 | `verifyTimeRecords`. |
 | Record attendance (present / late / absent) | `/hte/trainees/[id]` | ✅ | 2026-10-28 | `recordAttendance`. |
@@ -105,7 +105,7 @@ Has everything the coordinator has, for every program, plus:
 |---|---|---|---|---|
 | Settings: programs (incl. phase lock) | `/coordinator/settings` | ✅ | 2026-10-29 | `saveProgram`. |
 | Settings: departments | `/coordinator/settings` | ✅ | 2026-11-17 | `saveDepartment`. Saved by the 2026-11-16 retests. System review: existing departments can now be edited in place (were add-only). |
-| Settings: terms, set current term | `/coordinator/settings` | 🟡 | never | `saveTerm`, `setCurrentTerm` (`set_current_term()`). |
+| Settings: terms, set current term | `/coordinator/settings` | ✅ | 2026-11-30 | `saveTerm`, `setCurrentTerm` (`set_current_term()`). e2e `terms.spec.ts`: add, make current, switch back. |
 | Settings: checklist items | `/coordinator/settings` | ✅ retest | 2026-10-05 | `saveStage`. |
 | Settings: upload / remove a blank form on a checklist item | `/coordinator/settings` | ✅ | 2026-11-10 | `uploadStageTemplate`, `removeStageTemplate`. Encrypted in storage. |
 | Settings: evaluation criteria | `/coordinator/settings` | 🟡 | never | `saveCriterion`. 13 criteria exist (seeded). |
@@ -118,9 +118,9 @@ Has everything the coordinator has, for every program, plus:
 | Feature | Page | Status | Last saved | Notes |
 |---|---|---|---|---|
 | Sign in, lands on MOA page, blocked from other staff pages | | ✅ | 2026-11-10 | Tested 2026-11-10 (section 7 of the change doc). |
-| MOA list and save | `/coordinator/moa` | 🟡 as OSPGE | never as OSPGE | `saveMoa`. Works for admin (2026-10-28); never saved by an OSPGE account. |
+| MOA list and save | `/coordinator/moa` | ✅ | 2026-11-30 | `saveMoa`. Saved as OSPGE: e2e `ospge.spec.ts` and `lifecycle.spec.ts`. |
 | Partner companies (incl. skill requirements for matching) | `/coordinator/companies` | ✅ | 2026-11-17 | `saveCompany`, saved as OSPGE in the 2026-11-16 retest and the system review. System review (Q5): the MOA is shown read-only on the company form with a link; it is edited on the MOA page only. |
-| Internship postings | `/coordinator/postings` | 🟡 as OSPGE | never as OSPGE | `savePosting`. **0 postings in the live database now.** |
+| Internship postings | `/coordinator/postings` | ✅ | 2026-11-30 | `savePosting`. Saved as OSPGE: e2e `ospge.spec.ts` (the test posting is deleted afterwards, so the live database still has 0 postings). |
 
 ## Shared, every role
 

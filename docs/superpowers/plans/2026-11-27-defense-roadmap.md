@@ -12,7 +12,7 @@ One package per session (CLAUDE.md: one feature or concern per session). Each pa
 | 3 | **Pre-practicum gaps** | PRE-1 qualified mark, PRE-3 optional scan on ticked steps, PRE-8 not-accepted list | Completes the pre stage | ✅ 2026-11-30 (`pre-practicum.spec.ts` 3/3) |
 | 4 | **Profiles for every role** | DUR-16 | E-Practicum floor (every role had one) | ✅ 2026-11-30 (`profile.spec.ts` 7/7) |
 | 5 | **Company feedback** | POST-8 ratings per company with comments (printable), POST-10 summary for the OSPGE, DUR-19 adviser view | Manuscript objective 3 | ✅ 2026-11-30 (`company-feedback.spec.ts` 12/12) |
-| 6 | **Prove the unproven** | DUR-1 (CSV import, password reset), DUR-5 (confirm acceptance), DUR-14 (MOA and posting as OSPGE), DUR-2 terms | Built but never saved: one e2e test each | Week of 2026-12-21 |
+| 6 | **Prove the unproven** | DUR-1 (CSV import, password reset), DUR-5 (confirm acceptance), DUR-14 (MOA and posting as OSPGE), DUR-2 terms | Built but never saved: one e2e test each | ✅ 2026-11-30 (`accounts` 2/2, `terms`, `acceptance`, `ospge` 1/1 each) |
 | 7 | **Defense readiness** | PLT-1 every page at phone width, PLT-2 Vercel deploy, full e2e suite, demo data | Nothing ships unverified | Week of 2027-01-04 |
 
 **Buffer:** the week of 2026-12-28 is kept free for slips.

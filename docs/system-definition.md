@@ -60,11 +60,11 @@ A requirement counts as **done** only when its "Done means" check passes.
 
 | ID | Requirement | Done means | Source | Status | Pri |
 |---|---|---|---|---|---|
-| DUR-1 | **Accounts**: create, import students from CSV, deactivate, reset password by hand | Each action saves once in a test | EP (Webmaster: list of users) | ⚠️ Create and deactivate ✅; CSV import and reset 🟡 | M |
-| DUR-2 | **Sections and terms**: the coordinator creates the practicum sections of their program for a term and puts students in them. Sections only group students; every section follows the **same process** under the same coordinator (aike, 2026-11-27) | Admin sets the current term; coordinator creates a section, assigns students, and filters the students list and grade sheet by section | EP (courses and sections), A | ⚠️ Terms 🟡 (proof in package 6). Sections ✅ 2026-11-27 (`section` table per program and term, Sections page, bulk and per-student assignment, filters on Students and Grade sheet; `tests/sections.test.ts` 11/11; `tests/e2e/sections.spec.ts` 6/6 on a production build, plus `lifecycle`, `a11y`, `grade-sheet`, `students-monitoring` passing) | M |
+| DUR-1 | **Accounts**: create, import students from CSV, deactivate, reset password by hand | Each action saves once in a test | EP (Webmaster: list of users) | ✅ 2026-11-30: create and deactivate (`lifecycle.spec.ts`); CSV import with section, unknown section refused, repeats skipped, and hand reset where only the new password signs in (`accounts.spec.ts` 2/2) | M |
+| DUR-2 | **Sections and terms**: the coordinator creates the practicum sections of their program for a term and puts students in them. Sections only group students; every section follows the **same process** under the same coordinator (aike, 2026-11-27) | Admin sets the current term; coordinator creates a section, assigns students, and filters the students list and grade sheet by section | EP (courses and sections), A | ✅ Terms 2026-11-30: admin adds a term, makes it current (students get a record in it), switches back (`terms.spec.ts` 1/1). Sections ✅ 2026-11-27 (`section` table per program and term, Sections page, bulk and per-student assignment, filters on Students and Grade sheet; `tests/sections.test.ts` 11/11; `tests/e2e/sections.spec.ts` 6/6 on a production build, plus `lifecycle`, `a11y`, `grade-sheet`, `students-monitoring` passing) | M |
 | DUR-3 | Coordinator **assigns advisers** | Assignment saves; adviser sees the student | EP | ✅ | M |
 | DUR-4 | Acceptance form, liability waiver, training plan **uploaded and reviewed** | Student uploads; coordinator approves or returns with remarks | MS p.17, IRR | ✅ (retest) | M |
-| DUR-5 | Company supervisor **confirms the trainee's acceptance** | Supervisor confirms; placement shows confirmed | MS scope (HTE) | 🟡 Never saved | M |
+| DUR-5 | Company supervisor **confirms the trainee's acceptance** | Supervisor confirms; placement shows confirmed | MS scope (HTE) | ✅ 2026-11-30: supervisor confirms on `/hte`, the row shows Confirmed and the coordinator's student page shows the date (`acceptance.spec.ts` 1/1; also `lifecycle.spec.ts`) | M |
 | DUR-6 | Student logs **daily time record**; only approved hours count | Entry saves with the lunch rule; total updates after approval | EP, MS obj. 1 | ✅ | M |
 | DUR-7 | Supervisor **approves / rejects DTR** (reason required) and records attendance | Reject without reason is refused; student sees the reason | EP | ✅ | M |
 | DUR-8 | **Weekly journal**: student submits, supervisor verifies, adviser acknowledges or returns | Full round trip saves | EP, IRR | ✅ (adviser "return" never saved) | M |
@@ -73,7 +73,7 @@ A requirement counts as **done** only when its "Done means" check passes.
 | DUR-11 | Coordinator **dashboard and monitoring sheet** (placed / unplaced, company, hours, documents) with CSV | Counts match their lists; CSV downloads | MS problem 2 | ✅ | M |
 | DUR-12 | Coordinator sees **journal compliance** (who is behind on journals) | List of students with missing or late weeks | Coordinator review (concern 6) | ⬜ | L |
 | DUR-13 | **Announcements** (coordinator, adviser) and **in-app notifications** | Posted announcement reaches the right people only | EP, A (no messaging) | ✅ | M |
-| DUR-14 | OSPGE manages **companies, MOAs and postings** | Each saves once as an OSPGE account | EP (OEP), MS p.18 | ⚠️ Companies ✅; MOA and postings never saved as OSPGE | M |
+| DUR-14 | OSPGE manages **companies, MOAs and postings** | Each saves once as an OSPGE account | EP (OEP), MS p.18 | ✅ 2026-11-30: companies and MOA (`lifecycle.spec.ts`); MOA and posting saved as OSPGE with the OSPGE account in the audit log (`ospge.spec.ts` 1/1) | M |
 | DUR-15 | **Audit log** | Actions appear; coordinator sees own program only | EP (Webmaster) | ✅ | M |
 | DUR-16 | **Profile** page for every role | Each role can view (and where allowed edit) its own profile | EP (every role) | ✅ 2026-11-30: `/student/profile` and `/profile` for the other five roles (`profile.spec.ts` 7/7, `profile.test.ts`) | M |
 | DUR-17 | **FAQ** page | Opens for every role | EP | ✅ | M |
@@ -128,16 +128,16 @@ One map on the companies' stored coordinates. Every role can **switch to the pla
 | PLT-1 | **Works on phones** (responsive, no sideways scroll) | Every menu page checked at phone width | A | ⚠️ Checked on some pages only | M |
 | PLT-2 | **Online deployment** of the defense version | Vercel production shows the latest commit, green | A | ⚠️ Recent deploys not checked | M |
 
-## 5. Scoreboard (2026-11-30, recounted after package 5)
+## 5. Scoreboard (2026-11-30, recounted after package 6)
 
 | | Must (M) | Done ✅ | Partly ⚠️ / 🟡 | Missing ⬜ |
 |---|---|---|---|---|
 | Pre-practicum | 9 | 9 | 0 | 0 |
-| During | 18 | 14 | 4 | 0 *(DUR-12 is L)* |
+| During | 18 | 18 | 0 | 0 *(DUR-12 is L)* |
 | Post-practicum | 10 | 10 | 0 | 0 |
 | Map | 7 | 7 | 0 | 0 |
 | Security and platform | 5 | 3 | 2 | 0 |
-| **Total** | **49** | **43 (88%)** | **6** | **0** |
+| **Total** | **49** | **47 (96%)** | **2** | **0** |
 
 The assessment layer (4 items) is **L** and not counted. Recount this table whenever a status changes.
 
