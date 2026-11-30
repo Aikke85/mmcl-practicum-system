@@ -50,7 +50,8 @@ function emptyProfile(u: Row): Profile {
     student_no: null,
     section: null,
     year_level: null,
-    phone_enc: null,
+    // Staff and supervisors keep their contact number on users (DUR-16); students' comes from student below.
+    phone_enc: u.phone_enc ?? null,
     address_enc: null,
     guardian_enc: null,
     adviser_id: null,

@@ -2,7 +2,7 @@
 
 This folder is the team's single list of **what works, what is built but not yet proven, and what is still missing** in the practicum system. Check it before you start any feature, so nobody rebuilds something that already exists.
 
-Last checked: **2026-11-30** for the qualified mark, optional step scan, not-accepted list and company's-answer rows in `features-by-role.md` (package 3, e2e passed on a production build, not yet committed); **2026-11-27** for the Sections row in `features-by-role.md` (code @ `d7a6856`, e2e passed @ `38431d4`) and the company map rows (code and e2e @ `1907e4d`); everything else **2026-11-21**, against the PC's working tree (base commit `5facaa7` on local `uat/day2`, with uncommitted changes since 2026-11-16) and the live Supabase dev project `practicum-dev`. `feature/coordinator` @ `38431d4` was pushed 2026-11-27 (Vercel deploys it; the deployment itself not yet checked).
+Last checked: **2026-11-30** for the staff Profile row in `features-by-role.md` (package 4, e2e passed on a production build) and the qualified mark, optional step scan, not-accepted list and company's-answer rows (package 3, committed and pushed @ `bda82b0`); **2026-11-27** for the Sections row in `features-by-role.md` (code @ `d7a6856`, e2e passed @ `38431d4`) and the company map rows (code and e2e @ `1907e4d`); everything else **2026-11-21**, against the PC's working tree (base commit `5facaa7` on local `uat/day2`, with uncommitted changes since 2026-11-16) and the live Supabase dev project `practicum-dev`. `feature/coordinator` @ `38431d4` was pushed 2026-11-27 (Vercel deploys it; the deployment itself not yet checked).
 
 Work in progress from the last session: see [../practicumsystem-handoff.md](../practicumsystem-handoff.md).
 

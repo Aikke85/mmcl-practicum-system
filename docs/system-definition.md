@@ -75,7 +75,7 @@ A requirement counts as **done** only when its "Done means" check passes.
 | DUR-13 | **Announcements** (coordinator, adviser) and **in-app notifications** | Posted announcement reaches the right people only | EP, A (no messaging) | ✅ | M |
 | DUR-14 | OSPGE manages **companies, MOAs and postings** | Each saves once as an OSPGE account | EP (OEP), MS p.18 | ⚠️ Companies ✅; MOA and postings never saved as OSPGE | M |
 | DUR-15 | **Audit log** | Actions appear; coordinator sees own program only | EP (Webmaster) | ✅ | M |
-| DUR-16 | **Profile** page for every role | Each role can view (and where allowed edit) its own profile | EP (every role) | ⚠️ Student only; staff and supervisors have none | M |
+| DUR-16 | **Profile** page for every role | Each role can view (and where allowed edit) its own profile | EP (every role) | ✅ 2026-11-30: `/student/profile` and `/profile` for the other five roles (`profile.spec.ts` 7/7, `profile.test.ts`) | M |
 | DUR-17 | **FAQ** page | Opens for every role | EP | ✅ | M |
 | DUR-18 | Student **rates the company** | Evaluation saves; opens once the student is deployed | EP (opened at 80% DTR) | ✅ | M |
 | DUR-19 | Company evaluation results visible to the **coordinator and the adviser** | Both can see the results for their students | EP | ⚠️ Coordinator ✅ (reports); adviser view not confirmed | M |
@@ -128,16 +128,16 @@ One map on the companies' stored coordinates. Every role can **switch to the pla
 | PLT-1 | **Works on phones** (responsive, no sideways scroll) | Every menu page checked at phone width | A | ⚠️ Checked on some pages only | M |
 | PLT-2 | **Online deployment** of the defense version | Vercel production shows the latest commit, green | A | ⚠️ Recent deploys not checked | M |
 
-## 5. Scoreboard (2026-11-30, recounted after package 3)
+## 5. Scoreboard (2026-11-30, recounted after package 4)
 
 | | Must (M) | Done ✅ | Partly ⚠️ / 🟡 | Missing ⬜ |
 |---|---|---|---|---|
 | Pre-practicum | 9 | 9 | 0 | 0 |
-| During | 18 | 12 | 6 | 0 *(DUR-12 is L)* |
+| During | 18 | 13 | 5 | 0 *(DUR-12 is L)* |
 | Post-practicum | 10 | 8 | 2 | 0 |
 | Map | 7 | 7 | 0 | 0 |
 | Security and platform | 5 | 3 | 2 | 0 |
-| **Total** | **49** | **39 (80%)** | **10** | **0** |
+| **Total** | **49** | **40 (82%)** | **9** | **0** |
 
 The assessment layer (4 items) is **L** and not counted. Recount this table whenever a status changes.
 

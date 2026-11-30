@@ -30,7 +30,7 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
-  const protectedRoute = ["/coordinator", "/student", "/faculty", "/ospage", "/hte", "/messages", "/faq", "/endorsement", "/api/files", "/api/export"].some(
+  const protectedRoute = ["/coordinator", "/student", "/faculty", "/ospage", "/hte", "/messages", "/faq", "/profile","/endorsement", "/api/files", "/api/export"].some(
     (route) => request.nextUrl.pathname === route || request.nextUrl.pathname.startsWith(`${route}/`),
   );
 

@@ -24,6 +24,7 @@ Demo accounts (password `Practicum2026!`) are listed in [system-facts.md](system
 | Sign in | `/login` | ✅ | 2026-11-16 (256 logins logged) | Supabase Auth. No self sign-up, no password reset by email. |
 | Dashboard: progress tracker, hours, announcements, notifications | `/student` | ✅ reads only | | Progressive phase display and phase lock (migration 004). |
 | Profile (contact, guardian; encrypted) | `/student/profile` | ✅ | 2026-11-16 | `saveProfile`. Mobile, address, guardian are encrypted. Since the UX pass (2026-11-16, `uat/day2`, not committed): section is read-only for students (set by the school). |
+| Profile for staff and supervisors (account, own contact number; encrypted) | `/profile` | ✅ | 2026-11-30 (`profile.spec.ts` 7/7) | `saveContactNumber`. Adviser, coordinator, admin, OSPGE, supervisor. Number in `users.phone_enc`, visible only to its owner. |
 | Skill assessment | `/student/assessment` | ⚠️ Partly | 2026-11-12 | `submitAssessment` saves (encrypted). **The questions are placeholders** (`lib/constants.ts` line 60): the real instrument is not approved yet. |
 | Company list with recommendations | `/student/companies` | ⚠️ Partly | reads only | Rule-based match in `lib/alignment.ts` (student level vs. company minimum per skill cluster). Only companies with an active MOA. Depends on placeholder questions and on companies having requirements (4 of 6 live companies do). |
 | Company map: active-MOA companies, details on tap | `/student/companies` | ✅ | 2026-11-27 | `PracticumMap` (plain view); e2e `map.spec.ts`. |
