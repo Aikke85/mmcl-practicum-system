@@ -34,6 +34,8 @@ export default async function CoordinatorReportsPage(props: PageProps) {
 
   return (
     <>
+      {/* Report tables have up to 11 columns: print them on landscape paper so no column is cut off. */}
+      <style>{"@page { size: A4 landscape; }"}</style>
       <div className="flex flex-wrap gap-2 text-xs print:hidden">
         {(Object.keys(REPORTS) as ReportKey[]).map((k) => (
           <Link
@@ -81,12 +83,12 @@ export default async function CoordinatorReportsPage(props: PageProps) {
         {rows.length === 0 ? (
           <Empty>Nothing to report for this term.</Empty>
         ) : (
-          <div className="overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy" tabIndex={0} role="region" aria-label="Report table">
-            <table className="w-full min-w-[1000px] text-left text-xs">
+          <div className="overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy print:overflow-visible" tabIndex={0} role="region" aria-label="Report table">
+            <table className="w-full min-w-[1000px] text-left text-xs print:min-w-0">
               <thead>
                 <tr className="border-b border-border text-muted">
                   {head.map((h) => (
-                    <th key={h} className="px-2 py-2 font-medium">
+                    <th key={h} className="px-2 py-2 font-medium print:px-1">
                       {h}
                     </th>
                   ))}
@@ -96,7 +98,7 @@ export default async function CoordinatorReportsPage(props: PageProps) {
                 {rows.map((r, i) => (
                   <tr key={i}>
                     {head.map((h) => (
-                      <td key={h} className="px-2 py-2 align-top">
+                      <td key={h} className="px-2 py-2 align-top print:px-1">
                         {r[h]}
                       </td>
                     ))}

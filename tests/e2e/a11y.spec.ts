@@ -1,16 +1,32 @@
-// Accessibility (WCAG 2.2 A/AA, axe-core) and phone layout, for each role's main pages. Read-only.
+// Accessibility (WCAG 2.2 A/AA, axe-core) and phone layout, for every menu page of every role (PLT-1). Read-only.
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { DEMO, signIn, type Role } from "./helpers";
 
+const COORDINATOR = [
+  "/coordinator", "/coordinator/students", "/coordinator/sections", `/coordinator/students/${DEMO.gian}`, "/coordinator/endorsements", "/coordinator/requirements",
+  "/coordinator/grades", "/coordinator/faculty", "/coordinator/partners", "/coordinator/notifications", "/coordinator/export", "/coordinator/reports",
+  "/coordinator/accounts", "/coordinator/checklist", "/coordinator/audit", "/profile", "/faq",
+];
+const OSPGE = ["/coordinator/moa", "/coordinator/companies", "/coordinator/companies/ratings", "/coordinator/postings", "/profile", "/faq"];
+// Admin: the coordinator menu without Partners and Checklist, plus the OSPGE pages and every Settings tab.
+const ADMIN = [
+  ...COORDINATOR.filter((p) => p !== "/coordinator/partners" && p !== "/coordinator/checklist"),
+  ...OSPGE.filter((p) => p.startsWith("/coordinator/")),
+  ...["programs", "checklist", "evaluation", "assessment"].map((t) => `/coordinator/settings?tab=${t}`),
+];
+
 const PAGES: Record<Role, string[]> = {
-  student: ["/student", "/student/requirements", "/student/reports", "/student/endorsements", "/student/companies", "/student/assessment", "/student/evaluation", "/student/profile"],
-  adviser: ["/faculty", `/faculty/students/${DEMO.gian}`, "/faculty/visits", "/faculty/announcements"],
-  hte: ["/hte", `/hte/trainees/${DEMO.gian}`],
-  coordinator: ["/coordinator", "/coordinator/students", "/coordinator/sections", `/coordinator/students/${DEMO.gian}`, "/coordinator/requirements", "/coordinator/endorsements", "/coordinator/reports", "/coordinator/export", "/coordinator/accounts", "/coordinator/audit"],
-  ospge: ["/coordinator/companies", "/coordinator/moa", "/coordinator/postings"],
-  admin: ["/coordinator/settings"],
+  student: ["/student", "/student/requirements", "/student/reports", "/student/endorsements", "/student/companies", "/student/assessment", "/student/evaluation", "/student/profile", "/faq"],
+  adviser: ["/faculty", `/faculty/students/${DEMO.gian}`, "/faculty/visits", "/faculty/announcements", "/profile", "/faq"],
+  hte: ["/hte", `/hte/trainees/${DEMO.gian}`, "/profile", "/faq"],
+  coordinator: COORDINATOR,
+  ospge: OSPGE,
+  admin: ADMIN,
 };
+
+const pathOnly = (href: string) => new URL(href, "http://x").pathname;
+const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 for (const viewport of [
   { name: "desktop", width: 1440, height: 900 },
@@ -32,11 +48,44 @@ for (const viewport of [
           const summary = result.violations.map((v) => `${v.id} (${v.nodes.length}): ${v.nodes[0]?.target.join(" ")}`);
           expect(summary, "axe WCAG 2.2 AA violations").toEqual([]);
 
-          const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-          expect(sideways, "page scrolls sideways").toBeLessThanOrEqual(0);
+          expect(await sideways(page), "page scrolls sideways").toBeLessThanOrEqual(0);
           expect(errors, "script errors on the page").toEqual([]);
+        });
+      }
+
+      if (viewport.name === "desktop") {
+        // Guard: a menu item added later fails here until its page is in PAGES.
+        test(`${role} menu: every link is checked`, async ({ page }) => {
+          const hrefs = await page.locator('aside nav[aria-label="Main"] a[href]').evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? ""));
+          expect(hrefs.length, "menu links found").toBeGreaterThan(0);
+          const checked = new Set(paths.map(pathOnly));
+          expect(hrefs.map(pathOnly).filter((h) => !checked.has(h)), "menu pages not in PAGES").toEqual([]);
+        });
+      } else {
+        test(`${role} phone menu opens without sideways scroll`, async ({ page }) => {
+          await page.getByRole("button", { name: "More", exact: true }).click();
+          const sheet = page.getByRole("dialog", { name: "Menu" });
+          await expect(sheet).toBeVisible();
+          const links = sheet.locator("a[href]");
+          expect(await links.count(), "menu links in the sheet").toBeGreaterThan(0);
+          for (const link of await links.all()) await expect(link).toBeVisible();
+          expect(await sideways(page), "page scrolls sideways with the menu open").toBeLessThanOrEqual(0);
         });
       }
     });
   }
 }
+
+// Print: the coordinator's report table must fit a landscape A4 page (about 1000 CSS px wide after margins) instead of being cut off.
+test.describe("coordinator Reports print", () => {
+  test.use({ viewport: { width: 1000, height: 700 } });
+  test("report table fits the printed page", async ({ page }) => {
+    await signIn(page, "coordinator");
+    await page.goto("/coordinator/reports");
+    await page.waitForLoadState("networkidle");
+    await page.emulateMedia({ media: "print" });
+    const region = page.getByRole("region", { name: "Report table" });
+    const overflow = await region.evaluate((r) => r.scrollWidth - r.clientWidth);
+    expect(overflow, "report table wider than the page when printed").toBeLessThanOrEqual(0);
+  });
+});

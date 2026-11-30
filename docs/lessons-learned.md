@@ -2,9 +2,21 @@
 
 Real incidents only. Newest first. Each entry: what happened, cause, fix, and the rule that prevents it. See CLAUDE.md section 15.
 
-Areas used: `git`, `sessions`, `build`, `database`, `tests`.
+Areas used: `git`, `sessions`, `build`, `database`, `tests`, `print`.
 
 ---
+
+## 2026-11-30: One test hung on `networkidle` in the full e2e run (area: `tests`)
+- **What happened:** the first full run of all 18 specs (package 7) passed 270 of 271. `access.spec.ts` "coordinator is refused /coordinator/settings" timed out after 2 minutes in `waitForLoadState("networkidle")`. The page had loaded and the raw-response check (no other person's data) had passed.
+- **Cause (suspicion, not verified):** one request after the page load never finished, so the network never went idle. It did not come back: 6/6 alone, 88/88 with acceptance and access run twice in the original order, and the server log showed no errors.
+- **Fix:** none. No product bug was found, and no test was changed.
+- **Rule:** when one e2e test fails only in the full run, rerun it alone and with its neighbours before touching code. If it happens again, replace that `networkidle` wait with a wait for a visible element.
+
+## 2026-11-30: The coordinator's report table was cut off on paper (area: `print`)
+- **What happened:** printing Reports (for example Feedback on HTE) on A4 cut off the last three columns (supervisor feedback, adviser comments, endorse next batch). Found while checking the print by eye for package 7. Every screen check passed.
+- **Cause (verified by the fix):** the table has `min-w-[1000px]` inside an `overflow-x-auto` box. On screen the box scrolls; on paper there is no scrolling, so whatever does not fit the page is cut. Even without the minimum width, 12 columns do not fit portrait A4 (247 px too wide).
+- **Fix:** on Reports only, `@page { size: A4 landscape }`, `print:min-w-0`, `print:overflow-visible` and tighter cell padding. New test `a11y.spec.ts` "report table fits the printed page" (failed at 332 px, then passed).
+- **Rule:** a wide table in a scrolling box needs its own print check: emulate print media and assert the box does not overflow. A screen check with a scroll box hides what paper cuts off.
 
 ## 2026-11-30: `getByRole("alert")` matched Next.js's route announcer (area: `tests`)
 - **What happened:** the first run of `accounts.spec.ts` failed in 1 second: a sign-in helper that waits for either a page change or the login error got an empty string back.

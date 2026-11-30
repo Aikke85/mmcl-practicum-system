@@ -125,7 +125,7 @@ One map on the companies' stored coordinates. Every role can **switch to the pla
 | SEC-1 | **Encrypt-then-MAC** (AES-256-CBC + HMAC-SHA256) on files and sensitive fields; tampering detected | Unit tests pass; a tampered file is refused | MS obj. 4 | ✅ | M |
 | SEC-2 | **Role-restricted access** on every page and action | Each role is refused another role's pages and actions | MS p.20 | ✅ | M |
 | SEC-3 | Database **deny-by-default** (public key reads nothing) | Public-key query returns nothing | A (decision record) | ✅ | M |
-| PLT-1 | **Works on phones** (responsive, no sideways scroll) | Every menu page checked at phone width | A | ⚠️ Checked on some pages only | M |
+| PLT-1 | **Works on phones** (responsive, no sideways scroll) | Every menu page checked at phone width | A | ✅ 2026-11-30: e2e `a11y.spec.ts` 143/143: every menu page of all 6 roles at 390 px and 1440 px (axe WCAG 2.2 AA, no sideways scroll, no script errors), menu guard 6/6 (fails when a menu link is not checked; seen failing), phone menu sheet 6/6, Reports print fits landscape A4 | M |
 | PLT-2 | **Online deployment** of the defense version | Vercel production shows the latest commit, green | A | ⚠️ Recent deploys not checked | M |
 
 ## 5. Scoreboard (2026-11-30, recounted after package 6)
