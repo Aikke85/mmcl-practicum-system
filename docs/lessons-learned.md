@@ -97,3 +97,10 @@ Areas used: `git`, `sessions`, `build`, `database`, `tests`, `print`.
 - **Cause (verified):** I compared against E-Practicum and the code, but did not reread section 3 (the floor decisions) before proposing.
 - **Fix:** recorded as a split (coordinator: students and sections; admin: staff accounts and required hours), which fits both, and told aike.
 - **Rule:** before proposing anything about a role or an E-Practicum feature, read `system-definition.md` sections 3 and 3a for an existing decision.
+
+## 2026-12-07: Two saves with the same message hid the second redirect in an e2e test
+- **Area:** e2e tests (`tests/e2e/helpers.ts` `submit`)
+- **What happened:** `settings.spec.ts` saved a department and then a program with the same code, so both redirected to the same `?ok=<CODE> saved.` URL. `submit` waits for a URL different from the current one, timed out silently, and the test read the page before the program list had reloaded. The same run also expected a lower-case code, but the server saves codes in upper case, so the afterAll `like` cleanup missed the department (removed by hand).
+- **Cause (verified):** `submit` swallows its wait timeout when the new URL equals the old one; the code is upper-cased in `saveDepartment` and `saveProgram`.
+- **Fix:** the department gets its own code (`<RUN>D`) and the run name is upper case.
+- **Rule:** two saves in a row in one e2e test must produce different `?ok=` messages; name synthetic records the way the server stores them so cleanup finds them.

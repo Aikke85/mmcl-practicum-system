@@ -176,8 +176,8 @@ A requirement counts as **done** only when its "Done means" check passes.
 | DUR-21 | Adviser sees each advisee's **section** | Section column on the adviser's student list | A (role review 2026-12-07) | ✅ 2026-12-07: e2e `role-gaps.spec.ts` "DUR-21" (Gian's row shows his section) | M |
 | DUR-22 | Supervisor **announces to their own trainees**, all or one (aike, 2026-12-07) | Supervisor posts; only their trainees see it, or only the one trainee chosen | EP (HTE), A | ✅ 2026-12-07: e2e `role-gaps.spec.ts` "DUR-22" (all: own trainees only, another company's trainee left out; one: only Gian; the student sees both) | M |
 | DUR-23 | ~~Supervisor views each trainee's training plan~~ **Dropped** (aike, 2026-12-07; see section 3) | — | EP (thesis p.3), A | Dropped | — |
-| DUR-24 | A new term **does not reopen finished students** | Opening a term gives no new record to a student whose placement is Completed | A (role review D6) | ⬜ `ensurePlacementsForTerm` gives every active student a record (read, not tested); what "finished" means to confirm | M |
-| DUR-25 | Admin **Settings**: departments, programs with required hours, checklist and blank forms, evaluation criteria | Each saves once as the admin and shows where it is used | EP (Program Chair tools), A | 🟡 Built and used; terms proven (`terms.spec.ts`), the rest has no browser test | M |
+| DUR-24 | A new term **does not reopen finished students** | Opening a term gives no new record to a student whose placement is Completed | A (role review D6) | ✅ 2026-12-07: "finished" = a placement in any term with status Completed (aike, 2026-12-07); Not completed and Withdrawn still get a record. A finished student who signs in keeps their Completed record. Unit `term-placements.test.ts` 4/4; e2e `terms.spec.ts` (the Completed student gets no record in the new term; the message says one was skipped) | M |
+| DUR-25 | Admin **Settings**: departments, programs with required hours, checklist and blank forms, evaluation criteria | Each saves once as the admin and shows where it is used | EP (Program Chair tools), A | ✅ 2026-12-07: e2e `settings.spec.ts` 3/3 (department and program with required hours, offered on Accounts; checklist item with blank form, on the student's tracker and downloadable; performance criterion, on the supervisor's evaluation form); terms in `terms.spec.ts` | M |
 
 ### 4.3 Post-practicum
 
@@ -236,18 +236,18 @@ These parts of done requirements work in the code but no saved test shows them. 
 - **Student:** proposing a new company (PRE-6), the postings search (PRE-5).
 - **Supervisor:** rejecting a journal (DUR-8), recording absences and lateness (DUR-7).
 - **OSPGE:** renewing an MOA, editing and closing a posting (DUR-14).
-- **Admin:** creating staff accounts (DUR-1). The settings pages are DUR-25.
+- **Admin:** creating staff accounts (DUR-1). The settings pages are proven (DUR-25, 2026-12-07).
 
-## 5. Scoreboard (2026-12-07, recounted after package 8 part 1: PRE-10, DUR-20 to DUR-22 done, DUR-23 dropped)
+## 5. Scoreboard (2026-12-07, recounted after package 8 part 2: DUR-24 and DUR-25 done)
 
 | | Must (M) | Done ✅ | Partly ⚠️ / 🟡 | Missing ⬜ |
 |---|---|---|---|---|
 | Pre-practicum | 10 | 10 | 0 | 0 |
-| During | 23 | 21 | 1 | 1 *(DUR-12 is L; DUR-23 dropped)* |
+| During | 23 | 23 | 0 | 0 *(DUR-12 is L; DUR-23 dropped)* |
 | Post-practicum | 10 | 10 | 0 | 0 |
 | Map | 7 | 7 | 0 | 0 |
 | Security and platform | 5 | 5 | 0 | 0 |
-| **Total** | **55** | **53 (96%)** | **1** | **1** |
+| **Total** | **55** | **55 (100%)** | **0** | **0** |
 
 The assessment layer (4 items) is **L** and not counted. Recount this table whenever a status changes.
 

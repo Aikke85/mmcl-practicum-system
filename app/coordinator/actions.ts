@@ -791,9 +791,10 @@ export async function setCurrentTerm(form: FormData) {
   // Both updates run in one database transaction, so there is always exactly one current term.
   const { error } = await db().rpc("set_current_term", { p_term_id: id });
   if (error) fail("/coordinator/settings", `Could not change the current term: ${error.message}`);
-  const created = await ensurePlacementsForTerm(id);
-  await audit(me, "term.set_current", "term", id, { placements_created: created });
-  done("/coordinator/settings", `Current term changed. ${created} student${created === 1 ? "" : "s"} got a practicum record for it.`);
+  const { created, finished } = await ensurePlacementsForTerm(id);
+  await audit(me, "term.set_current", "term", id, { placements_created: created, finished_skipped: finished });
+  const skippedNote = finished ? ` ${finished} finished student${finished === 1 ? " was" : "s were"} skipped.` : "";
+  done("/coordinator/settings", `Current term changed. ${created} student${created === 1 ? "" : "s"} got a practicum record for it.${skippedNote}`);
 }
 
 const PHASE_VALUES = ["pre", "deployment", "monitoring", "evaluation"];

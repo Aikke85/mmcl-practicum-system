@@ -16,6 +16,7 @@ import {
 } from "@/lib/db";
 import { PHASES } from "@/lib/constants";
 import { requirementStates, stagesForProgram, type RequirementState } from "@/lib/requirements";
+import { finishedStudentIds, studentsNeedingPlacement } from "@/lib/term-placements";
 import type {
   Company,
   Endorsement,
@@ -62,6 +63,16 @@ export async function ensureCurrentPlacement(student: Profile): Promise<Placemen
   if (!term) return null;
   const { data: existing } = await db().from("placement").select("placement_id").eq("student_id", student.student_id).eq("term_id", term.id).maybeSingle();
   if (existing) return getPlacement(existing.placement_id);
+  // A finished student (DUR-24) keeps their latest Completed record instead of getting a new one.
+  const { data: finished } = await db()
+    .from("placement")
+    .select("placement_id")
+    .eq("student_id", student.student_id)
+    .eq("status", "completed")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (finished) return getPlacement(finished.placement_id);
 
   const program = await getProgram(student.program_id);
   const coordinator = await coordinatorForProgram(student.program_id);
@@ -81,24 +92,28 @@ export async function ensureCurrentPlacement(student: Profile): Promise<Placemen
 
 /**
  * Gives every active student a placement record for a term, so the coordinator
- * sees them (and can assign advisers) before they sign in. Returns how many were created.
+ * sees them (and can assign advisers) before they sign in. Finished students (a Completed
+ * placement in any term, DUR-24) are skipped. Returns how many were created and how many skipped as finished.
  */
-export async function ensurePlacementsForTerm(termId: string): Promise<number> {
-  const [{ data: students }, { data: existing }, { data: users }, { data: programs }, { data: coordinators }] = await Promise.all([
+export async function ensurePlacementsForTerm(termId: string): Promise<{ created: number; finished: number }> {
+  const [{ data: students }, { data: existing }, { data: users }, { data: programs }, { data: coordinators }, { data: completed }] = await Promise.all([
     db().from("student").select("student_id, user_id, program_id"),
     db().from("placement").select("student_id").eq("term_id", termId),
     db().from("users").select("user_id").eq("role", "student").eq("status", "active"),
     db().from("program").select("program_id, required_hours"),
     db().from("practicum_coordinator").select("coordinator_id, program_id"),
+    db().from("placement").select("student_id, status").eq("status", "completed"),
   ]);
   const active = new Set((users ?? []).map((u) => u.user_id as string));
   const has = new Set((existing ?? []).map((p) => p.student_id as string));
+  const finished = finishedStudentIds((completed ?? []) as { student_id: string; status: string }[]);
+  const all = (students ?? []) as { student_id: string; user_id: string; program_id: string }[];
+  const candidates = studentsNeedingPlacement(all, { active, has, finished: new Set() }).length;
   const hours = new Map((programs ?? []).map((p) => [p.program_id as string, p.required_hours as number | null]));
   const coordinatorOf = new Map<string, string>();
   for (const c of coordinators ?? []) if (!coordinatorOf.has(c.program_id)) coordinatorOf.set(c.program_id, c.coordinator_id);
 
-  const rows = (students ?? [])
-    .filter((s) => active.has(s.user_id) && !has.has(s.student_id))
+  const rows = studentsNeedingPlacement(all, { active, has, finished })
     .map((s) => ({
       student_id: s.student_id,
       term_id: termId,
@@ -106,11 +121,12 @@ export async function ensurePlacementsForTerm(termId: string): Promise<number> {
       required_hours: hours.get(s.program_id) ?? null,
       coordinator_id: coordinatorOf.get(s.program_id) ?? null,
     }));
-  if (!rows.length) return 0;
+  const result = { created: rows.length, finished: candidates - rows.length };
+  if (!rows.length) return result;
   // ignoreDuplicates: a student who signs in at the same moment already got their row.
   const { error } = await db().from("placement").upsert(rows, { onConflict: "student_id,term_id", ignoreDuplicates: true });
   if (error) throw new Error(`Could not create practicum records: ${error.message}`);
-  return rows.length;
+  return result;
 }
 
 // The document rules live in lib/requirements.ts (no database), re-exported here for existing imports.

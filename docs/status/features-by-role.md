@@ -107,13 +107,13 @@ Has everything the coordinator has, for every program, plus:
 
 | Feature | Page | Status | Last saved | Notes |
 |---|---|---|---|---|
-| Settings: programs (incl. phase lock) | `/coordinator/settings` | ✅ | 2026-10-29 | `saveProgram`. |
-| Settings: departments | `/coordinator/settings` | ✅ | 2026-11-17 | `saveDepartment`. Saved by the 2026-11-16 retests. System review: existing departments can now be edited in place (were add-only). |
-| Settings: terms, set current term | `/coordinator/settings` | ✅ | 2026-11-30 | `saveTerm`, `setCurrentTerm` (`set_current_term()`). e2e `terms.spec.ts`: add, make current, switch back. |
-| Settings: checklist items | `/coordinator/settings` | ✅ retest | 2026-10-05 | `saveStage`. |
-| Settings: upload / remove a blank form on a checklist item | `/coordinator/settings` | ✅ | 2026-11-10 | `uploadStageTemplate`, `removeStageTemplate`. Encrypted in storage. |
+| Settings: programs (incl. phase lock) | `/coordinator/settings` | ✅ | 2026-12-07 | `saveProgram`. e2e `settings.spec.ts` (DUR-25): new program with required hours, offered on Accounts. |
+| Settings: departments | `/coordinator/settings` | ✅ | 2026-11-17 | `saveDepartment`. Saved by the 2026-11-16 retests. System review: existing departments can now be edited in place (were add-only). e2e `settings.spec.ts` (DUR-25), 2026-12-07. |
+| Settings: terms, set current term | `/coordinator/settings` | ✅ | 2026-11-30 | `saveTerm`, `setCurrentTerm` (`set_current_term()`). e2e `terms.spec.ts`: add, make current, switch back. A new term skips finished students (Completed placement, DUR-24): e2e `terms.spec.ts` and unit `term-placements.test.ts`, 2026-12-07. |
+| Settings: checklist items | `/coordinator/settings` | ✅ | 2026-12-07 | `saveStage`. e2e `settings.spec.ts` (DUR-25): the item shows on the student's tracker. |
+| Settings: upload / remove a blank form on a checklist item | `/coordinator/settings` | ✅ | 2026-12-07 | `uploadStageTemplate`, `removeStageTemplate`. Encrypted in storage. e2e `settings.spec.ts` (DUR-25): the student downloads it from the tracker (remove: cleanup in the test only). |
 | Settings: adviser forms, upload / remove (DUR-20) | `/coordinator/settings?tab=adviser-forms` | ✅ | 2026-12-07 | `uploadAdviserForm`, `removeAdviserForm` (remove: cleanup in the test only, not through the page). Table `adviser_form`. e2e `role-gaps.spec.ts` 4/4, 2026-12-07. |
-| Settings: evaluation criteria | `/coordinator/settings` | 🟡 | never | `saveCriterion`. 13 criteria exist (seeded). |
+| Settings: evaluation criteria | `/coordinator/settings` | ✅ | 2026-12-07 | `saveCriterion`. e2e `settings.spec.ts` (DUR-25): a new performance criterion shows on the supervisor's evaluation form. |
 | Settings: skill assessment questions | `/coordinator/settings` | ✅ retest | 2026-10-05 | `saveAssessment`. |
 | Companies, MOA, postings (backup access) | `/coordinator/companies`, `/moa`, `/postings` | ✅ | 2026-10-28 | Saved as admin. Whether admin keeps this is an open decision. |
 | Encode final grade | | not allowed | | Only the program's coordinator can (by design). |
