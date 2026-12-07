@@ -5,6 +5,7 @@ import { cache } from "react";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { todayManila } from "@/lib/time";
 import type {
+  AdviserForm,
   Company,
   Criterion,
   Section,
@@ -506,6 +507,12 @@ export async function listCriteria(kind?: "performance" | "host", activeOnly = f
 export async function listStages(): Promise<Stage[]> {
   const { data } = await db().from("pre_deployment_stage").select("*").order("stage_number");
   return (data ?? []).map(mapStage);
+}
+
+/** Adviser forms (DUR-20), by name. Without the stored file's path or MAC. */
+export async function listAdviserForms(): Promise<AdviserForm[]> {
+  const { data } = await db().from("adviser_form").select("form_id, program_id, name, file_name, created_at").order("name");
+  return (data ?? []).map((r) => ({ id: r.form_id, program_id: r.program_id ?? null, name: r.name, file_name: r.file_name, created_at: r.created_at }));
 }
 
 export function mapMoa(r: Row): Moa {

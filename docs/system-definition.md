@@ -48,6 +48,7 @@ A web-based practicum management system for the whole of Mapúa MCL that **retro
 | OEP removes a company | OSPGE sets the MOA to expired; nothing is deleted | Past students' records stay; the company disappears from students' lists |
 | Adviser's faculty list | Left out for the adviser | The coordinator has it |
 | OEP downloadable forms page | No forms page for OSPGE | Until someone names a form OSPGE needs |
+| Supervisor views the training plan (thesis p.3) | Left out (aike, 2026-12-07, DUR-23 dropped) | The supervisor writes the plan outside the system and gives it to the student; the student uploads it, the coordinator approves or returns it, and it is kept for the portfolio. The supervisor is not part of this step in the system |
 
 ## 3a. What each role must be able to do (aike, 2026-12-07)
 
@@ -99,10 +100,9 @@ Must not: see other students; change their own section or company; approve their
 4. Record absences and lateness (DUR-7)
 5. Approve each week's journal, or reject it with a reason (DUR-8)
 6. Submit the performance evaluation at the end (POST-3)
-7. Post announcements to their own trainees (**new** DUR-22)
-8. View each trainee's training plan (**new** DUR-23)
+7. Post announcements to all their trainees or to one (**new** DUR-22)
 
-Must not: see other trainees; edit the company or MOA; give grades; see school documents other than the training plan.
+Must not: see other trainees; edit the company or MOA; give grades; see school documents (the training plan included: DUR-23 dropped 2026-12-07).
 
 **OSPGE Staff** keep the school's list of partner companies accurate, so students only see companies the school can place them in.
 1. Add and edit partner companies: address, map pin, skill requirements (DUR-14, MAP-1, ASM-3)
@@ -147,7 +147,7 @@ A requirement counts as **done** only when its "Done means" check passes.
 | PRE-7 | Coordinator **issues or declines** the endorsement; **printable letter** | Letter opens with reference number, ready to print | MS p.17, IRR | ✅ Project layout; school template not provided | M |
 | PRE-8 | Student reports the **company's answer**; coordinator sees the list of **not accepted** | Student reports "not accepted"; the student appears in the coordinator's not-accepted list | MS problem 2 (App. C) | ✅ 2026-11-30: the student's report saved in the browser, "Not accepted by the company" list on Endorsements (`pre-practicum.spec.ts` PRE-8) | M |
 | PRE-9 | **Blank forms** downloadable by students and staff | Admin uploads a form; student downloads it from Requirements | EP | ✅ (no form uploaded in the live DB today) | M |
-| PRE-10 | Student **searches companies by location** (city or area) | Typing a city in the Companies search shows only companies there | A (role review 2026-12-07) | ⬜ Search covers title, description, company, industry and tags, not location | M |
+| PRE-10 | Student **searches companies by location** (city or area) | Typing a city in the Companies search shows only companies there | A (role review 2026-12-07) | ✅ 2026-12-07: one search on the Companies page narrows the company list, postings and map by city, address, name, title or skill. e2e `role-gaps.spec.ts` "PRE-10"; unit `company-search.test.ts` 6/6 | M |
 
 ### 4.2 During practicum
 
@@ -172,10 +172,10 @@ A requirement counts as **done** only when its "Done means" check passes.
 | DUR-17 | **FAQ** page | Opens for every role | EP | ✅ | M |
 | DUR-18 | Student **rates the company** | Evaluation saves; opens once the student is deployed | EP (opened at 80% DTR) | ✅ | M |
 | DUR-19 | Company evaluation results visible to the **coordinator and the adviser** | Both can see the results for their students | EP | ✅ 2026-11-30: adviser and coordinator student pages show both evaluations (`company-feedback.spec.ts`: "adviser/coordinator sees Gian's company evaluations") | M |
-| DUR-20 | Adviser **downloads blank forms** | Adviser opens a forms page from the menu and downloads a form the admin uploaded | A (role review 2026-12-07) | ⬜ No forms page in the adviser menu | M |
-| DUR-21 | Adviser sees each advisee's **section** | Section column on the adviser's student list | A (role review 2026-12-07) | ⬜ | M |
-| DUR-22 | Supervisor **announces to their own trainees** | Supervisor posts; only their trainees see it | EP (HTE), A | ⬜ | M |
-| DUR-23 | Supervisor **views each trainee's training plan** | Supervisor opens the plan the student uploaded; nothing else of the student's documents | EP (thesis p.3), A | ⬜ | M |
+| DUR-20 | Adviser **downloads blank forms** | Adviser opens a forms page from the menu and downloads a form the admin uploaded | A (role review 2026-12-07) | ✅ 2026-12-07: Forms page with "Your forms" (Settings > Adviser forms, admin uploads) and "Your students' forms" kept apart; students and supervisors refused (403). e2e `role-gaps.spec.ts` "DUR-20" | M |
+| DUR-21 | Adviser sees each advisee's **section** | Section column on the adviser's student list | A (role review 2026-12-07) | ✅ 2026-12-07: e2e `role-gaps.spec.ts` "DUR-21" (Gian's row shows his section) | M |
+| DUR-22 | Supervisor **announces to their own trainees**, all or one (aike, 2026-12-07) | Supervisor posts; only their trainees see it, or only the one trainee chosen | EP (HTE), A | ✅ 2026-12-07: e2e `role-gaps.spec.ts` "DUR-22" (all: own trainees only, another company's trainee left out; one: only Gian; the student sees both) | M |
+| DUR-23 | ~~Supervisor views each trainee's training plan~~ **Dropped** (aike, 2026-12-07; see section 3) | — | EP (thesis p.3), A | Dropped | — |
 | DUR-24 | A new term **does not reopen finished students** | Opening a term gives no new record to a student whose placement is Completed | A (role review D6) | ⬜ `ensurePlacementsForTerm` gives every active student a record (read, not tested); what "finished" means to confirm | M |
 | DUR-25 | Admin **Settings**: departments, programs with required hours, checklist and blank forms, evaluation criteria | Each saves once as the admin and shows where it is used | EP (Program Chair tools), A | 🟡 Built and used; terms proven (`terms.spec.ts`), the rest has no browser test | M |
 
@@ -238,16 +238,16 @@ These parts of done requirements work in the code but no saved test shows them. 
 - **OSPGE:** renewing an MOA, editing and closing a posting (DUR-14).
 - **Admin:** creating staff accounts (DUR-1). The settings pages are DUR-25.
 
-## 5. Scoreboard (2026-12-07, recounted after the role review added PRE-10 and DUR-20 to DUR-25)
+## 5. Scoreboard (2026-12-07, recounted after package 8 part 1: PRE-10, DUR-20 to DUR-22 done, DUR-23 dropped)
 
 | | Must (M) | Done ✅ | Partly ⚠️ / 🟡 | Missing ⬜ |
 |---|---|---|---|---|
-| Pre-practicum | 10 | 9 | 0 | 1 |
-| During | 24 | 18 | 1 | 5 *(DUR-12 is L)* |
+| Pre-practicum | 10 | 10 | 0 | 0 |
+| During | 23 | 21 | 1 | 1 *(DUR-12 is L; DUR-23 dropped)* |
 | Post-practicum | 10 | 10 | 0 | 0 |
 | Map | 7 | 7 | 0 | 0 |
 | Security and platform | 5 | 5 | 0 | 0 |
-| **Total** | **56** | **49 (88%)** | **1** | **6** |
+| **Total** | **55** | **53 (96%)** | **1** | **1** |
 
 The assessment layer (4 items) is **L** and not counted. Recount this table whenever a status changes.
 

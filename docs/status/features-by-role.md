@@ -28,6 +28,7 @@ Demo accounts (password `Practicum2026!`) are listed in [system-facts.md](system
 | Skill assessment | `/student/assessment` | ⚠️ Partly | 2026-11-12 | `submitAssessment` saves (encrypted). **The questions are placeholders** (`lib/constants.ts` line 60): the real instrument is not approved yet. |
 | Company list with recommendations | `/student/companies` | ⚠️ Partly | reads only | Rule-based match in `lib/alignment.ts` (student level vs. company minimum per skill cluster). Only companies with an active MOA. Depends on placeholder questions and on companies having requirements (4 of 6 live companies do). |
 | Company map: active-MOA companies, details on tap | `/student/companies` | ✅ | 2026-11-27 | `PracticumMap` (plain view); e2e `map.spec.ts`. |
+| Search companies, postings and map in one box, incl. by city or address (PRE-10) | `/student/companies` | ✅ | 2026-12-07 (reads only) | `lib/company-search.ts`; unit `company-search.test.ts`; e2e `role-gaps.spec.ts` 4/4, 2026-12-07. |
 | Request endorsement (incl. proposing a new company) | `/student/endorsements` | ✅ | 2026-11-12 | `requestEndorsement`. |
 | Withdraw an endorsement request | `/student/endorsements` | 🟡 | never | `withdrawEndorsement`. |
 | Report company's answer (accepted / not accepted) | `/student/endorsements` | ⚠️ | 2026-11-30 | `reportEndorsementOutcome`, saves the date (`answered_at`). "Not accepted" saved in `tests/e2e/pre-practicum.spec.ts`; "accepted" never saved in a test. Accepted also sets the placement's company. |
@@ -44,7 +45,7 @@ Demo accounts (password `Practicum2026!`) are listed in [system-facts.md](system
 
 | Feature | Page | Status | Last saved | Notes |
 |---|---|---|---|---|
-| My students list | `/faculty` | ✅ reads only | | Only students assigned to this adviser (`lib/access.ts`). |
+| My students list | `/faculty` | ✅ reads only | | Only students assigned to this adviser (`lib/access.ts`). Section column (DUR-21, e2e `role-gaps.spec.ts` 4/4, 2026-12-07). |
 | Student detail: requirements, hours, journals, evaluations | `/faculty/students/[id]` | ✅ reads only | | |
 | Review weekly journal (acknowledge / return) | `/faculty/students/[id]` | ✅ retest | 2026-10-05 (acknowledge) | `reviewJournal`. "Return" has never been saved. |
 | Log a visit with proof file | `/faculty/students/[id]`, `/faculty/visits` | ✅ | 2026-11-16 | `logVisit`. Proof is encrypted. Opens in the browser with its real type since `uat/day2` (was a download). |
@@ -52,6 +53,7 @@ Demo accounts (password `Practicum2026!`) are listed in [system-facts.md](system
 | Adviser evaluation (Pass / Fail / Conditional) | `/faculty/students/[id]` | ✅ retest | 2026-10-05 | `submitAdviserEvaluation`. |
 | Announcements to advisees | `/faculty/announcements` | ✅ | 2026-10-28 | `postAdviseeAnnouncement`. |
 | Download a blank form sent by the coordinator | link in announcement | ✅ | 2026-11-10 | `/api/templates/[id]`. |
+| Forms page: own adviser forms and the students' forms, kept apart (DUR-20) | `/faculty/forms` | ✅ | 2026-12-07 | `/api/adviser-forms/[id]` (students and supervisors 403); e2e `role-gaps.spec.ts` 4/4, 2026-12-07. |
 
 ## 3. Practicum Coordinator (`coordinator`) · `app/coordinator/`
 
@@ -81,6 +83,7 @@ Demo accounts (password `Practicum2026!`) are listed in [system-facts.md](system
 | Accounts: deactivate / reactivate | `/coordinator/accounts` | ✅ | 2026-11-17 | `setAccountActive`. Both retested 2026-11-16. Since `uat/day2`, deactivated students drop out of every term list, count, adviser load and picker (`queryPlacements`); Accounts still lists them. |
 | Accounts: reset a password by hand | `/coordinator/accounts` | ✅ | 2026-11-30 | `resetPassword`. Staff sets a temporary password; e2e `accounts.spec.ts` (new one signs in, old one refused). |
 | Checklist and documents (read-only), download and send blank forms | `/coordinator/checklist` | ✅ | 2026-11-10 | `sendStageTemplate`. **No form is uploaded in the live database right now** (test uploads were removed), so Send/Download are greyed out until the Admin uploads one. |
+| Adviser forms on the Checklist page: download, send to own program's advisers (DUR-20) | `/coordinator/checklist` | 🟡 | never | `sendAdviserForm`. Page checked by `a11y.spec.ts` 2026-12-07; Send has no browser test. |
 | Audit log | `/coordinator/audit` | ✅ reads only | | System review (B11): coordinators see actions by people in their program only; 50 per page; sign-ins hidden unless asked for. |
 | Companies, postings, MOA (editing) | | removed | | Moved to OSPGE on 2026-11-10 (owner decision). |
 | Partner companies, read-only (MOA status, signed, expires) | `/coordinator/partners` | ✅ reads only | 2026-11-21 (reads only) | Added 2026-11-21 (aike approved the read-only exception). Filters Active MOA (default), pending, expired, no MOA, all. No forms; OSPGE keeps editing. Counts matched the live DB (3/3/1/1, 8) signed in as the coordinator; e2e `partners.spec.ts` 8/8, full suite 138/138 on the production build. See docs/changes/2026-11-21-coordinator-partner-companies.md. |
@@ -95,6 +98,7 @@ Demo accounts (password `Practicum2026!`) are listed in [system-facts.md](system
 | Verify time records in bulk | `/hte/trainees/[id]` | ✅ | 2026-10-28 | `verifyTimeRecords`. |
 | Record attendance (present / late / absent) | `/hte/trainees/[id]` | ✅ | 2026-10-28 | `recordAttendance`. |
 | Approve / reject a weekly journal | `/hte/trainees/[id]` | ✅ | 2026-11-17 | `verifyJournal`. A reason is required to reject (decision C1; branch `uat/day2`). |
+| Announcements to all trainees or to one (DUR-22) | `/hte/announcements` | ✅ | 2026-12-07 | `postTraineeAnnouncement`; e2e `role-gaps.spec.ts` 4/4, 2026-12-07. |
 | Performance evaluation | `/hte/trainees/[id]` | ✅ retest | 2026-10-05 | `submitPerformanceEvaluation`. Criteria come from Settings. |
 
 ## 5. Administrator (`admin`) · uses `app/coordinator/` pages
@@ -108,6 +112,7 @@ Has everything the coordinator has, for every program, plus:
 | Settings: terms, set current term | `/coordinator/settings` | ✅ | 2026-11-30 | `saveTerm`, `setCurrentTerm` (`set_current_term()`). e2e `terms.spec.ts`: add, make current, switch back. |
 | Settings: checklist items | `/coordinator/settings` | ✅ retest | 2026-10-05 | `saveStage`. |
 | Settings: upload / remove a blank form on a checklist item | `/coordinator/settings` | ✅ | 2026-11-10 | `uploadStageTemplate`, `removeStageTemplate`. Encrypted in storage. |
+| Settings: adviser forms, upload / remove (DUR-20) | `/coordinator/settings?tab=adviser-forms` | ✅ | 2026-12-07 | `uploadAdviserForm`, `removeAdviserForm` (remove: cleanup in the test only, not through the page). Table `adviser_form`. e2e `role-gaps.spec.ts` 4/4, 2026-12-07. |
 | Settings: evaluation criteria | `/coordinator/settings` | 🟡 | never | `saveCriterion`. 13 criteria exist (seeded). |
 | Settings: skill assessment questions | `/coordinator/settings` | ✅ retest | 2026-10-05 | `saveAssessment`. |
 | Companies, MOA, postings (backup access) | `/coordinator/companies`, `/moa`, `/postings` | ✅ | 2026-10-28 | Saved as admin. Whether admin keeps this is an open decision. |

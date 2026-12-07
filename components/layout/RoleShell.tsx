@@ -53,6 +53,7 @@ const NAV: Record<Exclude<Role, "admin">, { tag: string; items: NavItem[] }> = {
       { label: "My Students", href: "/faculty", icon: Users, mobile: true, short: "Students" },
       { label: "Visit Logs", href: "/faculty/visits", icon: MapPin, group: "Supervision", mobile: true, short: "Visits" },
       { label: "Announcements", href: "/faculty/announcements", icon: Megaphone, group: "Supervision", mobile: true },
+      { label: "Forms", href: "/faculty/forms", icon: FileDown, group: "Supervision" },
       { label: "Profile", href: "/profile", icon: User, group: "Support" },
       { label: "Messages", href: "/messages", icon: MessageSquare, group: "Support" },
       { label: "FAQ", href: "/faq", icon: HelpCircle, group: "Support" },
@@ -85,6 +86,7 @@ const NAV: Record<Exclude<Role, "admin">, { tag: string; items: NavItem[] }> = {
     tag: "Company Supervisor Portal",
     items: [
       { label: "My Trainees", href: "/hte", icon: Users, short: "Trainees" },
+      { label: "Announcements", href: "/hte/announcements", icon: Megaphone },
       { label: "Profile", href: "/profile", icon: User, group: "Support" },
       { label: "Messages", href: "/messages", icon: MessageSquare, group: "Support" },
       { label: "FAQ", href: "/faq", icon: HelpCircle, group: "Support" },

@@ -1,10 +1,10 @@
 "use server";
 
-import { db, getPlacement, listCriteria, profilesByEntity } from "@/lib/db";
+import { db, getPlacement, listCriteria, profilesByEntity, queryPlacements } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
-import { audit, notify } from "@/lib/audit";
+import { announce, audit, notify } from "@/lib/audit";
 import { check, done, fail, formatDate, num, optional, str } from "@/lib/flash";
-import { staffUserIdsFor } from "@/lib/practicum";
+import { getCurrentTerm, staffUserIdsFor } from "@/lib/practicum";
 import { todayManila } from "@/lib/time";
 import type { Placement, Profile } from "@/lib/types";
 import type { FormState } from "@/lib/form-state";
@@ -19,6 +19,30 @@ async function supervisorPlacement(placementId: string, back: string): Promise<{
   const student = students.get(placement.student_id);
   if (!student) fail(back, "Trainee record not found.");
   return { me, placement, student, adviserUserId: advisers.get(placement.adviser_id ?? "")?.id ?? null };
+}
+
+/**
+ * Announcement from the company supervisor to their own trainees this term (DUR-22, aike 2026-12-07):
+ * to all of them, or to one ("to" is "all" or a placement id). One-way, like every announcement.
+ */
+export async function postTraineeAnnouncement(form: FormData) {
+  const me = await requireRole("hte");
+  const back = "/hte/announcements";
+  const title = str(form, "title");
+  const to = str(form, "to") || "all";
+  if (!title) fail(back, "Write a title.");
+  const term = await getCurrentTerm();
+  if (!term || !me.rep_id) fail(back, "No current term, or your supervisor record is incomplete.");
+  const placements = (await queryPlacements({ termId: term.id, repId: me.rep_id! })).filter((p) => p.status !== "withdrawn");
+  const chosen = to === "all" ? placements : placements.filter((p) => p.id === to);
+  if (to !== "all" && chosen.length === 0) fail(back, "That trainee is not assigned to you.");
+  const students = await profilesByEntity("student", chosen.map((p) => p.student_id));
+  const userIds = Array.from(students.values()).map((p) => p.id);
+  if (!userIds.length) fail(back, "You have no trainees this term.");
+  const error = await announce(me, title, optional(form, "body"), to === "all" ? "trainees" : "trainee", userIds, "/student");
+  if (error) fail(back, error);
+  await audit(me, "announcement.trainees", "announcement", null, { title, recipients: userIds.length, one: to !== "all" });
+  done(back, to === "all" ? `Sent to ${userIds.length} trainee${userIds.length === 1 ? "" : "s"}.` : `Sent to ${Array.from(students.values())[0].full_name}.`);
 }
 
 export async function confirmAcceptance(form: FormData) {

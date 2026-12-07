@@ -44,7 +44,7 @@ export default async function FacultyHome(props: PageProps) {
           {rows.length === 0 ? (
             <Empty>No students are assigned to you this term.</Empty>
           ) : (
-            <Table head={["Student", "Company", "Status", "Hours", "To review", ""]}>
+            <Table head={["Student", "Section", "Company", "Status", "Hours", "To review", ""]}>
               {rows.map((r) => {
                 const pct = hoursPercent(r.hours, r.required_hours);
                 return (
@@ -53,6 +53,8 @@ export default async function FacultyHome(props: PageProps) {
                       <p className="font-medium text-ink">{r.student.full_name}</p>
                       <p className="text-[11px] text-muted-light">{r.program?.code}</p>
                     </Td>
+                    {/* This term's section (DUR-21). */}
+                    <Td>{r.section?.name ?? "—"}</Td>
                     <Td>{r.company?.name ?? <span className="text-muted-light">Not placed</span>}</Td>
                     <Td>
                       <StatusPill status={r.status} />

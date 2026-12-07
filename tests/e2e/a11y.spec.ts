@@ -13,13 +13,13 @@ const OSPGE = ["/coordinator/moa", "/coordinator/companies", "/coordinator/compa
 const ADMIN = [
   ...COORDINATOR.filter((p) => p !== "/coordinator/partners" && p !== "/coordinator/checklist"),
   ...OSPGE.filter((p) => p.startsWith("/coordinator/")),
-  ...["programs", "checklist", "evaluation", "assessment"].map((t) => `/coordinator/settings?tab=${t}`),
+  ...["programs", "checklist", "adviser-forms", "evaluation", "assessment"].map((t) => `/coordinator/settings?tab=${t}`),
 ];
 
 const PAGES: Record<Role, string[]> = {
   student: ["/student", "/student/requirements", "/student/reports", "/student/endorsements", "/student/companies", "/student/assessment", "/student/evaluation", "/student/profile", "/faq"],
-  adviser: ["/faculty", `/faculty/students/${DEMO.gian}`, "/faculty/visits", "/faculty/announcements", "/profile", "/faq"],
-  hte: ["/hte", `/hte/trainees/${DEMO.gian}`, "/profile", "/faq"],
+  adviser: ["/faculty", `/faculty/students/${DEMO.gian}`, "/faculty/visits", "/faculty/announcements", "/faculty/forms", "/profile", "/faq"],
+  hte: ["/hte", `/hte/trainees/${DEMO.gian}`, "/hte/announcements", "/profile", "/faq"],
   coordinator: COORDINATOR,
   ospge: OSPGE,
   admin: ADMIN,

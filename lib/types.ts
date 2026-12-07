@@ -129,6 +129,9 @@ export type Stage = {
   template_name: string | null;
 };
 
+/** A blank form for practicum advisers (DUR-20), apart from the students' checklist forms. null program = all programs. */
+export type AdviserForm = { id: string; program_id: string | null; name: string; file_name: string; created_at: string };
+
 export type Submission = {
   id: string;
   placement_id: string;

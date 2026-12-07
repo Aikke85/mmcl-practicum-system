@@ -9,6 +9,7 @@ import { ensureCurrentPlacement } from "@/lib/practicum";
 import { formatDate, type PageProps } from "@/lib/flash";
 import { getCompany, listCompanies, listPostings } from "@/lib/db";
 import { plainPins } from "@/lib/map";
+import { postingMatches, searchCompanies } from "@/lib/company-search";
 import { todayManila } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
@@ -46,10 +47,11 @@ export default async function CompaniesPage(props: PageProps) {
   const [companies, assessment, placement] = await Promise.all([listCompanies(), getLatestAssessment(me.student_id), ensureCurrentPlacement(me)]);
   const placedAt = placement?.company_id ? (await getCompany(placement.company_id))?.name ?? null : null;
   const scores = assessment.state === "ok" ? assessment.result.scores : {};
-  const recs = recommend(scores, companies);
+  const allRecs = recommend(scores, companies);
 
-  // Open postings for the student's program at companies with an active MOA, filtered by the query string.
-  const q = (searchParams?.q ?? "").trim().toLowerCase();
+  // One search for the whole page (PRE-5; by city or address PRE-10): it narrows the company list,
+  // the postings and the map together. Skill and work setup filter the postings only.
+  const q = (searchParams?.q ?? "").trim();
   const tag = searchParams?.tag ?? "";
   const type = searchParams?.type ?? "";
   const companyById = new Map(companies.filter((c) => c.moa_status === "active").map((c) => [c.id, c]));
@@ -63,7 +65,7 @@ export default async function CompaniesPage(props: PageProps) {
       const company = companyById.get(p.company_id)!;
       if (tag && !p.skill_tags.some((t) => t.toLowerCase() === tag.toLowerCase())) return false;
       if (type && p.ojt_type !== type) return false;
-      if (q && ![p.title, p.description ?? "", company.name, company.industry ?? "", ...p.skill_tags].some((v) => v.toLowerCase().includes(q))) return false;
+      if (!postingMatches(p, company, q)) return false;
       return true;
     })
     .map((p) => {
@@ -72,6 +74,8 @@ export default async function CompaniesPage(props: PageProps) {
       return { posting: p, company, reqs, fit: alignment(scores, reqs) };
     })
     .sort((a, b) => compareFit(a.fit, b.fit) || a.posting.title.localeCompare(b.posting.title));
+  const shown = new Set(searchCompanies(companies, open, q).map((c) => c.id));
+  const recs = allRecs.filter((r) => shown.has(r.company.id));
 
   const requestLink = (companyId: string, fit: Alignment) => (
     <Link
@@ -89,7 +93,7 @@ export default async function CompaniesPage(props: PageProps) {
       help={assessment.state === "ok" ? "Best fit first, from your skill assessment. The company still decides whether to accept you." : "Partner companies of the school."}
     >
       {recs.length === 0 ? (
-        <EmptyLine>No partner companies are listed yet.</EmptyLine>
+        <EmptyLine>{q && allRecs.length ? `No partner company matches "${q}".` : "No partner companies are listed yet."}</EmptyLine>
       ) : (
         <Sheet>
           {recs.map(({ company: c, ...fit }) => (
@@ -136,6 +140,18 @@ export default async function CompaniesPage(props: PageProps) {
         </p>
       )}
 
+      <form method="get" action="/student/companies" role="search" className="flex flex-wrap items-center gap-2">
+        {tag && <input type="hidden" name="tag" value={tag} />}
+        {type && <input type="hidden" name="type" value={type} />}
+        <Input aria-label="Search companies" name="q" defaultValue={q} placeholder="Search by city, area, company, title or skill" className="min-w-0 flex-1 sm:max-w-md" />
+        <Button variant="secondary">Search</Button>
+        {q && (
+          <Link href="/student/companies" className="text-sm font-semibold text-brand hover:underline">
+            Clear search
+          </Link>
+        )}
+      </form>
+
       {companyList}
 
       <PageSection id="postings" title="Internship postings">
@@ -144,8 +160,8 @@ export default async function CompaniesPage(props: PageProps) {
         ) : (
           <>
             {/* Filters only appear when there is something to filter. */}
-            <form method="get" action="/student/companies" className="mb-3 grid gap-2 sm:grid-cols-4 sm:items-center">
-              <Input aria-label="Search postings" name="q" defaultValue={searchParams?.q ?? ""} placeholder="Search title, company or skill" />
+            <form method="get" action="/student/companies" className="mb-3 grid gap-2 sm:grid-cols-3 sm:items-center">
+              {q && <input type="hidden" name="q" value={q} />}
               <Select aria-label="Skill" name="tag" defaultValue={tag}>
                 <option value="">Any skill</option>
                 {allTags.map((t) => (
@@ -193,7 +209,7 @@ export default async function CompaniesPage(props: PageProps) {
 
       <PageSection id="map" title="Where they are">
         <div className="overflow-hidden rounded-[8px] border border-border bg-white p-3">
-          <PracticumMap views={[{ key: "plain", label: "Map", pins: plainPins(companies, open) }]} emptyText="No partner company has a location yet." />
+          <PracticumMap views={[{ key: "plain", label: "Map", pins: plainPins(companies.filter((c) => shown.has(c.id)), open) }]} emptyText={q ? `No partner company on the map matches "${q}".` : "No partner company has a location yet."} />
         </div>
       </PageSection>
     </>

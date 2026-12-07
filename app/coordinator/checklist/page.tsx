@@ -2,11 +2,11 @@ import { Download, Send } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { BUTTON, BUTTON_BASE } from "@/components/ui/button-styles";
 import { Button, Empty, Flash, Input, Select, SourceNote } from "@/components/ui/Form";
-import { listPrograms, listStages } from "@/lib/db";
+import { listAdviserForms, listPrograms, listStages } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
 import { PHASES, PHASE_LABEL } from "@/lib/constants";
 import type { PageProps } from "@/lib/flash";
-import { sendStageTemplate } from "@/app/coordinator/forms-actions";
+import { sendAdviserForm, sendStageTemplate } from "@/app/coordinator/forms-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -23,9 +23,10 @@ export default async function ChecklistPage(props: PageProps) {
   const searchParams = await props.searchParams;
   const me = await requireStaff();
   const isAdmin = me.role === "admin";
-  const [stages, programs] = await Promise.all([listStages(), listPrograms()]);
+  const [stages, programs, adviserForms] = await Promise.all([listStages(), listPrograms(), listAdviserForms()]);
   const code = new Map(programs.map((p) => [p.id, p.code]));
   const mine = stages.filter((s) => s.active && (isAdmin || s.program_id === null || s.program_id === me.program_id));
+  const myAdviserForms = adviserForms.filter((f) => isAdmin || f.program_id === null || f.program_id === me.program_id);
 
   return (
     <>
@@ -110,6 +111,46 @@ export default async function ChecklistPage(props: PageProps) {
           </Card>
         );
       })}
+      {/* Adviser forms (DUR-20): the adviser's own blank forms, apart from the students' checklist. Uploaded by the admin in Settings. */}
+      <Card title="Adviser forms">
+        <p className="mb-3 text-xs text-muted-light">
+          Blank forms the practicum advisers fill in themselves. Advisers also find them under Forms in their menu. Students don&apos;t see these.
+        </p>
+        {myAdviserForms.length === 0 ? (
+          <Empty>The administrator hasn&apos;t uploaded any adviser forms yet.</Empty>
+        ) : (
+          <ul className="space-y-3">
+            {myAdviserForms.map((f) => (
+              <li key={f.id} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-border p-4">
+                <div className="min-w-0">
+                  <h3 className="text-sm font-semibold text-ink">{f.name}</h3>
+                  <p className="mt-0.5 text-[11px] text-muted-light">
+                    {f.program_id ? code.get(f.program_id) : "All programs"} · {f.file_name}
+                  </p>
+                </div>
+                <div className="flex shrink-0 gap-2">
+                  <details className="group">
+                    <summary className={`${BUTTON_BASE} ${BUTTON.secondary} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
+                      <Send size={14} className="mr-1.5" /> Send
+                    </summary>
+                    <form action={sendAdviserForm} className="mt-2 grid w-[min(80vw,320px)] gap-2 rounded-xl border border-border bg-white p-3 text-left">
+                      <input type="hidden" name="form_id" value={f.id} />
+                      <p className="text-xs text-muted">Goes to the practicum advisers{isAdmin ? " of this form's program" : " in your program"}.</p>
+                      <Input aria-label="Note (optional)" name="note" maxLength={500} placeholder="Note (optional), e.g. Submit after each visit" />
+                      <Button pendingText="Sending…" confirm="Send this form to the practicum advisers now?">
+                        Send to advisers
+                      </Button>
+                    </form>
+                  </details>
+                  <a href={`/api/adviser-forms/${f.id}`} className={`${BUTTON_BASE} ${BUTTON.primary} whitespace-nowrap`} aria-label={`Download ${f.name}`}>
+                    <Download size={14} className="mr-1.5" /> Download
+                  </a>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
     </>
   );
 }

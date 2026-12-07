@@ -2,9 +2,9 @@ import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
 import { Button, Empty, Field, Flash, Input, Select, SourceNote, Table, Td, Textarea } from "@/components/ui/Form";
-import { db, listCriteria, listPrograms, listStages } from "@/lib/db";
+import { db, listAdviserForms, listCriteria, listPrograms, listStages } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
-import { removeStageTemplate, uploadStageTemplate } from "@/app/coordinator/forms-actions";
+import { removeAdviserForm, removeStageTemplate, uploadAdviserForm, uploadStageTemplate } from "@/app/coordinator/forms-actions";
 import { CLUSTERS, PHASES, PHASE_LABEL } from "@/lib/constants";
 import { AUTO_KEYS, listTerms } from "@/lib/practicum";
 import { getAssessmentForProgram } from "@/lib/recommend";
@@ -17,6 +17,7 @@ export const dynamic = "force-dynamic";
 const TABS = {
   programs: "Programs and terms",
   checklist: "Checklist and documents",
+  "adviser-forms": "Adviser forms",
   evaluation: "Evaluation criteria",
   assessment: "Skill assessment",
 };
@@ -178,12 +179,13 @@ export default async function SettingsPage(props: PageProps) {
   const me = await requireRole("admin");
   const isAdmin = me.role === "admin";
   const tab = (searchParams?.tab ?? "programs") as keyof typeof TABS;
-  const [programs, terms, stages, criteria, { data: deptRows }] = await Promise.all([
+  const [programs, terms, stages, criteria, { data: deptRows }, adviserForms] = await Promise.all([
     listPrograms(),
     listTerms(),
     listStages(),
     listCriteria(),
     db().from("department").select("*").order("code"),
+    listAdviserForms(),
   ]);
   const departments: Department[] = (deptRows ?? []).map((d) => ({ id: d.department_id, name: d.name, code: d.code }));
   const code = new Map(programs.map((p) => [p.id, p.code]));
@@ -387,6 +389,63 @@ export default async function SettingsPage(props: PageProps) {
               <StageForm programs={programs} lockedProgram={isAdmin ? null : me.program_id} />
             </div>
           </div>
+        </Card>
+      )}
+
+      {tab === "adviser-forms" && (
+        // Adviser forms (DUR-20, aike 2026-12-07): kept apart from the checklist, which is the student's tracker.
+        <Card title="Adviser forms">
+          <p className="mb-4 text-xs text-muted-light">
+            Blank forms the practicum adviser fills in themselves. Advisers download them from Forms in their menu; coordinators can send them. Students
+            never see these. The students&apos; forms stay on their checklist items.
+          </p>
+          {adviserForms.length === 0 ? (
+            <Empty>No adviser forms yet.</Empty>
+          ) : (
+            <ul className="mb-4 divide-y divide-border rounded-xl border border-border">
+              {adviserForms.map((f) => (
+                <li key={f.id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5 text-sm">
+                  <div className="min-w-0">
+                    <a href={`/api/adviser-forms/${f.id}`} className="font-semibold text-brand hover:underline">
+                      {f.name}
+                    </a>
+                    <p className="text-[11px] text-muted-light">
+                      {f.program_id ? code.get(f.program_id) : "All programs"} · {f.file_name}
+                    </p>
+                  </div>
+                  <form action={removeAdviserForm}>
+                    <input type="hidden" name="form_id" value={f.id} />
+                    <Button variant="secondary" pendingText="Removing…" confirm="Remove this adviser form? Advisers will no longer be able to download it." className="min-h-11 sm:!min-h-9 !px-3 !py-1 text-xs" aria-label={`Remove ${f.name}`}>
+                      Remove
+                    </Button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+          <form action={uploadAdviserForm} className="grid gap-3 rounded-xl border border-dashed border-border p-4 sm:grid-cols-2">
+            <p className="text-xs font-semibold text-ink sm:col-span-2">Add an adviser form</p>
+            <Field label="Form name">
+              <Input name="name" required maxLength={150} placeholder="e.g. Company visit report" />
+            </Field>
+            <Field label="For">
+              <Select name="program_id" defaultValue="">
+                <option value="">All programs</option>
+                {programs.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.code}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="File">
+              <Input type="file" name="file" required accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" />
+            </Field>
+            <div className="flex items-end">
+              <Button pendingText="Uploading…">Add form</Button>
+            </div>
+            <p className="text-[11px] text-muted-light sm:col-span-2">PDF, Word, JPG or PNG, up to 4 MB.</p>
+          </form>
         </Card>
       )}
 

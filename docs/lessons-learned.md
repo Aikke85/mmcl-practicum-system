@@ -6,6 +6,12 @@ Areas used: `git`, `sessions`, `build`, `database`, `tests`, `print`.
 
 ---
 
+## 2026-12-07: A new e2e test expected a table header that the card layout hides (area: `tests`)
+- **What happened:** `role-gaps.spec.ts` "DUR-21" waited for a visible "Section" column header and timed out, though the column was there.
+- **Cause (verified from the code):** `Table` (`components/ui/Form.tsx`) turns into stacked cards when its box is under 640 px wide, and `globals.css` hides `thead` then. The adviser's list sits in a two-thirds column, so it is cards at the test's window size.
+- **Fix:** the test checks the `th` exists (`toHaveCount(1)`) and reads the row's cell, not the header's visibility.
+- **Rule:** in e2e tests, never assert a `Table` header is visible; check the `th` exists and read the cells.
+
 ## 2026-11-30: One test hung on `networkidle` in the full e2e run (area: `tests`)
 - **What happened:** the first full run of all 18 specs (package 7) passed 270 of 271. `access.spec.ts` "coordinator is refused /coordinator/settings" timed out after 2 minutes in `waitForLoadState("networkidle")`. The page had loaded and the raw-response check (no other person's data) had passed.
 - **Cause (suspicion, not verified):** one request after the page load never finished, so the network never went idle. It did not come back: 6/6 alone, 88/88 with acceptance and access run twice in the original order, and the server log showed no errors.

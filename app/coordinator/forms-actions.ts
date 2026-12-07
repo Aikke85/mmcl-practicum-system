@@ -66,6 +66,75 @@ export async function removeStageTemplate(form: FormData) {
   done(SETTINGS, `Form removed from "${stage.stage_name}".`);
 }
 
+// Adviser forms (DUR-20, aike 2026-12-07): blank forms the adviser fills in themselves, kept apart
+// from the checklist (which is the student's tracker). The admin uploads them in Settings > Adviser forms;
+// advisers download them from /faculty/forms; coordinators see and send them from /coordinator/checklist.
+const ADVISER_SETTINGS = "/coordinator/settings?tab=adviser-forms";
+
+/** Admin: add an adviser form, for one program or all. */
+export async function uploadAdviserForm(form: FormData) {
+  const me = await requireRole("admin");
+  const name = str(form, "name").replace(/\s+/g, " ");
+  const programId = str(form, "program_id") || null;
+  const file = form.get("file");
+  if (!name || name.length > 150) fail(ADVISER_SETTINGS, "Give the form a name of up to 150 characters.");
+  if (!(file instanceof File) || file.size === 0) fail(ADVISER_SETTINGS, "Choose the file to upload.");
+  const upload = await readUpload(file, ["pdf", "doc", "docx", "jpg", "png"], "The form must be a PDF, Word, JPG or PNG file.");
+  if (upload.error !== null) fail(ADVISER_SETTINGS, upload.error);
+  if (programId) {
+    const { data: program } = await db().from("program").select("program_id").eq("program_id", programId).maybeSingle();
+    if (!program) fail(ADVISER_SETTINGS, "That program was not found.");
+  }
+
+  const { payload, hmac } = encryptBytes(upload.bytes);
+  const path = `adviser-forms/${randomUUID()}.bin`;
+  const { error: uploadError } = await db().storage.from("documents").upload(path, payload, { contentType: "application/octet-stream" });
+  if (uploadError) fail(ADVISER_SETTINGS, `Upload failed: ${uploadError.message}`);
+  const { data: saved, error } = await db()
+    .from("adviser_form")
+    .insert({ name, program_id: programId, file_path: path, file_hmac: hmac, file_name: file.name.slice(0, 200), file_mime: upload.mime })
+    .select("form_id")
+    .single();
+  if (error || !saved) {
+    await db().storage.from("documents").remove([path]);
+    fail(ADVISER_SETTINGS, `Could not save: ${error?.message ?? "unknown error"}`);
+  }
+  await audit(me, "adviser_form.upload", "adviser_form", saved.form_id, { name, file: file.name });
+  done(ADVISER_SETTINGS, `Adviser form "${name}" added.`);
+}
+
+/** Admin: remove an adviser form and its file. */
+export async function removeAdviserForm(form: FormData) {
+  const me = await requireRole("admin");
+  const formId = str(form, "form_id");
+  const { data: row } = await db().from("adviser_form").select("name, file_path").eq("form_id", formId).maybeSingle();
+  if (!row) fail(ADVISER_SETTINGS, "That form was not found.");
+  const { error } = await db().from("adviser_form").delete().eq("form_id", formId);
+  if (error) fail(ADVISER_SETTINGS, `Could not remove: ${error.message}`);
+  await db().storage.from("documents").remove([row.file_path]);
+  await audit(me, "adviser_form.remove", "adviser_form", formId, { name: row.name });
+  done(ADVISER_SETTINGS, `Adviser form "${row.name}" removed.`);
+}
+
+/** Coordinator or admin: send an adviser form's link to the advisers (own program for a coordinator). */
+export async function sendAdviserForm(form: FormData) {
+  const { me } = await coordinatorRows(); // checks coordinator or admin
+  const formId = str(form, "form_id");
+  const { data: row } = await db().from("adviser_form").select("name, program_id").eq("form_id", formId).maybeSingle();
+  if (!row) fail(CHECKLIST, "That form was not found.");
+  if (me.role === "coordinator" && row.program_id && row.program_id !== me.program_id) fail(CHECKLIST, "That form belongs to another program.");
+  const advisers = await listProfiles({ role: "faculty", activeOnly: true });
+  const userIds = advisers
+    .filter((a) => (me.role === "admin" ? !row.program_id || a.program_id === row.program_id : a.program_id === me.program_id))
+    .map((a) => a.id);
+  if (userIds.length === 0) fail(CHECKLIST, "No one to send to: there are no active practicum advisers for this form's program.");
+  const body = optional(form, "note") ?? "Download the blank form from the link, or from Forms in your menu.";
+  const error = await announce(me, `Form: ${row.name}`, body, "form:advisers", userIds, `/api/adviser-forms/${formId}`);
+  if (error) fail(CHECKLIST, error);
+  await audit(me, "adviser_form.send", "adviser_form", formId, { recipients: userIds.length });
+  done(CHECKLIST, `Sent "${row.name}" to ${userIds.length} adviser${userIds.length === 1 ? "" : "s"}.`);
+}
+
 const AUDIENCE = {
   students: "my student interns",
   advisers: "practicum advisers in my program",
