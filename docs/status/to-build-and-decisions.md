@@ -18,6 +18,7 @@ Checked 2026-11-21 (updated 2026-11-17 Day 2, and 2026-11-20 for the coordinator
 | A11 | Remaining forms on the GOV.UK error pattern | Everyone | 5 forms converted (DTR, journal, endorsement, upload, supervisor review). Others still use the top banner + `KeepDraft`. | Convert when each form is next changed (style guide §5). |
 | A12 | Usability test rounds with real users | aike | Kit ready: `docs/status/uat/usability-test-script.md` and `sus.md`. | 5 people per role, fix, retest. |
 | A9 | Edit panel inside wide tables on laptops | Staff | Can still need a sideways scroll. | Partly fixed 2026-11-10; full fix is moving the form out of the table. |
+| A13 | **Role review gaps** (aike, 2026-12-07) | Student, Adviser, Supervisor, Admin | Below what each role must do (system-definition 3a). | PRE-10 location search, DUR-20 adviser forms, DUR-21 adviser section column, DUR-22 supervisor announcements, DUR-23 supervisor training plan, DUR-24 new term skips finished students, DUR-25 Settings tests. Roadmap package 8. |
 
 ## B. On hold (waiting for aike's go)
 

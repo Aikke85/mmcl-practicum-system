@@ -17,8 +17,13 @@ Plan: `docs/superpowers/plans/2026-11-30-defense-readiness.md`. Commit `db1c517`
 - **Live database:** the Vercel site uses `practicum-dev` (aike). 13/13 migrations match the repo, and the columns packages 3 and 4 need exist.
 - `npm run build` OK, `npm run lint` 0 errors (1 old warning), `npm test` 77/77.
 
+## PLT-2 (2026-12-02)
+- Vercel dashboard, aike signed in and Claude read it: production is `15fb9eb` (latest on `feature/coordinator`), Ready. `db1c517` also shows Ready.
+- `https://mmcl-practicum-system.vercel.app/login` renders; no console errors (one Feature-Policy/Permissions-Policy header warning).
+- `npm run build` OK, `npm run lint` 0 errors (1 old warning), `npm test` 77/77. e2e not rerun (no code changed).
+- Scoreboard 49/49; package 7 requirements done.
+
 ## Not done
-- PLT-2: the Vercel deployment of `db1c517` has not been checked yet (aike).
+- Sign-in once per role on the live site (plan Task 3 step 4): not done, aike holds the password.
 - Task 4, demo data: waiting on aike's decision about whether the seed scripts should create sections.
-- Task 5: close package 7.
 - The dev database holds "RETEST …" comments from the UAT retest; they show on both printed pages.

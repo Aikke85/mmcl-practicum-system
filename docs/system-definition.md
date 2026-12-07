@@ -2,6 +2,8 @@
 
 Drafted 2026-11-27 with aike. Status column checked the same day against the code on `feature/coordinator` @ `79b57f6`, `docs/status/features-by-role.md` and the live `practicum-dev` database.
 
+Role expectations (section 3a), new requirements PRE-10 and DUR-20 to DUR-25, and the role-review floor decisions added 2026-12-07 with aike (from the role-by-role review in `docs/role-scope-draft.md`).
+
 This is the one reference every task is checked against. **If a feature is not on this list, it is out of scope until aike adds it here.**
 
 ## 1. The goal
@@ -29,10 +31,100 @@ A web-based practicum management system for the whole of Mapúa MCL that **retro
 | E-Practicum had | Our decision | Reason to give the panel |
 |---|---|---|
 | Messaging in the sitemap | **Left out.** Announcements and in-app notifications only. | Per the interview with the E-Practicum authors, messaging was in their manuscript but never materialized; their real system had announcements only. |
-| Separate Program Chair role | **No separate role.** The Practicum Coordinator role covers it. | In practice the Program Chair *is* the practicum coordinator (ME chair is the coordinator; BSIT chair acts as coordinator; matrix row N-3). |
+| Separate Program Chair role | **No separate role.** Its tools are split: the coordinator adds students and sections; the Administrator creates staff accounts (coordinators included) and sets each program's required hours (aike, 2026-12-07). | In practice the Program Chair *is* the practicum coordinator (ME chair is the coordinator; BSIT chair acts as coordinator; matrix row N-3). |
 | Android app (student DTR and journal, adviser advisee list) | **Responsive website** that works on any device with a browser. Native app: later, if time allows. | One system for every device; nothing to install. |
 | Webmaster | **Administrator** role. | Same job: all users, audit log, plus school-wide Settings. |
 | OEP | **OSPGE** role (office renamed). | Same job: companies, MOAs, postings. |
+
+**Floor decisions from the role-by-role review (aike, 2026-12-02 to 2026-12-07; thesis App. L, M, N and P and its test cases):**
+
+| E-Practicum had | Our decision | Reason |
+|---|---|---|
+| Advance a student to the next practicum | Left out (2026-12-02) | aike: no program has more than one practicum course. Owner statement, not yet confirmed by the Program Chairs |
+| Practicum courses (code, title, hours) and a coordinator per class | Left out (2026-12-07, with the Administrator list). Sections, and required hours per program in Settings, stay | Same reason; hours stay a setting (CLAUDE.md section 6) |
+| Adviser approves ("likes") time records | Only the company supervisor approves them; the adviser sees every day and the approved total | The 2016 IRR has the training supervisor verify the DTR; the supervisor sees the hours worked; one approver means no conflicting totals |
+| Daily journal | Weekly journal | BMMA uses weekly, ME allows daily; students in the E-Practicum survey found daily writing time-consuming |
+| Company rating opens at 80% of hours | Opens once the student is deployed | The student can rate before leaving |
+| OEP removes a company | OSPGE sets the MOA to expired; nothing is deleted | Past students' records stay; the company disappears from students' lists |
+| Adviser's faculty list | Left out for the adviser | The coordinator has it |
+| OEP downloadable forms page | No forms page for OSPGE | Until someone names a form OSPGE needs |
+
+## 3a. What each role must be able to do (aike, 2026-12-07)
+
+Agreed role by role, comparing E-Practicum with ours. IDs in brackets; **new** marks a requirement added in this review. Everyone also signs in, sees announcements and notifications sent to them, and opens FAQ and their own profile (DUR-13, DUR-16, DUR-17).
+
+**Practicum Coordinator** takes their program's students from qualified to graded, and always knows who is stuck, where and why.
+1. Add their program's students and group them into sections (DUR-1, DUR-2)
+2. Create adviser and supervisor accounts, and assign advisers to students (DUR-1, DUR-3, MAP-5)
+3. Mark who is qualified and track clearances, orientation and the intent form (PRE-1 to PRE-4)
+4. Issue or decline endorsements and see who was not accepted (PRE-6 to PRE-8)
+5. Place a student with a company and supervisor, and set the dates (saved in `lifecycle.spec.ts`; DUR-5)
+6. Review documents: approve, or return with remarks (PRE-2, DUR-4, POST-2)
+7. See each student's hours, journals and visits, and who is stuck (DUR-11; DUR-12 later). What "stuck" means is still open
+8. Reach the right people with announcements and forms (DUR-13, PRE-9)
+9. See both evaluations and give the final grade once documents are approved (DUR-19, POST-3, POST-4, POST-5)
+10. Produce the reports, including the SIP report (POST-7, POST-9)
+
+Must not: see other programs; edit companies, MOAs, postings or Settings; do the adviser's or supervisor's reviews; create coordinator, OSPGE or admin accounts.
+
+**Practicum Adviser** supervises only their own advisees and reports back to the coordinator through journals, visits and P/F/C.
+1. See their advisees, with each one's section, hours, documents, journals and progress (DUR-9; section: **new** DUR-21)
+2. Acknowledge each week's journal, or return it with a remark (DUR-8)
+3. Plan visits on the map and log each visit with proof (MAP-4, DUR-10)
+4. Recommend the company for the next batch, or not (POST-10)
+5. Give Pass, Fail or Conditional (POST-4)
+6. See the company's evaluation of the student and the student's rating of the company (POST-3, DUR-19)
+7. Announce to their advisees (DUR-13)
+8. Download the blank forms they need (**new** DUR-20)
+
+Must not: see other students; approve documents or time records; give the final grade; manage accounts. Documents stay view-only for the adviser unless the Program Chairs say otherwise.
+
+**Student Intern** always knows what to do next, and does it in one place, from qualification to the final grade.
+1. See their progress and what to do next (PRE-3, POST-1)
+2. Find companies: list, map and postings, searchable, including by location (PRE-5, MAP-3; location: **new** PRE-10)
+3. Take the skill assessment and see recommended companies (ASM-1, ASM-4; later layer)
+4. Request an endorsement, or propose a company, then report the company's answer (PRE-6, PRE-8)
+5. Download blank forms and upload their documents, then fix returned ones (PRE-9, PRE-2, DUR-4, POST-2)
+6. Log time each day and see only approved hours count (DUR-6)
+7. Submit a journal each week and see the feedback (DUR-8)
+8. Rate the company (DUR-18)
+9. See their final grade, announcements and notifications (POST-5, DUR-13)
+
+Must not: see other students; change their own section or company; approve their own work; rate the company before deployment.
+
+**Company Supervisor** confirms what their trainees actually did, and nothing else.
+1. See only their own trainees and what is waiting for them (SEC-2)
+2. Confirm a trainee's acceptance (DUR-5)
+3. Approve each day's time record, or reject it with a reason (DUR-7)
+4. Record absences and lateness (DUR-7)
+5. Approve each week's journal, or reject it with a reason (DUR-8)
+6. Submit the performance evaluation at the end (POST-3)
+7. Post announcements to their own trainees (**new** DUR-22)
+8. View each trainee's training plan (**new** DUR-23)
+
+Must not: see other trainees; edit the company or MOA; give grades; see school documents other than the training plan.
+
+**OSPGE Staff** keep the school's list of partner companies accurate, so students only see companies the school can place them in.
+1. Add and edit partner companies: address, map pin, skill requirements (DUR-14, MAP-1, ASM-3)
+2. Record each company's MOA and renew it by changing its expiry date (DUR-14)
+3. Mark a company as no longer a partner by setting its MOA to expired, without deleting it (DUR-14, PRE-5)
+4. Post internship openings, edit them, and close them (DUR-14)
+5. See the companies students and advisers rated, and print them for the MOA review (POST-8, POST-10)
+6. Work across every program (SEC-2)
+
+Must not: see students' documents, grades or reports (the SIP report included: the coordinator hands it over); create student or adviser accounts; change Settings.
+
+**Administrator** sets up the school's practicum each term and keeps everyone's access right, but doesn't do the coordinators' daily work for them.
+1. Set up departments and programs, including each program's required hours (**new** DUR-25)
+2. Open terms and choose the current one (DUR-2; finished students: **new** DUR-24)
+3. Create, deactivate and reset accounts for every role, including coordinators tied to their program (DUR-1)
+4. Set the checklist and upload the blank forms (DUR-25, PRE-9)
+5. Set the evaluation criteria and the skill assessment items (DUR-25, ASM-2)
+6. Do any coordinator task for any program, as a backup (SEC-2)
+7. Manage companies, MOAs and postings when OSPGE can't (DUR-14)
+8. Read the whole audit log (DUR-15)
+
+Must not: set final grades (the coordinator's); edit or delete the audit log; open student, adviser or supervisor portals as those users.
 
 ## 4. Requirements
 
@@ -55,6 +147,7 @@ A requirement counts as **done** only when its "Done means" check passes.
 | PRE-7 | Coordinator **issues or declines** the endorsement; **printable letter** | Letter opens with reference number, ready to print | MS p.17, IRR | ✅ Project layout; school template not provided | M |
 | PRE-8 | Student reports the **company's answer**; coordinator sees the list of **not accepted** | Student reports "not accepted"; the student appears in the coordinator's not-accepted list | MS problem 2 (App. C) | ✅ 2026-11-30: the student's report saved in the browser, "Not accepted by the company" list on Endorsements (`pre-practicum.spec.ts` PRE-8) | M |
 | PRE-9 | **Blank forms** downloadable by students and staff | Admin uploads a form; student downloads it from Requirements | EP | ✅ (no form uploaded in the live DB today) | M |
+| PRE-10 | Student **searches companies by location** (city or area) | Typing a city in the Companies search shows only companies there | A (role review 2026-12-07) | ⬜ Search covers title, description, company, industry and tags, not location | M |
 
 ### 4.2 During practicum
 
@@ -79,6 +172,12 @@ A requirement counts as **done** only when its "Done means" check passes.
 | DUR-17 | **FAQ** page | Opens for every role | EP | ✅ | M |
 | DUR-18 | Student **rates the company** | Evaluation saves; opens once the student is deployed | EP (opened at 80% DTR) | ✅ | M |
 | DUR-19 | Company evaluation results visible to the **coordinator and the adviser** | Both can see the results for their students | EP | ✅ 2026-11-30: adviser and coordinator student pages show both evaluations (`company-feedback.spec.ts`: "adviser/coordinator sees Gian's company evaluations") | M |
+| DUR-20 | Adviser **downloads blank forms** | Adviser opens a forms page from the menu and downloads a form the admin uploaded | A (role review 2026-12-07) | ⬜ No forms page in the adviser menu | M |
+| DUR-21 | Adviser sees each advisee's **section** | Section column on the adviser's student list | A (role review 2026-12-07) | ⬜ | M |
+| DUR-22 | Supervisor **announces to their own trainees** | Supervisor posts; only their trainees see it | EP (HTE), A | ⬜ | M |
+| DUR-23 | Supervisor **views each trainee's training plan** | Supervisor opens the plan the student uploaded; nothing else of the student's documents | EP (thesis p.3), A | ⬜ | M |
+| DUR-24 | A new term **does not reopen finished students** | Opening a term gives no new record to a student whose placement is Completed | A (role review D6) | ⬜ `ensurePlacementsForTerm` gives every active student a record (read, not tested); what "finished" means to confirm | M |
+| DUR-25 | Admin **Settings**: departments, programs with required hours, checklist and blank forms, evaluation criteria | Each saves once as the admin and shows where it is used | EP (Program Chair tools), A | 🟡 Built and used; terms proven (`terms.spec.ts`), the rest has no browser test | M |
 
 ### 4.3 Post-practicum
 
@@ -126,24 +225,35 @@ One map on the companies' stored coordinates. Every role can **switch to the pla
 | SEC-2 | **Role-restricted access** on every page and action | Each role is refused another role's pages and actions | MS p.20 | ✅ | M |
 | SEC-3 | Database **deny-by-default** (public key reads nothing) | Public-key query returns nothing | A (decision record) | ✅ | M |
 | PLT-1 | **Works on phones** (responsive, no sideways scroll) | Every menu page checked at phone width | A | ✅ 2026-11-30: e2e `a11y.spec.ts` 143/143: every menu page of all 6 roles at 390 px and 1440 px (axe WCAG 2.2 AA, no sideways scroll, no script errors), menu guard 6/6 (fails when a menu link is not checked; seen failing), phone menu sheet 6/6, Reports print fits landscape A4 | M |
-| PLT-2 | **Online deployment** of the defense version | Vercel production shows the latest commit, green | A | ⚠️ 2026-11-30: `db1c517` pushed and the live database (`practicum-dev`) has all 13 migrations; the Vercel deployment itself not yet checked by aike | M |
+| PLT-2 | **Online deployment** of the defense version | Vercel production shows the latest commit, green | A | ✅ 2026-12-02: Vercel dashboard (aike signed in, Claude read it): production is `15fb9eb`, the latest commit on `feature/coordinator`, status Ready; `/login` on the live URL renders with no console errors. Live database `practicum-dev` had all 13 migrations (checked 2026-11-30) | M |
 
-## 5. Scoreboard (2026-11-30, recounted after package 7 PLT-1)
+### 4.7 Proof still missing (role review, 2026-12-07)
+
+These parts of done requirements work in the code but no saved test shows them. They do not change a status; add the test when working near them.
+
+- **Coordinator:** section rename, adviser account creation, orientation tick, forms, HTE feedback and honoraria reports, SIP print.
+- **Adviser:** returning a journal (DUR-8), the adviser's plain map (MAP-7).
+- **Student:** proposing a new company (PRE-6), the postings search (PRE-5).
+- **Supervisor:** rejecting a journal (DUR-8), recording absences and lateness (DUR-7).
+- **OSPGE:** renewing an MOA, editing and closing a posting (DUR-14).
+- **Admin:** creating staff accounts (DUR-1). The settings pages are DUR-25.
+
+## 5. Scoreboard (2026-12-07, recounted after the role review added PRE-10 and DUR-20 to DUR-25)
 
 | | Must (M) | Done ✅ | Partly ⚠️ / 🟡 | Missing ⬜ |
 |---|---|---|---|---|
-| Pre-practicum | 9 | 9 | 0 | 0 |
-| During | 18 | 18 | 0 | 0 *(DUR-12 is L)* |
+| Pre-practicum | 10 | 9 | 0 | 1 |
+| During | 24 | 18 | 1 | 5 *(DUR-12 is L)* |
 | Post-practicum | 10 | 10 | 0 | 0 |
 | Map | 7 | 7 | 0 | 0 |
-| Security and platform | 5 | 4 | 1 | 0 |
-| **Total** | **49** | **48 (98%)** | **1** | **0** |
+| Security and platform | 5 | 5 | 0 | 0 |
+| **Total** | **56** | **49 (88%)** | **1** | **6** |
 
 The assessment layer (4 items) is **L** and not counted. Recount this table whenever a status changes.
 
 ## 6. Out of scope
 
-- **Non-goals:** enrollment, grade computation, other student information system functions (manuscript delimitation); one-to-one messaging; a separate Program Chair role; a native mobile app (later, if time allows); email or SMS notifications; password reset by email; AI or machine learning in the recommendation.
+- **Non-goals:** enrollment, grade computation, other student information system functions (manuscript delimitation); one-to-one messaging; a separate Program Chair role; deleting companies (an expired MOA retires them); the adviser approving time records; a forms page for OSPGE; a native mobile app (later, if time allows); email or SMS notifications; password reset by email; AI or machine learning in the recommendation.
 - **Anti-goals** (would count as failure even if it works): hard-coding practicum rules the school has not confirmed (stages, hours, requirement lists stay **settings**, CLAUDE.md §6); real student data in development (decision A5); dropping below anything on the E-Practicum floor without a recorded reason (section 3).
 
 ## 7. Calls made while writing (Claude's, for aike to check)

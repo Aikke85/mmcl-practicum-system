@@ -24,6 +24,10 @@ Rule: verified work goes to `feature/coordinator` only when aike says so. Every 
 
 Sync through GitHub: pull before work, push after. `.env.local` must be identical on both (never regenerate the encryption keys, never run `npm run setup:keys`).
 
+## Live site (Vercel)
+
+- URL: https://mmcl-practicum-system.vercel.app (Vercel project `mmcl-practicum-system`). Production branch: `feature/coordinator`. Checked 2026-12-02: `15fb9eb`, Ready.
+
 ## Database (Supabase project `practicum-dev`)
 
 - **The live Vercel site uses this project** (aike, 2026-11-30), the same database as local development and the e2e tests. So a test run (for example `terms.spec.ts`) changes what live users see while it runs. The account also has an older project, "MMCL Practicum Management System" (created 2026-09-13), which the app does not use.

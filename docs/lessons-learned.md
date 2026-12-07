@@ -84,3 +84,10 @@ Areas used: `git`, `sessions`, `build`, `database`, `tests`, `print`.
 - **What happened:** recorded in the 2026-11-21 handoff: every e2e run leaves audit rows that cannot be cleaned up.
 - **Cause (from the handoff, not re-verified):** `audit_log` refuses deletes by design.
 - **Rule:** expect audit rows from test runs; do not try to delete them or weaken that protection to tidy up test data.
+
+## 2026-12-07: Proposed a role mapping that contradicted the definition
+- **Area:** scope, docs
+- **What happened:** in the role review I proposed "the Administrator absorbs the Program Chair", and aike approved it. When merging, I found `system-definition.md` section 3 already said "the Practicum Coordinator role covers" the Program Chair.
+- **Cause (verified):** I compared against E-Practicum and the code, but did not reread section 3 (the floor decisions) before proposing.
+- **Fix:** recorded as a split (coordinator: students and sections; admin: staff accounts and required hours), which fits both, and told aike.
+- **Rule:** before proposing anything about a role or an E-Practicum feature, read `system-definition.md` sections 3 and 3a for an existing decision.

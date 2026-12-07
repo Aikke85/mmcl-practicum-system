@@ -13,7 +13,10 @@ One package per session (CLAUDE.md: one feature or concern per session). Each pa
 | 4 | **Profiles for every role** | DUR-16 | E-Practicum floor (every role had one) | ✅ 2026-11-30 (`profile.spec.ts` 7/7) |
 | 5 | **Company feedback** | POST-8 ratings per company with comments (printable), POST-10 summary for the OSPGE, DUR-19 adviser view | Manuscript objective 3 | ✅ 2026-11-30 (`company-feedback.spec.ts` 12/12) |
 | 6 | **Prove the unproven** | DUR-1 (CSV import, password reset), DUR-5 (confirm acceptance), DUR-14 (MOA and posting as OSPGE), DUR-2 terms | Built but never saved: one e2e test each | ✅ 2026-11-30 (`accounts` 2/2, `terms`, `acceptance`, `ospge` 1/1 each) |
-| 7 | **Defense readiness** | PLT-1 every page at phone width, PLT-2 Vercel deploy, full e2e suite, demo data | Nothing ships unverified | Week of 2027-01-04 |
+| 7 | **Defense readiness** | PLT-1 every page at phone width, PLT-2 Vercel deploy, full e2e suite, demo data | Nothing ships unverified | ✅ 2026-12-02 for PLT-1 and PLT-2 (`a11y.spec.ts` 143/143; Vercel `15fb9eb` Ready). Full e2e 270/271 on 2026-11-30, timeout not reproduced. Demo data ⏸ (no requirement ID; waits on aike) |
+| 8 | **Role review gaps** (added by aike 2026-12-07) | Part 1, build: PRE-10 location search, DUR-20 adviser forms, DUR-21 adviser section column, DUR-22 supervisor announcements, DUR-23 supervisor training plan. Part 2, fix and prove: DUR-24 new term skips finished students, DUR-25 Settings tests, then the proofs in system-definition 4.7 | The role-by-role review (system-definition 3a) found these below what each role must do; small builds first, then the fix that needs "finished" defined | Week of 2026-12-07 (part 1), week of 2026-12-14 (part 2) |
+
+**Scoreboard after the role review (2026-12-07):** 49 of 56 must-haves done; 1 partly (DUR-25); 6 missing (package 8).
 
 **Buffer:** the week of 2026-12-28 is kept free for slips.
 **Later (not before the defense unless time is left):** DUR-12 journal compliance, ASM-1 to ASM-4 assessment layer, native mobile app.
