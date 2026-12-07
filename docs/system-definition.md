@@ -141,12 +141,12 @@ A requirement counts as **done** only when its "Done means" check passes.
 | PRE-1 | Coordinator marks a student **qualified** to take the practicum | Coordinator sets "Qualified" on a student; the student list can filter qualified / not yet | MS p.17, A | ✅ 2026-11-30: mark on the student page and in bulk, Students filter and CSV (`pre-practicum.spec.ts` PRE-1; `tests/pre-practicum.test.ts`) | M |
 | PRE-2 | Student submits the **practicum intent form**; coordinator approves or returns it | Student uploads; coordinator approves; the step shows done on both sides | MS p.17, IRR | ✅ Checklist item OVPAA-030A (upload + review) | M |
 | PRE-3 | **Outside-office steps tracked**: clinic and guidance clearances, plan of study checked, dean approval | Coordinator ticks each step for a student; the student sees it ticked. Optional scanned copy can be attached | MS p.17, A | ✅ 2026-11-30: ticks (BSIT steps seeded) plus an optional encrypted scan on a ticked step, opened by staff and the student (`pre-practicum.spec.ts` PRE-3) | M |
-| PRE-4 | **Orientation** announced and attendance recorded | Coordinator posts the announcement; ticks "orientation attended" | MS p.17, IRR | ✅ Announcement + checklist step | M |
+| PRE-4 | **Orientation** announced and attendance recorded | Coordinator posts the announcement; ticks "orientation attended" | MS p.17, IRR | ✅ Announcement + checklist step; tick proven 2026-12-07 (e2e `coordinator-proofs.spec.ts` "PRE-4") | M |
 | PRE-5 | Student sees **companies with an active MOA** and open **internship postings** | Student opens Companies and sees only active-MOA companies and their postings | EP, MS p.17 | ✅ (0 postings in the live DB today); 2026-12-07: search by title and skill filter finds a posting only once its company's MOA is renewed, and not after it closes (`renewal-proofs.spec.ts`) | M |
 | PRE-6 | Student **requests an endorsement**, including proposing a new company | Request saved; coordinator sees it in Endorsements | EP, MS p.17, IRR | ✅ 2026-12-07: proposed company saved without an MOA, the same name again makes no second company or request, coordinator sees it (`proposal-proofs.spec.ts` 1/1) | M |
 | PRE-7 | Coordinator **issues or declines** the endorsement; **printable letter** | Letter opens with reference number, ready to print | MS p.17, IRR | ✅ Project layout; school template not provided | M |
 | PRE-8 | Student reports the **company's answer**; coordinator sees the list of **not accepted** | Student reports "not accepted"; the student appears in the coordinator's not-accepted list | MS problem 2 (App. C) | ✅ 2026-11-30: the student's report saved in the browser, "Not accepted by the company" list on Endorsements (`pre-practicum.spec.ts` PRE-8) | M |
-| PRE-9 | **Blank forms** downloadable by students and staff | Admin uploads a form; student downloads it from Requirements | EP | ✅ (no form uploaded in the live DB today) | M |
+| PRE-9 | **Blank forms** downloadable by students and staff | Admin uploads a form; student downloads it from Requirements | EP | ✅ (no form uploaded in the live DB today); the coordinator's Send to students proven 2026-12-07 (e2e `coordinator-proofs.spec.ts` "PRE-9") | M |
 | PRE-10 | Student **searches companies by location** (city or area) | Typing a city in the Companies search shows only companies there | A (role review 2026-12-07) | ✅ 2026-12-07: one search on the Companies page narrows the company list, postings and map by city, address, name, title or skill. e2e `role-gaps.spec.ts` "PRE-10"; unit `company-search.test.ts` 6/6 | M |
 
 ### 4.2 During practicum
@@ -189,9 +189,9 @@ A requirement counts as **done** only when its "Done means" check passes.
 | POST-4 | Adviser **P / F / C** evaluation | Saves; coordinator sees it | IRR | ✅ (retest) | M |
 | POST-5 | **Final grade** encoded (locked until documents are approved) and **class grade sheet** with CSV | Lock refuses early grade; sheet saves and downloads | IRR, A | ✅ | M |
 | POST-6 | **Certificate of completion** | Certificate is part of the final compilation | MS (App. C) | ✅ As an upload of the company's certificate (BSIT) | M |
-| POST-7 | **SIP report** for the OSPGE | Report opens and downloads as CSV | MS obj. 3, p.18 | ✅ (retest) | M |
+| POST-7 | **SIP report** for the OSPGE | Report opens and downloads as CSV | MS obj. 3, p.18 | ✅ (retest); prints on landscape A4 with every column, fixed and proven 2026-12-07 (e2e `coordinator-proofs.spec.ts` "POST-7") | M |
 | POST-8 | **Consolidated company ratings**: per company, average rating and comments, printable, for the OSPGE's MOA review | One page per company with averages and comments; prints cleanly | MS obj. 3, p.18 | ✅ 2026-11-30: `/coordinator/companies/ratings` for the OSPGE, one printed page per company (`company-feedback.spec.ts`, `company-ratings.test.ts`) | M |
-| POST-9 | **Reports**: practicum summary, adviser visits, honoraria | Each opens, downloads, prints | EP | ✅ Project layouts | M |
+| POST-9 | **Reports**: practicum summary, adviser visits, honoraria | Each opens, downloads, prints | EP | ✅ Project layouts; Feedback on HTE and honoraria open, download and print, proven 2026-12-07 (e2e `coordinator-proofs.spec.ts`) | M |
 | POST-10 | Adviser **recommends (or not) the company for the next batch** | Adviser marks a recommendation per company; coordinator and OSPGE see it | MS p.18 | ✅ 2026-11-30: marked on each visit log; coordinator sees it in Reports, the OSPGE in Company ratings with each adviser's latest mark (`company-feedback.spec.ts`) | M |
 
 ### 4.4 Company map (aike, 2026-11-27)
@@ -231,7 +231,7 @@ One map on the companies' stored coordinates. Every role can **switch to the pla
 
 These parts of done requirements work in the code but no saved test shows them. They do not change a status; add the test when working near them.
 
-- **Coordinator:** section rename, orientation tick, forms Send, HTE feedback and honoraria reports, SIP print. (Adviser account creation proven 2026-12-07, `staff-accounts.spec.ts`.)
+- ~~Coordinator: section rename, orientation tick, forms Send, HTE feedback and honoraria reports, SIP print.~~ Proven 2026-12-07 (`coordinator-proofs.spec.ts` 7/7; the SIP print was cut off and is fixed). Adviser account creation proven 2026-12-07 (`staff-accounts.spec.ts`).
 - ~~Adviser: returning a journal (DUR-8), the adviser's plain map (MAP-7).~~ Proven 2026-12-07 (`review-proofs.spec.ts`, `map.spec.ts`).
 - ~~Student: proposing a new company (PRE-6), the postings search (PRE-5).~~ Proven 2026-12-07 (`proposal-proofs.spec.ts`, `renewal-proofs.spec.ts`).
 - ~~Supervisor: rejecting a journal (DUR-8), recording absences and lateness (DUR-7).~~ Proven 2026-12-07 (`review-proofs.spec.ts`).

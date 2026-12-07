@@ -110,3 +110,9 @@ Areas used: `git`, `sessions`, `build`, `database`, `tests`, `print`.
 - **Cause (verified by the fix):** `Field` wraps the control in a `<label>`, so the label's accessible name also takes in the select's chosen option ("Company Choose a company"); `exact` never matched. The fold is by design (`app/student/endorsements/page.tsx`).
 - **Fix:** select the fields by `name`, and open "Request another endorsement" first when it is there; 1/1 passed.
 - **Rule:** for a `Field`-wrapped select, locate by `name` (or `getByLabel` without `exact`). Before a test fills a form on a page, check whether that page folds the form for the demo account's state.
+
+## 2026-12-07: The Reports print fix was not applied to the SIP report (area: UI, print)
+- **What happened:** the coordinator's SIP report, printed, was 250 px wider than a landscape A4 page, so its last columns were cut off. The same bug had been fixed on Reports on 2026-11-30 (`db1c517`), and POST-7 was marked done. Found by the new `coordinator-proofs.spec.ts` "POST-7" test.
+- **Cause (verified):** the 2026-11-30 fix and its test covered only `/coordinator/reports`; `SipReport.tsx` has its own table with `min-w-[1200px]` and no print sizing. Its 17 columns also needed long words to break, which Reports did not.
+- **Fix:** print-only sizing in `SipReport.tsx` (landscape page, no minimum width, smaller text, word break); the test measures 950 px in 950 px. Searched for other tables with a fixed minimum width and no print sizing: only the shared `Table` (640 px), which fits the page.
+- **Rule:** when fixing a layout bug in one table or page, search for the same pattern elsewhere (here `min-w-[` on a `<table>` with no `print:` class) and fix or test each one in the same change.

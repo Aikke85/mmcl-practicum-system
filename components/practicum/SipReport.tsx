@@ -20,6 +20,8 @@ export function SipReport({ rows, terms, termId, path }: { rows: Record<string, 
         </div>
       }
     >
+      {/* 17 columns: print on landscape paper, and let the table shrink to the page so no column is cut off. */}
+      <style>{"@page { size: A4 landscape; }"}</style>
       <form method="get" action={path} className="mb-4 flex items-end gap-2 print:hidden">
         <Select aria-label="Term" name="term" defaultValue={termId} className="max-w-xs">
           {terms.map((t) => (
@@ -37,12 +39,12 @@ export function SipReport({ rows, terms, termId, path }: { rows: Record<string, 
       {rows.length === 0 ? (
         <Empty>No students for this term.</Empty>
       ) : (
-        <div className="overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy" tabIndex={0} role="region" aria-label="SIP report table">
-          <table className="w-full min-w-[1200px] text-left text-xs">
+        <div className="overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy print:overflow-visible" tabIndex={0} role="region" aria-label="SIP report table">
+          <table className="w-full min-w-[1200px] text-left text-xs print:min-w-0 print:text-[10px] print:[overflow-wrap:anywhere]">
             <thead>
               <tr className="border-b border-border text-muted">
                 {head.map((h) => (
-                  <th key={h} className="px-2 py-2 font-medium">
+                  <th key={h} className="px-2 py-2 font-medium print:px-1">
                     {h}
                   </th>
                 ))}
@@ -52,7 +54,7 @@ export function SipReport({ rows, terms, termId, path }: { rows: Record<string, 
               {rows.map((r, i) => (
                 <tr key={i}>
                   {head.map((h) => (
-                    <td key={h} className="px-2 py-2">
+                    <td key={h} className="px-2 py-2 print:px-1">
                       {r[h]}
                     </td>
                   ))}
