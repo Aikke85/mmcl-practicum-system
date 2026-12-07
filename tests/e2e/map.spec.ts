@@ -172,6 +172,17 @@ test("plain map toggle", async ({ page }) => {
   for (const t of await pins(page).evaluateAll((els) => els.map((e) => e.getAttribute("title")))) expect(t).not.toMatch(/students?$/);
 });
 
+// MAP-7 for the adviser (package 8 part 2, 2026-12-07): the same toggle on the Visits page.
+test("plain map toggle (adviser)", async ({ page }) => {
+  const expected = await activeMoaLocatedCount();
+  await signIn(page, "adviser");
+  await page.goto("/faculty/visits");
+  await page.getByRole("button", { name: "Plain map" }).click();
+  await expect(page.getByRole("button", { name: "Plain map" })).toHaveAttribute("aria-pressed", "true");
+  await expect(pins(page)).toHaveCount(expected);
+  for (const t of await pins(page).evaluateAll((els) => els.map((e) => e.getAttribute("title")))) expect(t).not.toMatch(/students?$/);
+});
+
 test("no CSP errors and no sideways scroll at phone width", async ({ page }) => {
   const errors: string[] = [];
   page.on("console", (m) => {

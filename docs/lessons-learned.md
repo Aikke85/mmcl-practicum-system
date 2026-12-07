@@ -104,3 +104,9 @@ Areas used: `git`, `sessions`, `build`, `database`, `tests`, `print`.
 - **Cause (verified):** `submit` swallows its wait timeout when the new URL equals the old one; the code is upper-cased in `saveDepartment` and `saveProgram`.
 - **Fix:** the department gets its own code (`<RUN>D`) and the run name is upper case.
 - **Rule:** two saves in a row in one e2e test must produce different `?ok=` messages; name synthetic records the way the server stores them so cleanup finds them.
+
+## 2026-12-07: A wrapping label's name included the select's chosen option (area: `tests`)
+- **What happened:** `proposal-proofs.spec.ts` timed out on `getByLabel("Company", { exact: true })` on the student's endorsement form. Next, `[name=choice]` was "not visible", because the form of a placed student is folded in a closed `<details>`.
+- **Cause (verified by the fix):** `Field` wraps the control in a `<label>`, so the label's accessible name also takes in the select's chosen option ("Company Choose a company"); `exact` never matched. The fold is by design (`app/student/endorsements/page.tsx`).
+- **Fix:** select the fields by `name`, and open "Request another endorsement" first when it is there; 1/1 passed.
+- **Rule:** for a `Field`-wrapped select, locate by `name` (or `getByLabel` without `exact`). Before a test fills a form on a page, check whether that page folds the form for the demo account's state.

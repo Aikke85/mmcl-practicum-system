@@ -17,7 +17,7 @@ Calls marked **(Claude)** are mine, for aike to check.
    - Department and program with required hours: the admin saves both, and the program appears with its hours in the coordinator's account form (its program list).
    - Checklist item and blank form: the admin adds an item and uploads a blank form. The student sees the item on their tracker and can download the form.
    - Evaluation criterion: the admin adds a criterion, and it appears on the evaluation form that uses it.
-5. 4.7 proofs, one e2e test each, most important first: adviser returns a journal, supervisor rejects a journal, supervisor records an absence, OSPGE renews an MOA and closes a posting, admin creates a staff account, then the coordinator's list. Whatever doesn't fit this session goes into the handoff.
+5. 4.7 proofs, one e2e test each, most important first: adviser returns a journal, supervisor rejects a journal, supervisor records an absence, OSPGE renews an MOA and closes a posting, admin creates a staff account, then the coordinator's list. Whatever doesn't fit this session goes into the handoff. **2026-12-07:** done for the adviser, supervisor, OSPGE, admin and student (PRE-5, PRE-6, MAP-7 adviser); the coordinator's list is left.
 6. Checks: build, lint, `npm test`, the new and changed specs. Then update the docs: definition rows, scoreboard, roadmap, status, change note.
 
 ## Done means (from the definition)

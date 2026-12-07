@@ -29,7 +29,7 @@ Demo accounts (password `Practicum2026!`) are listed in [system-facts.md](system
 | Company list with recommendations | `/student/companies` | ⚠️ Partly | reads only | Rule-based match in `lib/alignment.ts` (student level vs. company minimum per skill cluster). Only companies with an active MOA. Depends on placeholder questions and on companies having requirements (4 of 6 live companies do). |
 | Company map: active-MOA companies, details on tap | `/student/companies` | ✅ | 2026-11-27 | `PracticumMap` (plain view); e2e `map.spec.ts`. |
 | Search companies, postings and map in one box, incl. by city or address (PRE-10) | `/student/companies` | ✅ | 2026-12-07 (reads only) | `lib/company-search.ts`; unit `company-search.test.ts`; e2e `role-gaps.spec.ts` 4/4, 2026-12-07. |
-| Request endorsement (incl. proposing a new company) | `/student/endorsements` | ✅ | 2026-11-12 | `requestEndorsement`. |
+| Request endorsement (incl. proposing a new company) | `/student/endorsements` | ✅ | 2026-12-07 | `requestEndorsement`; e2e `proposal-proofs.spec.ts` 1/1 (proposed company, no duplicate). |
 | Withdraw an endorsement request | `/student/endorsements` | 🟡 | never | `withdrawEndorsement`. |
 | Report company's answer (accepted / not accepted) | `/student/endorsements` | ⚠️ | 2026-11-30 | `reportEndorsementOutcome`, saves the date (`answered_at`). "Not accepted" saved in `tests/e2e/pre-practicum.spec.ts`; "accepted" never saved in a test. Accepted also sets the placement's company. |
 | Upload requirements (encrypted, versioned) | `/student/requirements` | ✅ retest | 2026-10-05 | `uploadSubmission`. PDF, image or Word, 4 MB max. |
@@ -47,9 +47,9 @@ Demo accounts (password `Practicum2026!`) are listed in [system-facts.md](system
 |---|---|---|---|---|
 | My students list | `/faculty` | ✅ reads only | | Only students assigned to this adviser (`lib/access.ts`). Section column (DUR-21, e2e `role-gaps.spec.ts` 4/4, 2026-12-07). |
 | Student detail: requirements, hours, journals, evaluations | `/faculty/students/[id]` | ✅ reads only | | |
-| Review weekly journal (acknowledge / return) | `/faculty/students/[id]` | ✅ retest | 2026-10-05 (acknowledge) | `reviewJournal`. "Return" has never been saved. |
+| Review weekly journal (acknowledge / return) | `/faculty/students/[id]` | ✅ | 2026-12-07 | `reviewJournal`; return with a required remark proven by e2e `review-proofs.spec.ts`. |
 | Log a visit with proof file | `/faculty/students/[id]`, `/faculty/visits` | ✅ | 2026-11-16 | `logVisit`. Proof is encrypted. Opens in the browser with its real type since `uat/day2` (was a download). |
-| Company map: advisees' companies marked visited / partly / not yet; plain map toggle | `/faculty/visits` | ✅ | 2026-11-27 | `PracticumMap`; e2e `map.spec.ts`. |
+| Company map: advisees' companies marked visited / partly / not yet; plain map toggle | `/faculty/visits` | ✅ | 2026-12-07 | `PracticumMap`; e2e `map.spec.ts` (adviser plain map toggle 2026-12-07). |
 | Adviser evaluation (Pass / Fail / Conditional) | `/faculty/students/[id]` | ✅ retest | 2026-10-05 | `submitAdviserEvaluation`. |
 | Announcements to advisees | `/faculty/announcements` | ✅ | 2026-10-28 | `postAdviseeAnnouncement`. |
 | Download a blank form sent by the coordinator | link in announcement | ✅ | 2026-11-10 | `/api/templates/[id]`. |
@@ -78,7 +78,7 @@ Demo accounts (password `Practicum2026!`) are listed in [system-facts.md](system
 | SIP report (view, CSV) | `/coordinator/export`, `/api/export/sip` | ✅ retest | 2026-10-05 | |
 | Reports: Feedback on HTE, Practicum summary, Adviser visits, Honoraria (table, CSV, print) | `/coordinator/reports`, `/api/export/report` | ✅ | 2026-11-30 | `lib/reports.ts`. Not the school's official templates. Prints on landscape A4 with every column (fixed 2026-11-30, `db1c517`: portrait cut off the last three); e2e `a11y.spec.ts` "report table fits the printed page". |
 | Company ratings for the MOA review (OSPGE, admin): one printed page per company, per-item averages, comments, each adviser's latest "endorse next batch" mark (POST-8, POST-10) | `/coordinator/companies/ratings` | ✅ | 2026-11-30 | `lib/company-ratings.ts`. `company-feedback.spec.ts` 12/12 on a production build; read-only page. |
-| Accounts: create one | `/coordinator/accounts` | ✅ retest | 2026-10-05 | `createAccount`. Form changes with the role picked (2026-11-10). |
+| Accounts: create one | `/coordinator/accounts` | ✅ | 2026-12-07 | `createAccount`. Form changes with the role picked (2026-11-10). e2e `staff-accounts.spec.ts`: the admin creates coordinator, OSPGE and admin accounts, the coordinator an adviser; each signs in (2026-12-07). |
 | Accounts: import students (CSV) | `/coordinator/accounts` | ✅ | 2026-11-30 | `importStudents`. e2e `accounts.spec.ts`: section by name, unknown section refused per line, repeats skipped. |
 | Accounts: deactivate / reactivate | `/coordinator/accounts` | ✅ | 2026-11-17 | `setAccountActive`. Both retested 2026-11-16. Since `uat/day2`, deactivated students drop out of every term list, count, adviser load and picker (`queryPlacements`); Accounts still lists them. |
 | Accounts: reset a password by hand | `/coordinator/accounts` | ✅ | 2026-11-30 | `resetPassword`. Staff sets a temporary password; e2e `accounts.spec.ts` (new one signs in, old one refused). |
@@ -96,8 +96,8 @@ Demo accounts (password `Practicum2026!`) are listed in [system-facts.md](system
 | Confirm a trainee's acceptance | `/hte` | ✅ | 2026-11-30 | `confirmAcceptance`. e2e `acceptance.spec.ts` (and `lifecycle.spec.ts`). |
 | Approve / reject a DTR day | `/hte/trainees/[id]` | ✅ | 2026-11-17 | `reviewTimeRecord`. A **reason is required to reject** (decision C1, 2026-11-16; branch `uat/day2`), checked in the browser and on the server. The student sees it on Weekly Reports. |
 | Verify time records in bulk | `/hte/trainees/[id]` | ✅ | 2026-10-28 | `verifyTimeRecords`. |
-| Record attendance (present / late / absent) | `/hte/trainees/[id]` | ✅ | 2026-10-28 | `recordAttendance`. |
-| Approve / reject a weekly journal | `/hte/trainees/[id]` | ✅ | 2026-11-17 | `verifyJournal`. A reason is required to reject (decision C1; branch `uat/day2`). |
+| Record attendance (present / late / absent) | `/hte/trainees/[id]` | ✅ | 2026-12-07 | `recordAttendance`; e2e `review-proofs.spec.ts` (absent with and without a logged day, late, future refused). |
+| Approve / reject a weekly journal | `/hte/trainees/[id]` | ✅ | 2026-12-07 | `verifyJournal`. A reason is required to reject (decision C1); reject proven by e2e `review-proofs.spec.ts`. |
 | Announcements to all trainees or to one (DUR-22) | `/hte/announcements` | ✅ | 2026-12-07 | `postTraineeAnnouncement`; e2e `role-gaps.spec.ts` 4/4, 2026-12-07. |
 | Performance evaluation | `/hte/trainees/[id]` | ✅ retest | 2026-10-05 | `submitPerformanceEvaluation`. Criteria come from Settings. |
 
@@ -123,9 +123,9 @@ Has everything the coordinator has, for every program, plus:
 | Feature | Page | Status | Last saved | Notes |
 |---|---|---|---|---|
 | Sign in, lands on MOA page, blocked from other staff pages | | ✅ | 2026-11-10 | Tested 2026-11-10 (section 7 of the change doc). |
-| MOA list and save | `/coordinator/moa` | ✅ | 2026-11-30 | `saveMoa`. Saved as OSPGE: e2e `ospge.spec.ts` and `lifecycle.spec.ts`. |
+| MOA list and save | `/coordinator/moa` | ✅ | 2026-12-07 | `saveMoa`. Saved as OSPGE: e2e `ospge.spec.ts` and `lifecycle.spec.ts`; renewal of an expired MOA in `renewal-proofs.spec.ts` (2026-12-07). |
 | Partner companies (incl. skill requirements for matching) | `/coordinator/companies` | ✅ | 2026-11-17 | `saveCompany`, saved as OSPGE in the 2026-11-16 retest and the system review. System review (Q5): the MOA is shown read-only on the company form with a link; it is edited on the MOA page only. |
-| Internship postings | `/coordinator/postings` | ✅ | 2026-11-30 | `savePosting`. Saved as OSPGE: e2e `ospge.spec.ts` (the test posting is deleted afterwards, so the live database still has 0 postings). |
+| Internship postings | `/coordinator/postings` | ✅ | 2026-12-07 | `savePosting`. Edit and close as OSPGE: e2e `renewal-proofs.spec.ts` (2026-12-07). Saved as OSPGE: e2e `ospge.spec.ts` (the test posting is deleted afterwards, so the live database still has 0 postings). |
 
 ## Shared, every role
 

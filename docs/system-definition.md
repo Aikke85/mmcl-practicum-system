@@ -142,8 +142,8 @@ A requirement counts as **done** only when its "Done means" check passes.
 | PRE-2 | Student submits the **practicum intent form**; coordinator approves or returns it | Student uploads; coordinator approves; the step shows done on both sides | MS p.17, IRR | ✅ Checklist item OVPAA-030A (upload + review) | M |
 | PRE-3 | **Outside-office steps tracked**: clinic and guidance clearances, plan of study checked, dean approval | Coordinator ticks each step for a student; the student sees it ticked. Optional scanned copy can be attached | MS p.17, A | ✅ 2026-11-30: ticks (BSIT steps seeded) plus an optional encrypted scan on a ticked step, opened by staff and the student (`pre-practicum.spec.ts` PRE-3) | M |
 | PRE-4 | **Orientation** announced and attendance recorded | Coordinator posts the announcement; ticks "orientation attended" | MS p.17, IRR | ✅ Announcement + checklist step | M |
-| PRE-5 | Student sees **companies with an active MOA** and open **internship postings** | Student opens Companies and sees only active-MOA companies and their postings | EP, MS p.17 | ✅ (0 postings in the live DB today) | M |
-| PRE-6 | Student **requests an endorsement**, including proposing a new company | Request saved; coordinator sees it in Endorsements | EP, MS p.17, IRR | ✅ | M |
+| PRE-5 | Student sees **companies with an active MOA** and open **internship postings** | Student opens Companies and sees only active-MOA companies and their postings | EP, MS p.17 | ✅ (0 postings in the live DB today); 2026-12-07: search by title and skill filter finds a posting only once its company's MOA is renewed, and not after it closes (`renewal-proofs.spec.ts`) | M |
+| PRE-6 | Student **requests an endorsement**, including proposing a new company | Request saved; coordinator sees it in Endorsements | EP, MS p.17, IRR | ✅ 2026-12-07: proposed company saved without an MOA, the same name again makes no second company or request, coordinator sees it (`proposal-proofs.spec.ts` 1/1) | M |
 | PRE-7 | Coordinator **issues or declines** the endorsement; **printable letter** | Letter opens with reference number, ready to print | MS p.17, IRR | ✅ Project layout; school template not provided | M |
 | PRE-8 | Student reports the **company's answer**; coordinator sees the list of **not accepted** | Student reports "not accepted"; the student appears in the coordinator's not-accepted list | MS problem 2 (App. C) | ✅ 2026-11-30: the student's report saved in the browser, "Not accepted by the company" list on Endorsements (`pre-practicum.spec.ts` PRE-8) | M |
 | PRE-9 | **Blank forms** downloadable by students and staff | Admin uploads a form; student downloads it from Requirements | EP | ✅ (no form uploaded in the live DB today) | M |
@@ -153,20 +153,20 @@ A requirement counts as **done** only when its "Done means" check passes.
 
 | ID | Requirement | Done means | Source | Status | Pri |
 |---|---|---|---|---|---|
-| DUR-1 | **Accounts**: create, import students from CSV, deactivate, reset password by hand | Each action saves once in a test | EP (Webmaster: list of users) | ✅ 2026-11-30: create and deactivate (`lifecycle.spec.ts`); CSV import with section, unknown section refused, repeats skipped, and hand reset where only the new password signs in (`accounts.spec.ts` 2/2) | M |
+| DUR-1 | **Accounts**: create, import students from CSV, deactivate, reset password by hand | Each action saves once in a test | EP (Webmaster: list of users) | ✅ 2026-11-30: create and deactivate (`lifecycle.spec.ts`); CSV import with section, unknown section refused, repeats skipped, and hand reset where only the new password signs in (`accounts.spec.ts` 2/2); 2026-12-07: the admin creates coordinator, OSPGE and admin accounts and the coordinator an adviser, each signs in to its portal (`staff-accounts.spec.ts` 2/2) | M |
 | DUR-2 | **Sections and terms**: the coordinator creates the practicum sections of their program for a term and puts students in them. Sections only group students; every section follows the **same process** under the same coordinator (aike, 2026-11-27) | Admin sets the current term; coordinator creates a section, assigns students, and filters the students list and grade sheet by section | EP (courses and sections), A | ✅ Terms 2026-11-30: admin adds a term, makes it current (students get a record in it), switches back (`terms.spec.ts` 1/1). Sections ✅ 2026-11-27 (`section` table per program and term, Sections page, bulk and per-student assignment, filters on Students and Grade sheet; `tests/sections.test.ts` 11/11; `tests/e2e/sections.spec.ts` 6/6 on a production build, plus `lifecycle`, `a11y`, `grade-sheet`, `students-monitoring` passing) | M |
 | DUR-3 | Coordinator **assigns advisers** | Assignment saves; adviser sees the student | EP | ✅ | M |
 | DUR-4 | Acceptance form, liability waiver, training plan **uploaded and reviewed** | Student uploads; coordinator approves or returns with remarks | MS p.17, IRR | ✅ (retest) | M |
 | DUR-5 | Company supervisor **confirms the trainee's acceptance** | Supervisor confirms; placement shows confirmed | MS scope (HTE) | ✅ 2026-11-30: supervisor confirms on `/hte`, the row shows Confirmed and the coordinator's student page shows the date (`acceptance.spec.ts` 1/1; also `lifecycle.spec.ts`) | M |
 | DUR-6 | Student logs **daily time record**; only approved hours count | Entry saves with the lunch rule; total updates after approval | EP, MS obj. 1 | ✅ | M |
-| DUR-7 | Supervisor **approves / rejects DTR** (reason required) and records attendance | Reject without reason is refused; student sees the reason | EP | ✅ | M |
-| DUR-8 | **Weekly journal**: student submits, supervisor verifies, adviser acknowledges or returns | Full round trip saves | EP, IRR | ✅ (adviser "return" never saved) | M |
+| DUR-7 | Supervisor **approves / rejects DTR** (reason required) and records attendance | Reject without reason is refused; student sees the reason | EP | ✅; 2026-12-07: absences (with and without a logged day) and a late day recorded, a future day refused (`review-proofs.spec.ts`) | M |
+| DUR-8 | **Weekly journal**: student submits, supervisor verifies, adviser acknowledges or returns | Full round trip saves | EP, IRR | ✅; 2026-12-07: supervisor reject (reason required) and adviser return (remark required) saved, the student sees both (`review-proofs.spec.ts` 3/3) | M |
 | DUR-9 | Adviser sees **advisees and their progress** | Adviser sees only own students with hours, documents, journals | EP | ✅ | M |
 | DUR-10 | Adviser **logs a visit** with proof | Visit saves; proof opens | EP, MS obj. 3 | ✅ | M |
 | DUR-11 | Coordinator **dashboard and monitoring sheet** (placed / unplaced, company, hours, documents) with CSV | Counts match their lists; CSV downloads | MS problem 2 | ✅ | M |
 | DUR-12 | Coordinator sees **journal compliance** (who is behind on journals) | List of students with missing or late weeks | Coordinator review (concern 6) | ⬜ | L |
 | DUR-13 | **Announcements** (coordinator, adviser) and **in-app notifications** | Posted announcement reaches the right people only | EP, A (no messaging) | ✅ | M |
-| DUR-14 | OSPGE manages **companies, MOAs and postings** | Each saves once as an OSPGE account | EP (OEP), MS p.18 | ✅ 2026-11-30: companies and MOA (`lifecycle.spec.ts`); MOA and posting saved as OSPGE with the OSPGE account in the audit log (`ospge.spec.ts` 1/1) | M |
+| DUR-14 | OSPGE manages **companies, MOAs and postings** | Each saves once as an OSPGE account | EP (OEP), MS p.18 | ✅ 2026-11-30: companies and MOA (`lifecycle.spec.ts`); MOA and posting saved as OSPGE with the OSPGE account in the audit log (`ospge.spec.ts` 1/1); 2026-12-07: MOA renewal, posting edit and close as OSPGE (`renewal-proofs.spec.ts` 2/2) | M |
 | DUR-15 | **Audit log** | Actions appear; coordinator sees own program only | EP (Webmaster) | ✅ | M |
 | DUR-16 | **Profile** page for every role | Each role can view (and where allowed edit) its own profile | EP (every role) | ✅ 2026-11-30: `/student/profile` and `/profile` for the other five roles (`profile.spec.ts` 7/7, `profile.test.ts`) | M |
 | DUR-17 | **FAQ** page | Opens for every role | EP | ✅ | M |
@@ -206,7 +206,7 @@ One map on the companies' stored coordinates. Every role can **switch to the pla
 | MAP-4 | **Adviser view**: only the companies of their own advisees, each marked **visited / not yet visited** (from the visit log) | After logging a visit, that pin shows visited | A | ✅ 2026-11-27: e2e "adviser sees only their advisees' companies, with visit marks"; unit `adviserPins` | M |
 | MAP-5 | **Coordinator view**: pins only for companies that have the coordinator's placed students, with the **student count** on each pin (hotspots); tapping shows the company's details, its students, and **Assign adviser** | Coordinator assigns an adviser from a pin; all unassigned students there get that adviser | A | ✅ 2026-11-27: e2e "coordinator sees one pin per company…", "assigning from a pin colors it" | M |
 | MAP-6 | **Adviser colors**: an assigned pin takes its adviser's color, unassigned pins are gray, a company with students under different advisers shows a split color; a legend shows each adviser's color and student count | Colors update right after an assignment | A | ✅ 2026-11-27: e2e "assigning from a pin colors it" (legend +1); unit `coordinatorPins`, `legend`. Split colors proven by unit test only (demo data has one company) | M |
-| MAP-7 | **Switch to plain map** for every role | Toggle shows the student-style map | A | ✅ 2026-11-27: e2e "plain map toggle" (coordinator); adviser has the same toggle, checked by build and screenshot only | M |
+| MAP-7 | **Switch to plain map** for every role | Toggle shows the student-style map | A | ✅ 2026-11-27: e2e "plain map toggle" (coordinator); 2026-12-07: the adviser's toggle too (`map.spec.ts` "plain map toggle (adviser)") | M |
 
 ### 4.5 Skill assessment and company recommendation (later layer)
 
@@ -231,12 +231,12 @@ One map on the companies' stored coordinates. Every role can **switch to the pla
 
 These parts of done requirements work in the code but no saved test shows them. They do not change a status; add the test when working near them.
 
-- **Coordinator:** section rename, adviser account creation, orientation tick, forms, HTE feedback and honoraria reports, SIP print.
-- **Adviser:** returning a journal (DUR-8), the adviser's plain map (MAP-7).
-- **Student:** proposing a new company (PRE-6), the postings search (PRE-5).
-- **Supervisor:** rejecting a journal (DUR-8), recording absences and lateness (DUR-7).
-- **OSPGE:** renewing an MOA, editing and closing a posting (DUR-14).
-- **Admin:** creating staff accounts (DUR-1). The settings pages are proven (DUR-25, 2026-12-07).
+- **Coordinator:** section rename, orientation tick, forms Send, HTE feedback and honoraria reports, SIP print. (Adviser account creation proven 2026-12-07, `staff-accounts.spec.ts`.)
+- ~~Adviser: returning a journal (DUR-8), the adviser's plain map (MAP-7).~~ Proven 2026-12-07 (`review-proofs.spec.ts`, `map.spec.ts`).
+- ~~Student: proposing a new company (PRE-6), the postings search (PRE-5).~~ Proven 2026-12-07 (`proposal-proofs.spec.ts`, `renewal-proofs.spec.ts`).
+- ~~Supervisor: rejecting a journal (DUR-8), recording absences and lateness (DUR-7).~~ Proven 2026-12-07 (`review-proofs.spec.ts`).
+- ~~OSPGE: renewing an MOA, editing and closing a posting (DUR-14).~~ Proven 2026-12-07 (`renewal-proofs.spec.ts`).
+- ~~Admin: creating staff accounts (DUR-1).~~ Proven 2026-12-07 (`staff-accounts.spec.ts`). The settings pages are proven (DUR-25, 2026-12-07).
 
 ## 5. Scoreboard (2026-12-07, recounted after package 8 part 2: DUR-24 and DUR-25 done)
 

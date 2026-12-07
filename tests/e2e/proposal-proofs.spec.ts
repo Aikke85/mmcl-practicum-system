@@ -1,0 +1,66 @@
+// Package 8 part 2, proof from system-definition 4.7 (2026-12-07):
+// PRE-6 the student proposes a company that is not on the partner list; the request reaches the
+// coordinator's Endorsements page, and the company is recorded without an MOA for the OSPGE.
+// Uses the demo student Gian (no open requests). afterAll deletes the request, the notifications it sent
+// and the proposed company E2E-PR-* (audit_log rows stay: it refuses deletes).
+import { expect, test } from "@playwright/test";
+import { DEMO, db, signIn, submit } from "./helpers";
+
+const RUN = `E2E-PR-${Date.now().toString(36)}`;
+const COMPANY = `${RUN} Proposed Systems`;
+
+test.describe.configure({ mode: "serial" });
+
+async function proposedCompany() {
+  const { data } = await db.from("hte_company").select("hte_id").ilike("name", COMPANY);
+  return data ?? [];
+}
+
+test.beforeAll(async () => {
+  const { data } = await db.from("student_hte_preference").select("status").eq("placement_id", DEMO.gian).in("status", ["requested", "issued"]);
+  expect(data, "Gian has an open endorsement request; this test needs none").toEqual([]);
+});
+
+test.afterAll(async () => {
+  for (const { hte_id } of await proposedCompany()) {
+    await db.from("student_hte_preference").delete().eq("hte_id", hte_id);
+    await db.from("hte_company").delete().eq("hte_id", hte_id);
+  }
+  await db.from("notification").delete().eq("body", COMPANY);
+});
+
+test("PRE-6: the student proposes a new company, and the coordinator sees the request", async ({ page }) => {
+  await signIn(page, "student");
+  const propose = async (name: string) => {
+    await page.goto("/student/endorsements");
+    // Gian is placed, so the form is folded under "Request another endorsement".
+    const more = page.locator("summary", { hasText: "Request another endorsement" });
+    if (await more.count()) await more.click();
+    // By field name: a wrapping label's name also takes in the select's chosen option text.
+    await page.locator("[name=choice]").selectOption("__other");
+    await page.locator("[name=company_name]").fill(name);
+    await page.locator("[name=company_address]").fill("Synthetic address, Calamba");
+    await page.locator("[name=recipient_name]").fill("E2E Recipient");
+    return submit(page, page.getByRole("button", { name: "Send request" }));
+  };
+
+  const sent = await propose(COMPANY);
+  expect(sent.error, `server said: ${sent.error}`).toBeNull();
+  expect(sent.ok).toBe("Endorsement request sent to your coordinator.");
+  const companies = await proposedCompany();
+  expect(companies).toHaveLength(1);
+  const hteId = companies[0].hte_id as string;
+  expect((await db.from("moa").select("moa_id").eq("hte_id", hteId)).data).toEqual([]); // no MOA yet: the OSPGE follows it up
+  const { data: request } = await db.from("student_hte_preference").select("status, company_address, recipient_name").eq("placement_id", DEMO.gian).eq("hte_id", hteId).single();
+  expect(request).toEqual({ status: "requested", company_address: "Synthetic address, Calamba", recipient_name: "E2E Recipient" });
+
+  // The same company typed again in other letters is not a second company, and not a second request.
+  await propose(COMPANY.toLowerCase());
+  await expect(page.getByText("You already have an open request for this company").first()).toBeVisible();
+  expect(await proposedCompany()).toHaveLength(1);
+  expect((await db.from("student_hte_preference").select("preference_id").eq("placement_id", DEMO.gian).eq("hte_id", hteId)).data).toHaveLength(1);
+
+  await signIn(page, "coordinator");
+  await page.goto("/coordinator/endorsements");
+  await expect(page.getByText(COMPANY).first()).toBeVisible();
+});
