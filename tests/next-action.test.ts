@@ -28,6 +28,24 @@ test("the current stage's open step comes first", () => {
   assert.equal(nextAction(b, "evaluation", []).heading, "Presentation");
 });
 
+// F14 (2026-12-08): the first demo screen told a pre-practicum student with no company about the final grade.
+const openRequirements = (company: { name: string } | null) => ({
+  placement: { final_grade: null, required_hours: 480 },
+  company,
+  requirements: [{ requirement: { title: "Resume" }, latest: null }],
+  steps: [],
+});
+
+test("a student not placed yet is not told about the final grade", () => {
+  const a = nextAction(openRequirements(null), "pre", []);
+  assert.equal(a.why, "Upload each one; your coordinator reviews it.");
+});
+
+test("a placed student still learns that the final grade waits on the requirements", () => {
+  const a = nextAction(openRequirements({ name: "Bayside Cloud Works" }), "monitoring", []);
+  assert.equal(a.why, "Your final grade unlocks once every requirement is approved.");
+});
+
 test("'every step is done' only when no step is open", () => {
   const b = bundle(480, [step("monitoring", "Required hours are reached", true, "hours_completed"), step("evaluation", "Presentation", true)]);
   assert.equal(nextAction(b, "evaluation", []).heading, "Every step is done");

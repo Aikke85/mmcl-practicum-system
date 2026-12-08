@@ -53,3 +53,7 @@ Requirement: PLT-4 (defense walkthrough). Each change on aike's OK, one at a tim
 - Script: a plan announcement can name `coordinatorOf` instead of an author; `scripts/demo-data.mjs` posts it as that program's existing coordinator, and its remove step deletes it by title (it does not cascade with the demo users).
 - Checks: `node --check` and ESLint on the script OK; `npm test` 109/109; Andrea's dashboard on a local production build shows it under "From your school", 1 unread. The script's apply and remove runs were not exercised (that would reset the demo data).
 - Seen while checking (F14, not changed): Andrea's dashboard says "Your final grade unlocks once every requirement is approved." before she is placed.
+
+## F14, same day: no final-grade line before placement
+- `lib/next-action.ts`: with requirements still open and no company yet, the dashboard says "Upload each one; your coordinator reviews it." instead of "Your final grade unlocks once every requirement is approved." Placed students keep the old line.
+- Checks: 2 new unit tests in `tests/next-action.test.ts` (the first failed before the change); `npm test` 111/111, `npx tsc --noEmit` OK, `npm run build` OK; Andrea's dashboard on a local production build shows the new line.

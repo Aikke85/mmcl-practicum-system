@@ -11,6 +11,8 @@ type StepLike = { phase: Phase; title: string; responsible: string | null; auto_
 type RequirementLike = { requirement: { title: string }; latest: { status: string } | null };
 export type NextActionInput = {
   placement: { final_grade: string | null; required_hours: number | null };
+  /** The company the student is placed with; null before placement. */
+  company?: unknown | null;
   requirements: RequirementLike[];
   steps: StepLike[];
 };
@@ -28,7 +30,8 @@ export function nextAction(b: NextActionInput, current: Phase | undefined, retur
     const waiting = open.filter((r) => r.latest?.status === "pending").length;
     return {
       heading: `Get your ${open.length} remaining requirement${open.length === 1 ? "" : "s"} approved`,
-      why: `${b.placement.final_grade ? "Upload the rest so your practicum record is complete." : "Your final grade unlocks once every requirement is approved."}${waiting ? ` ${waiting} ${waiting === 1 ? "is" : "are"} already waiting for review.` : ""}`,
+      // Before placement the final grade is far off, so it is not mentioned (finding F14).
+      why: `${b.placement.final_grade ? "Upload the rest so your practicum record is complete." : b.company ? "Your final grade unlocks once every requirement is approved." : "Upload each one; your coordinator reviews it."}${waiting ? ` ${waiting} ${waiting === 1 ? "is" : "are"} already waiting for review.` : ""}`,
     };
   }
   // The current stage's open step first, then an open step left in any other stage
