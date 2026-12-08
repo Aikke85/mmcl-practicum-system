@@ -25,7 +25,10 @@ const must = (res, what) => {
 };
 
 // ---------------------------------------------------------------- the exact names from the inventory
-const EMAILS = ["2099tnstudent@live.mcl.edu.ph", "retest.created@example.com", "retest.one@example.com", "retest.two@example.com"];
+const EMAILS = [
+  "2099tnstudent@live.mcl.edu.ph", "retest.created@example.com", "retest.one@example.com", "retest.two@example.com",
+  "2099test.walkthrough@live.mcl.edu.ph", // student walkthrough 2026-12-08 (Walkthrough Student (test), 2099-9901)
+];
 const COMPANIES = ["RETEST Admin Company (synthetic)", "RETEST OSPGE Company (synthetic)", "Laguna Tech Startup Inc. (test)"];
 const DEPARTMENT_CODE = "RTST";
 const TERM = "RETEST Term 2099";
@@ -203,6 +206,10 @@ const pdf = (lines) => {
   return Buffer.from(out);
 };
 const stage = intent[0];
+if (retestForm.length === 0) {
+  console.log(`  deleted the rows listed above; "${INTENT_FORM}" blank form left as it is.`);
+  process.exit(0);
+}
 const { payload, hmac } = encryptBytes(pdf(["Practicum Intent Form - sample blank form", "Synthetic sample for the system demo.", "This is not the official OVPAA-030A form."]));
 const newPath = `templates/${stage.stage_id}/${randomUUID()}.bin`;
 const up = await sb.storage.from("documents").upload(newPath, payload, { contentType: "application/octet-stream" });
