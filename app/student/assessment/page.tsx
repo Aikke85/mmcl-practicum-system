@@ -78,7 +78,7 @@ export default async function AssessmentPage(props: PageProps) {
               {Object.entries(latest.result.scores).map(([cluster, score]) => (
                 <li key={cluster} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_7rem_8rem]">
                   <span className="text-sm text-ink">{CLUSTER_LABEL[cluster] ?? cluster}</span>
-                  <span className="text-sm font-semibold text-navy">{levelWord(score)}</span>
+                  <span className="text-sm font-semibold text-navy">{levelWord(score).replace(/^b/, "B")}</span>
                   <span className="col-span-2 h-1.5 overflow-hidden rounded bg-track sm:col-span-1" aria-hidden="true">
                     <span className="block h-full bg-navy" style={{ width: `${(score / 5) * 100}%` }} />
                   </span>

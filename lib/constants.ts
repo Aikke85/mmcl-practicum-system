@@ -72,9 +72,15 @@ export const CLUSTER_LABEL: Record<string, string> = Object.fromEntries(CLUSTERS
 /** The assessment's 1-5 scale words, in order. */
 export const LEVELS = ["No experience", "Basic", "Working", "Proficient", "Advanced"] as const;
 
-/** A 1-5 skill level as the scale's word, so a level reads the same on every student page. */
+/**
+ * A 1-5 skill level as the scale's word, so a level reads the same on every student page.
+ * An average between two levels (2.5, 3.67) names both, so it never reads as a level the
+ * student does not reach: the match compares the exact average.
+ */
 export function levelWord(x: number) {
-  return LEVELS[Math.min(4, Math.max(0, Math.round(x) - 1))];
+  const level = Math.min(5, Math.max(1, Math.round(x * 100) / 100));
+  const word = (n: number) => LEVELS[n - 1];
+  return Number.isInteger(level) ? word(level) : `between ${word(Math.floor(level))} and ${word(Math.ceil(level))}`;
 }
 
 export const MOA_TONE = { active: "green", pending: "amber", expired: "red", none: "neutral" } as const;
