@@ -16,6 +16,15 @@ const COMPANIES = [
   { key: "silang", name: "Silang Agritech Systems", industry: "IoT and farm technology", address: "Aguinaldo Highway", city: "Silang, Cavite", lat: 14.2306, lng: 120.975, contact_person: "Grace Mendoza", contact_position: "Operations Head", slots: 3, competency_requirements: { network: 3, software: 2.5 }, moa: { status: "active", date_signed: "2024-12-29", expiry_date: "2026-12-28" } },
   { key: "tagaytay", name: "Tagaytay Hospitality Systems", industry: "Hotel software", address: "Tagaytay-Nasugbu Road", city: "Tagaytay, Cavite", lat: 14.1153, lng: 120.9621, contact_person: "Ben Aquino", contact_position: "IT Lead", slots: 2, competency_requirements: { software: 3, business: 3 }, moa: { status: "expired", date_signed: "2024-11-01", expiry_date: "2026-10-31" } },
 ];
+// Invented one-line profiles (walkthrough finding F5); synthetic like the companies themselves.
+const COMPANY_DESCRIPTIONS = {
+  bayside: "Builds and hosts web applications for small and mid-sized businesses in Laguna.",
+  carmona: "Assembles and tests robotic arms and conveyor systems for local factories.",
+  sanpedro: "Produces 2D animation, motion graphics and brand design for advertising clients.",
+  losbanos: "Collects and analyzes crop and weather data for farm research projects.",
+  silang: "Designs sensor networks that monitor soil, water and greenhouse conditions.",
+  tagaytay: "Develops booking and front-desk software for hotels and resorts.",
+};
 const companyName = Object.fromEntries(COMPANIES.map((c) => [c.key, c.name]));
 
 const STAFF = [
@@ -134,6 +143,8 @@ function journals(i, stage, dtr, detail) {
 }
 
 const pick = (list, n) => list[n % list.length];
+// The walkthrough logs this student's first adviser visit live (step 2.7, MAP-4: the pin turns visited), so the plan gives none (finding F7).
+const LIVE_VISIT_STUDENT = "Gabriel";
 const VISIT_REMARKS = [
   "The student has settled in and handles assigned tasks with little help.",
   "Steady progress; the supervisor reports good attendance.",
@@ -147,6 +158,9 @@ const SUPERVISOR_FEEDBACK = [
   "Punctual and careful with details.",
   "Works well with the team and finishes tasks on time.",
   "Shows initiative; we would welcome more trainees like this.",
+  "Asks before guessing, which saved us rework more than once.",
+  "Handled client calls politely; could be faster with reports.",
+  "Organized and keeps the team's files in order.",
 ];
 const COMPANY_STRENGTHS = [
   "Clear tasks and a mentor assigned to each trainee.",
@@ -154,6 +168,9 @@ const COMPANY_STRENGTHS = [
   "A short orientation and a written training plan from day one.",
   "Trainees rotate across teams and see the whole process.",
   "Supportive supervisor who checks in every week.",
+  "Trainees join stand-up meetings and present their own work.",
+  "Good tools and a quiet space set aside for trainees.",
+  "Staff explain the business side, not only the technical tasks.",
 ];
 const HOST_COMMENTS = [
   "Helpful mentors and real work to do.",
@@ -161,6 +178,9 @@ const HOST_COMMENTS = [
   "The tasks matched what we studied, and the staff were patient.",
   "Good company for trainees; I would choose it again.",
   "Busy at times, but I always knew what to work on.",
+  "My supervisor explained the why behind every task.",
+  "I got to present my own project at the end of the term.",
+  "A friendly office; I felt part of the team from week one.",
 ];
 const PERFORMANCE_REMARKS = [
   "Dependable trainee who finishes tasks on time.",
@@ -170,7 +190,8 @@ const PERFORMANCE_REMARKS = [
   "Showed steady improvement over the whole practicum.",
 ];
 
-function visits(i, stage, start, today, detail) {
+// `slot` counts the visits already given to the same company, so no company lists a comment twice (finding F6b).
+function visits(i, stage, start, today, detail, slot) {
   if (stage === "pre") return [];
   const count = stage === "during" ? 1 + (i % 2) : 2;
   const modes = ["on-site", "online", "phone"];
@@ -178,13 +199,15 @@ function visits(i, stage, start, today, detail) {
     visit_date: addDays(start, 30 + n * 35),
     mode: modes[(i + n) % 3],
     remarks: pick(VISIT_REMARKS, i + n * 2),
-    supervisor_feedback: detail === "low_rating" ? "Needs closer guidance on safety procedures." : pick(SUPERVISOR_FEEDBACK, i + n),
-    company_strengths: detail === "low_rating" ? "Modern equipment, but trainees are often left without a task." : pick(COMPANY_STRENGTHS, i + n),
+    supervisor_feedback: detail === "low_rating" ? (n === 0 ? "Needs closer guidance on safety procedures." : "Follows safety procedures now; still needs reminders on documentation.") : pick(SUPERVISOR_FEEDBACK, slot + n),
+    company_strengths: detail === "low_rating" ? (n === 0 ? "Modern equipment, but trainees are often left without a task." : "Trainees now get daily tasks, but supervision is still thin.") : pick(COMPANY_STRENGTHS, slot + n),
     endorse_next_batch: detail === "low_rating" && n === 1 ? "no" : "yes",
   })).filter((v) => v.visit_date < today);
 }
 
 export function buildDemoPlan(today) {
+  const visitSlot = {};
+  const hostSlot = {}; // the same for the students' own comments on the company (finding F6c)
   const students = PEOPLE.map(([first, last, program, section, stage, companyKey, detail], i) => {
     const email = `2099demo.${first.toLowerCase()}@live.mcl.edu.ph`;
     const company = companyKey ? companyName[companyKey] : null;
@@ -192,7 +215,10 @@ export function buildDemoPlan(today) {
     const start = placed ? START[stage][i % START[stage].length] : null;
     const end = placed ? END[stage] : null;
     const dtr = placed ? timeRecords(i, stage, start, end, today, detail) : [];
+    const companyVisits = placed && first !== LIVE_VISIT_STUDENT ? visits(i, stage, start, today, detail, visitSlot[companyKey] ?? 0) : [];
+    if (placed) visitSlot[companyKey] = (visitSlot[companyKey] ?? 0) + companyVisits.length;
     const finished = stage === "finished" || stage === "past";
+    const hostComment = finished && detail !== "low_rating" ? pick(HOST_COMMENTS, COMPANIES.findIndex((c) => c.key === companyKey) * 3 + (hostSlot[companyKey] = (hostSlot[companyKey] ?? -1) + 1)) : null;
     const phases = finished ? ["pre", "deployment", "monitoring", "evaluation"] : stage === "during" ? ["pre", "deployment"] : detail === "issued" || detail === "not_accepted" ? ["pre"] : [];
 
     let endorsement = null;
@@ -234,12 +260,12 @@ export function buildDemoPlan(today) {
       endorsement,
       dtr,
       journals: placed ? journals(i, stage, dtr, detail) : [],
-      visits: placed ? visits(i, stage, start, today, detail) : [],
+      visits: placed ? companyVisits : [],
       assessment: stage === "during" && ["BSIT", "BSCS"].includes(program) && i % 2 === 0
         ? { software: 3 + (i % 3) * 0.5, data: 2.5 + (i % 2), network: 2.5, business: 3, communication: 3.5, project: 3 }
         : null,
       evaluation: finished
-        ? { performance: 4 + (i % 2) * 0.5, performanceRemarks: pick(PERFORMANCE_REMARKS, i), host: detail === "low_rating" ? 2 : 4 + (i % 2), recommend: detail === "low_rating" ? 1 : 5, hostComments: detail === "low_rating" ? "The tasks were mostly unrelated to my program and supervision was limited." : pick(HOST_COMMENTS, i) }
+        ? { performance: 4 + (i % 2) * 0.5, performanceRemarks: pick(PERFORMANCE_REMARKS, i), host: detail === "low_rating" ? 2 : 4 + (i % 2), recommend: detail === "low_rating" ? 1 : 5, hostComments: detail === "low_rating" ? "The tasks were mostly unrelated to my program and supervision was limited." : hostComment }
         : null,
       grade: finished ? { adviser_eval: "P", presentation_score: 85 + (i % 10), letter: "P" } : null,
     };
@@ -252,7 +278,7 @@ export function buildDemoPlan(today) {
       { name: "BSCS-4B", program: "BSCS" }, { name: "BMMA-4B", program: "BMMA" }, { name: "BSME-4A", program: "BSME" },
     ],
     staff: [...STAFF, ...SUPERVISORS],
-    companies: COMPANIES.map(({ key: _key, ...c }) => ({ ...c, contact_email: `${c.contact_person.split(" ")[0].toLowerCase()}@${c.name.split(" ")[0].toLowerCase()}.example`, description: "Synthetic demo company (defense demo data)." })),
+    companies: COMPANIES.map(({ key, ...c }) => ({ ...c, contact_email: `${c.contact_person.split(" ")[0].toLowerCase()}@${c.name.split(" ")[0].toLowerCase()}.example`, description: COMPANY_DESCRIPTIONS[key] })),
     postings: [
       { company: companyName.bayside, title: "Web developer trainee", program: "BSIT", ojt_type: "hybrid", slots: 3, status: "open", closes_on: "2027-01-31", skill_tags: ["web", "javascript"] },
       { company: companyName.bayside, title: "Data engineering trainee", program: "BSCS", ojt_type: "remote", slots: 2, status: "open", closes_on: "2027-01-31", skill_tags: ["sql", "python"] },
@@ -266,6 +292,8 @@ export function buildDemoPlan(today) {
       { author: adviserEmail("carmen"), audience: "everyone", title: "Submit your final requirements", body: "Finished trainees: upload your completion documents before the end of the term." },
       { author: adviserEmail("teresa"), audience: "advisees", title: "Journal reminder", body: "Please send your weekly journal every Monday so I can review it on time." },
       { author: "demo.lorna@example.com", audience: "trainees", title: "Holiday schedule", body: "The office is closed on public holidays; no time records are needed on those days." },
+      // From the program's existing coordinator (BSIT: the seed's Maria), so a pre-practicum student with no adviser has one too (finding F8).
+      { coordinatorOf: "BSIT", audience: "everyone", title: "Check your requirements checklist", body: "Upload what is due on your checklist before you request an endorsement." },
     ],
   };
 }

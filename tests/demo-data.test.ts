@@ -113,6 +113,28 @@ test("visit and evaluation comments vary, so they don't read as copies", () => {
   assert.ok(new Set(evals.map((e) => e.performanceRemarks)).size >= 4);
 });
 
+test("no company's ratings page lists the same visit comment twice (finding F6b)", () => {
+  const byCompany = new Map<string, { supervisor_feedback: string; company_strengths: string }[]>();
+  for (const s of plan.students as { placement: { company: string | null } | null; visits: { supervisor_feedback: string; company_strengths: string }[] }[]) {
+    if (!s.placement?.company) continue;
+    byCompany.set(s.placement.company, [...(byCompany.get(s.placement.company) ?? []), ...s.visits]);
+  }
+  for (const [company, visits] of byCompany) {
+    for (const field of ["supervisor_feedback", "company_strengths"] as const) {
+      assert.equal(new Set(visits.map((v) => v[field])).size, visits.length, `${company} ${field}`);
+    }
+  }
+});
+
+test("no company gets the same student comment twice, across terms (finding F6c)", () => {
+  const byCompany = new Map<string, string[]>();
+  for (const s of plan.students as { placement: { company: string | null } | null; evaluation: { hostComments: string } | null }[]) {
+    if (!s.placement?.company || !s.evaluation) continue;
+    byCompany.set(s.placement.company, [...(byCompany.get(s.placement.company) ?? []), s.evaluation.hostComments]);
+  }
+  for (const [company, comments] of byCompany) assert.equal(new Set(comments).size, comments.length, company);
+});
+
 test("same input, same plan", () => {
   assert.deepEqual(buildDemoPlan(TODAY), plan);
 });

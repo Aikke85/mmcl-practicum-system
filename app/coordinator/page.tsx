@@ -161,7 +161,7 @@ export default async function CoordinatorDashboard(props: PageProps) {
                   </Td>
                   <Td>{r.company?.name}</Td>
                   <Td>
-                    {(r.required_hours! - r.hours).toFixed(1)} of {r.required_hours}
+                    {(r.required_hours! - r.hours).toFixed(1)} h left of {r.required_hours}
                   </Td>
                 </tr>
               ))}

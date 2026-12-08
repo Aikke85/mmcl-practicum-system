@@ -256,7 +256,10 @@ async function apply(found) {
 
   // Announcements, to the demo people each author reaches, with their in-app notifications.
   for (const a of plan.announcements) {
-    const author = plan.staff.find((x) => x.email === a.author);
+    // An author is a demo staff member, or (coordinatorOf) a program's existing coordinator.
+    const author = a.coordinatorOf ? { program: a.coordinatorOf } : plan.staff.find((x) => x.email === a.author);
+    const authorId = a.coordinatorOf ? coordinatorFor[a.coordinatorOf]?.userId : person[a.author].userId;
+    if (!authorId) throw new Error(`announcement ${a.title}: no author`);
     const current = plan.students.filter((s) => s.term === "current");
     const reach =
       a.audience === "advisees" ? current.filter((s) => s.placement.adviser === a.author)
@@ -264,7 +267,7 @@ async function apply(found) {
       : current.filter((s) => s.program === author.program);
     const recipients = reach.map((s) => studentUser[s.email]);
     if (a.audience === "everyone") recipients.push(...plan.staff.filter((x) => x.role === "faculty" && x.program === author.program).map((x) => person[x.email].userId));
-    must(await sb.from("announcement").insert({ author_id: person[a.author].userId, title: a.title, body: a.body, audience: a.audience, recipients }), `announcement ${a.title}`);
+    must(await sb.from("announcement").insert({ author_id: authorId, title: a.title, body: a.body, audience: a.audience, recipients }), `announcement ${a.title}`);
     await insertMany("notification", recipients.map((user_id) => ({ user_id, title: a.title, body: a.body, link: a.audience === "everyone" ? null : "/student" })));
   }
   console.log(`Done: ${plan.staff.length + plan.students.length} accounts, ${plan.students.length} placements, ${plan.companies.length} companies, ${files} encrypted documents.`);
@@ -319,7 +322,13 @@ async function remove(found) {
     }
     must(await sb.from("hte_evaluation").delete().in("evaluator_id", userIds), "delete host evaluations");
     for (const t of ["hte_representative", "faculty_adviser", "practicum_coordinator"]) must(await sb.from(t).delete().in("user_id", userIds), `delete ${t}`);
-    // Announcements and notifications go with their user (on delete cascade).
+    // Announcements and notifications go with their user (on delete cascade); the plan's announcements by
+    // an existing coordinator do not, so they go by title.
+    const kept = plan.announcements.filter((a) => a.coordinatorOf).map((a) => a.title);
+    if (kept.length) {
+      const rows = must(await sb.from("announcement").delete().in("title", kept).select("announcement_id"), "delete coordinator announcements");
+      if (rows.length) touched.push(`${rows.length} announcements by an existing coordinator`);
+    }
     must(await sb.from("users").delete().in("user_id", userIds), "delete users");
     for (const id of userIds) {
       const res = await sb.auth.admin.deleteUser(id);
