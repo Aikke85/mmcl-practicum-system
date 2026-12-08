@@ -40,7 +40,16 @@ export function EndorsementForm({
       <input type="hidden" name="company_id" value={other ? "" : choice} />
       <div className="md:col-span-2">
         <Field label="Company" error={<FieldError formId={ID} name="choice" state={state} />}>
-          <Select {...fieldProps(ID, "choice", state)} value={choice} onChange={(e) => setChoice(e.target.value)}>
+          {/* React resets a form after its action returns. A controlled select then shows its first option
+              while `choice` (and the hidden company_id) keep the old company, so a refused request looked
+              like "Choose a company" but sent the earlier one. As defaultValue, keyed on what came back,
+              the select resets to the student's choice instead (student walkthrough finding 2). */}
+          <Select
+            key={v?.choice ?? ""}
+            {...fieldProps(ID, "choice", state)}
+            defaultValue={choice}
+            onChange={(e) => setChoice(e.target.value)}
+          >
             <option value="" disabled>
               Choose a company
             </option>
