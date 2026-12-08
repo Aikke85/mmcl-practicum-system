@@ -229,7 +229,7 @@ export function buildDemoPlan(today) {
       endorsement = {
         company,
         status,
-        reference_no: status === "requested" ? null : `DEMO-${String(i + 1).padStart(4, "0")}`,
+        // No reference number here: demo-data.mjs gives each issued letter the app's next END-<year>-NNNN (finding F11).
         issued_at: status === "requested" ? null : `${placed ? addDays(start, -21) : "2026-11-16"}T09:00:00+08:00`,
         answered_at: status === "not_accepted" ? "2026-11-27T10:00:00+08:00" : null,
         remarks: status === "not_accepted" ? "The company's slots for this term are already filled." : null,

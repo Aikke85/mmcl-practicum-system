@@ -70,3 +70,19 @@ Requirement: PLT-4 (defense walkthrough). Each change on aike's OK, one at a tim
 - Script: `scripts/demo-data-plan.mjs` now rejects the last day before the waiting (last 7 days) window, so it stays near the top whatever day the data is applied.
 - Database: Gabriel's 2026-08-31 row set to approved and 2026-11-30 to rejected with the same reason (both 8 h, already reviewed by Lorna). Approved hours still 596.0, waiting 39.5.
 - Checks: new unit test in `tests/demo-data.test.ts`; `npm test` 112/112. Not seen on Gabriel's page: signing in as him was not possible in this session; the order follows from the page's newest-week-first grouping.
+
+## F11, same day: endorsement reference numbers in order
+- Cause (verified): the demo plan gave its 21 letters `DEMO-0005` to `DEMO-0025`, outside the app's END-<year>-NNNN numbering, and test runs had moved the 2026 counter to 28 (the app never reuses a number, which is correct). The live letter in step 1.9 would have been END-2026-0029, after 0005.
+- Script: `scripts/demo-data-plan.mjs` no longer sets a number; `scripts/demo-data.mjs --apply` numbers the issued letters in issue-date order from `endorsement_counter` and moves the counter on. Not run (it would reset the demo data); checked with `node --check` and `npm test` 112/112.
+- Database (aike's OK for all 25): every issued letter renumbered END-2026-0001 to 0025 by `issued_at`, then student email; the 2026 counter set to 25. Gian, Bea and Elle's seed and test letters changed too, so they no longer match the numbers in `scripts/seed.mjs` (the e2e tests read Gian's number from the database). No notification or audit entry held a `DEMO-` number.
+- Renumber again after a full reset (dev database, SQL editor):
+  ```sql
+  with ordered as (
+    select e.preference_id, row_number() over (order by e.issued_at, u.email) as n
+    from student_hte_preference e join placement p using (placement_id) join student s using (student_id) join users u on u.user_id = s.user_id
+    where e.reference_no like 'END-2026-%')
+  update student_hte_preference e set reference_no = 'TMP-' || o.n from ordered o where e.preference_id = o.preference_id;
+  update student_hte_preference set reference_no = 'END-2026-' || lpad(substring(reference_no from 5), 4, '0') where reference_no like 'TMP-%';
+  update endorsement_counter set last_no = (select count(*) from student_hte_preference where reference_no like 'END-2026-%') where year = 2026;
+  ```
+- Not seen on the Endorsements page (the browser here was signed in as a student). Letters issued on the same day share a time, so their order within that day on the page is not checked.

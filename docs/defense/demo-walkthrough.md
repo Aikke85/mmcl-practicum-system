@@ -72,7 +72,8 @@ Hand-over: "Tricia Soriano, BMMA, finished her 480 hours at San Pedro Pixel Stud
 Not shown live (say it, point to the proof): SEC-1 tamper detection (`npm test` encryption tests), SEC-3 deny-by-default (migration 007), PLT-1 every page at phone width (`a11y.spec.ts`).
 
 ## After the dry run
-- Reset the demo data: `npm run backup`, then `npm run demo-data -- --remove`, then `npm run demo-data -- --apply`.
+- Light reset (keeps the letter numbers in order, F11): put Dominic's letter from step 1.9 back to requested (no reference number) and set the 2026 endorsement counter back to 25, so the next live letter is again END-2026-0026; delete the visit Teresa logged in step 2.7 (F7). Undo the other WRITE steps the same way.
+- Full reset: `npm run backup`, then `npm run demo-data -- --remove`, then `npm run demo-data -- --apply`. The new demo letters then continue after the counter, so the numbers no longer follow the issue dates; renumber them with the SQL in `docs/changes/2026-12-08-f3-seed-fixes.md` (F11).
 - Findings go below; fixes only on aike's OK.
 
 ## Findings
@@ -116,7 +117,7 @@ Not shown live (say it, point to the proof): SEC-1 tamper detection (`npm test` 
 *Screens:*
 - F9. SIP report in print: narrow columns break words mid-word ("Deploye/d", "Endors/ed", "Stude/nt no."). ✅ Fixed 2026-12-08 (aike's OK): print wraps between words (`overflow-wrap: break-word` instead of `anywhere` in `SipReport.tsx`); screens unchanged. The POST-7 browser test now checks, at a 1000 px print width, that no word is wider than its cell and the table still fits; it failed on the old style. Still left: student numbers, sections and dates can wrap at their hyphens ("2099-" / "0001").
 - F10. Gabriel's rejected day (with the supervisor's reason) is near the bottom of a long list (Aug 31); the presenter has to scroll. ✅ Fixed 2026-12-08 (aike's OK, demo data only): the rejected day is now his last reviewed day (Nov 30), in the second week of his list, beside the waiting days. Approved hours unchanged (596). Unit test in `tests/demo-data.test.ts`; checked in the database, not seen on Gabriel's page.
-- F11. Endorsement reference numbers jump (END-2026-0006 to END-2026-0027) because test runs used numbers.
+- F11. Endorsement reference numbers jump (END-2026-0006 to END-2026-0027) because test runs used numbers. ✅ Fixed 2026-12-08 (aike's OK, data only): the demo letters had `DEMO-0005` to `DEMO-0025` numbers, and the counter was at 28. All 25 letters are now END-2026-0001 to 0025 in issue-date order (the 4 seed and test letters included) and the counter is at 25, so Dominic's letter in step 1.9 is END-2026-0026. The demo-data script now numbers its letters from the app's counter. See "After the dry run" for the reset. Checked in the database, not on the Endorsements page.
 - F12. After a save, pages show a grey loading skeleton for 3 to 5 s (local server to the hosted database; the live site not timed).
 - F13. Known texts, confirmed: "Your coordinator will encode your final grade" next to "Final grade: P"; "Every step is done" at 23 of 24 (cause F4); "Log a day" offered on a Completed record (Wendell).
 

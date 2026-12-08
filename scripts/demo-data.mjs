@@ -154,6 +154,18 @@ async function apply(found) {
     }
   }
 
+  // Letters get real reference numbers (END-<year>-NNNN), in the order they were issued, continuing the app's
+  // counter, so a letter issued live in the demo takes the next number (finding F11).
+  const referenceFor = {};
+  const issued = plan.students.filter((s) => s.endorsement?.issued_at).sort((a, b) => a.endorsement.issued_at.localeCompare(b.endorsement.issued_at) || a.email.localeCompare(b.email));
+  const counters = Object.fromEntries(must(await sb.from("endorsement_counter").select("year, last_no"), "read endorsement counter").map((c) => [c.year, c.last_no]));
+  for (const s of issued) {
+    const year = Number(s.endorsement.issued_at.slice(0, 4));
+    counters[year] = (counters[year] ?? 0) + 1;
+    referenceFor[s.email] = `END-${year}-${String(counters[year]).padStart(4, "0")}`;
+  }
+  for (const [year, last_no] of Object.entries(counters)) must(await sb.from("endorsement_counter").upsert({ year: Number(year), last_no }), `endorsement counter ${year}`);
+
   const studentUser = {};
   let files = 0;
   for (const s of plan.students) {
@@ -193,7 +205,7 @@ async function apply(found) {
       must(await sb.from("student_hte_preference").insert({
         placement_id: placementId, hte_id: companyId[e.company], rank: 1, source: "student", status: e.status,
         recipient_name: company.contact_person, recipient_position: company.contact_position, company_address: `${company.address}, ${company.city}`,
-        reference_no: e.reference_no, issued_at: e.issued_at, issued_by: e.issued_at ? reviewer : null, answered_at: e.answered_at, remarks: e.remarks,
+        reference_no: referenceFor[s.email] ?? null, issued_at: e.issued_at, issued_by: e.issued_at ? reviewer : null, answered_at: e.answered_at, remarks: e.remarks,
         ...(e.status === "accepted" ? { confirmed_at: e.issued_at } : {}), // otherwise the column default
       }), `endorsement ${s.email}`);
     }
