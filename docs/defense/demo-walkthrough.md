@@ -114,7 +114,7 @@ Not shown live (say it, point to the proof): SEC-1 tamper detection (`npm test` 
 - F14 (seen 2026-12-08 while checking F8): Andrea's dashboard, the first screen of the demo, says "Your final grade unlocks once every requirement is approved." to a pre-practicum student who is not placed yet. ✅ Fixed 2026-12-08 (aike's OK): before placement the line reads "Upload each one; your coordinator reviews it." (`lib/next-action.ts`); placed students keep the final-grade line. Unit tests in `tests/next-action.test.ts`; seen on Andrea's dashboard on a local production build.
 
 *Screens:*
-- F9. SIP report in print: narrow columns break words mid-word ("Deploye/d", "Endors/ed", "Stude/nt no.").
+- F9. SIP report in print: narrow columns break words mid-word ("Deploye/d", "Endors/ed", "Stude/nt no."). ✅ Fixed 2026-12-08 (aike's OK): print wraps between words (`overflow-wrap: break-word` instead of `anywhere` in `SipReport.tsx`); screens unchanged. The POST-7 browser test now checks, at a 1000 px print width, that no word is wider than its cell and the table still fits; it failed on the old style. Still left: student numbers, sections and dates can wrap at their hyphens ("2099-" / "0001").
 - F10. Gabriel's rejected day (with the supervisor's reason) is near the bottom of a long list (Aug 31); the presenter has to scroll.
 - F11. Endorsement reference numbers jump (END-2026-0006 to END-2026-0027) because test runs used numbers.
 - F12. After a save, pages show a grey loading skeleton for 3 to 5 s (local server to the hosted database; the live site not timed).

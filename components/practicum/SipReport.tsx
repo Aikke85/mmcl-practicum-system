@@ -40,7 +40,7 @@ export function SipReport({ rows, terms, termId, path }: { rows: Record<string, 
         <Empty>No students for this term.</Empty>
       ) : (
         <div className="overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy print:overflow-visible" tabIndex={0} role="region" aria-label="SIP report table">
-          <table className="w-full min-w-[1200px] text-left text-xs print:min-w-0 print:text-[10px] print:[overflow-wrap:anywhere]">
+          <table className="w-full min-w-[1200px] text-left text-xs print:min-w-0 print:text-[10px] print:[overflow-wrap:break-word]">
             <thead>
               <tr className="border-b border-border text-muted">
                 {head.map((h) => (

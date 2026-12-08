@@ -444,5 +444,27 @@ test.describe("reports print and download", () => {
         .filter({ hasText: g.name }),
     ).toHaveCount(1);
     await expectFitsPrint(page, "SIP report table");
+    // F9 (2026-12-08): printed, words were split mid-word ("Deploye/d", "Stude/nt no."). On a landscape
+    // A4 width (about 1000 CSS px), no word may be wider than its cell, so none gets broken.
+    await page.setViewportSize({ width: 1000, height: 700 });
+    await page.emulateMedia({ media: "print" });
+    const split = await page.getByRole("region", { name: "SIP report table" }).evaluate((r) => {
+      const ctx = document.createElement("canvas").getContext("2d")!;
+      const out: string[] = [];
+      for (const c of r.querySelectorAll<HTMLElement>("th, td")) {
+        const cs = getComputedStyle(c);
+        ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        const inner = c.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        // A line may wrap after a hyphen ("Pre-" / "practicum"); only a cut inside a word counts.
+        for (const w of (c.textContent ?? "").split(/\s+|(?<=-)/).filter(Boolean)) {
+          if (ctx.measureText(w).width > inner + 0.5) out.push(w);
+        }
+      }
+      return [...new Set(out)];
+    });
+    expect(split, "words split inside a printed SIP cell").toEqual([]);
+    const overflow = await page.getByRole("region", { name: "SIP report table" }).evaluate((r) => r.scrollWidth - r.clientWidth);
+    expect(overflow, "SIP table wider than a 1000 px printed page").toBeLessThanOrEqual(0);
+    await page.emulateMedia({ media: "screen" });
   });
 });

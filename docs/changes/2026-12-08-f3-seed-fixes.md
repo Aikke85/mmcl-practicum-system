@@ -57,3 +57,10 @@ Requirement: PLT-4 (defense walkthrough). Each change on aike's OK, one at a tim
 ## F14, same day: no final-grade line before placement
 - `lib/next-action.ts`: with requirements still open and no company yet, the dashboard says "Upload each one; your coordinator reviews it." instead of "Your final grade unlocks once every requirement is approved." Placed students keep the old line.
 - Checks: 2 new unit tests in `tests/next-action.test.ts` (the first failed before the change); `npm test` 111/111, `npx tsc --noEmit` OK, `npm run build` OK; Andrea's dashboard on a local production build shows the new line.
+
+## F9, same day: SIP report words split in print
+- Cause (verified): the print style `overflow-wrap: anywhere` (2026-12-07, lessons-learned) lets the table shrink columns below a word's width, so words broke mid-word ("Deploye/d").
+- Fix: `overflow-wrap: break-word` in `components/practicum/SipReport.tsx`; a word now breaks only if it alone is wider than its column. Screens unchanged.
+- Test: the POST-7 test in `tests/e2e/coordinator-proofs.spec.ts` now prints at 1000 px wide and checks that no word is wider than its cell (a wrap after a hyphen is allowed) and the table fits. It failed on the old style ("Endorsed", "Deployed", "Student") and passes now.
+- Checks: POST-7 and POST-9 browser tests 3/3 on a local production build; `npx tsc --noEmit` OK; ESLint on both files OK; `npm run build` OK. Not seen by eye this time: the header repeating on page 2 (the table head was not changed).
+- Still left: student numbers, sections and dates can wrap at their hyphens ("2099-" / "0001", "2026-" / "08-17").
