@@ -19,7 +19,8 @@ if (!url || !key) {
 const supabase = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 const db = (table) => supabase.from(table);
 const DEMO = process.argv.includes("--demo");
-const DEMO_PASSWORD = "Practicum2026!";
+// Shared with scripts/demo-data.mjs, so every demo account signs in the same way.
+import { DEMO_PASSWORD } from "./demo-password.mjs";
 
 const IRR = "2016 Practicum Supervision IRR, Rev 01";
 const IRR_STATUS = "Unconfirmed: 2016 IRR currency pending (matrix C-1)";

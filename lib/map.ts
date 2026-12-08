@@ -197,3 +197,44 @@ export function assignableAdvisers<A extends { programId: string | null }>(pin: 
   const [program] = programs;
   return advisers.filter((a) => a.programId === program);
 }
+
+/** A pin's badge on screen, in pixels at the map's current zoom. */
+export type ScreenPin = { id: string; x: number; y: number; size: number };
+
+/** Size of the badge drawn for a group of close pins. */
+export const GROUP_SIZE = 32;
+
+/**
+ * Pins whose badges would touch or overlap at the current zoom (closer than a 4 px gap) are
+ * drawn as one group badge, so every badge stays a whole tap target (WCAG 2.5.8). Merging repeats
+ * until no two badges touch, because a group's badge sits between its members and may reach
+ * another pin. Returns the ids per badge; a lone pin is a group of one.
+ */
+export function groupClosePins(pins: ScreenPin[], gap = 4): string[][] {
+  type Item = { ids: string[]; pts: ScreenPin[]; x: number; y: number; size: number };
+  const items: Item[] = pins.map((p) => ({ ids: [p.id], pts: [p], x: p.x, y: p.y, size: p.size }));
+  const touch = (a: Item, b: Item) => Math.hypot(a.x - b.x, a.y - b.y) < (a.size + b.size) / 2 + gap;
+  for (;;) {
+    let i = -1;
+    let j = -1;
+    for (let a = 0; a < items.length && i < 0; a++) {
+      for (let b = a + 1; b < items.length; b++) {
+        if (touch(items[a], items[b])) {
+          i = a;
+          j = b;
+          break;
+        }
+      }
+    }
+    if (i < 0) return items.map((it) => it.ids);
+    const pts = [...items[i].pts, ...items[j].pts];
+    items[i] = {
+      ids: [...items[i].ids, ...items[j].ids],
+      pts,
+      x: pts.reduce((n, p) => n + p.x, 0) / pts.length,
+      y: pts.reduce((n, p) => n + p.y, 0) / pts.length,
+      size: GROUP_SIZE,
+    };
+    items.splice(j, 1);
+  }
+}

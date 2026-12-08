@@ -35,6 +35,7 @@ Sync through GitHub: pull before work, push after. `.env.local` must be identica
 - All 13 migrations in `supabase/migrations/` are applied to it, and the list matches the repo exactly (checked 2026-11-30 with `list_migrations`): 001, 002, 003, 004, 005 to 008 (2026-11-06), `ospge_role` and `stage_templates` (2026-11-10), `20261127053733_sections` (2026-11-27), `20261130012844_pre_practicum_gaps` and `20261130034454_staff_contact_number` (2026-11-30). The last three were applied with the Supabase MCP, and each file is named after its recorded version.
 - Synthetic data only (decision A5). Live counts on 2026-11-16: 13 users (6 students, 2 advisers, 1 coordinator, 2 supervisors, 1 admin, 1 OSPGE), 6 placements, 6 companies, 5 MOAs, 0 postings, 28 checklist items, 0 uploaded blank forms.
 - Don't run `npm run seed` with old data.
+- **Defense demo data (PLT-3, 2026-12-08):** `npm run demo-data` (dry run), `-- --apply` (needs today's `npm run backup`; refuses if demo records exist), `-- --remove` (deletes only demo records). Adds 37 accounts (emails `2099demo.<first>@live.mcl.edu.ph` for school accounts, `demo.<first>@example.com` for supervisors, same password as the seed accounts), 6 companies, 25 placements (6 pre, 11 during, 5 finished, 3 in the past term `AY 2025-2026 Term 3`), 1,461 time records and 115 encrypted documents. The seed records are left alone. Plan: `scripts/demo-data-plan.mjs` (unit tested in `tests/demo-data.test.ts`).
 
 ## Demo accounts (password `Practicum2026!`)
 
@@ -55,6 +56,7 @@ Sync through GitHub: pull before work, push after. `.env.local` must be identica
 | `npx tsc --noEmit` | Exit 0 (2026-11-20). |
 | `npm run build` | Passed 2026-11-20 (PC working tree). |
 | `npm run lint` | 0 errors, 1 old warning (`<img>` in `app/endorsement/[id]/page.tsx`) (2026-11-20). |
+| `npm run e2e` on the defense demo data | 2026-12-08: 297/301 in 48.9 min, the other 4 passed on rerun after Gian's adviser was restored (see `docs/changes/2026-12-08-demo-data.md`). `npm test` 103/103, lint 0 errors (1 old warning), build OK. |
 | `npm run e2e` (production build) | 2026-12-08: full suite, all 24 spec files, **300/300** in 46 min (`f8ec099`). Older lines in this table (2026-11-20) are kept for history; the same tree on 2026-12-08 also passed build, lint (0 errors, 1 old warning) and `npm test` 87/87. |
 
 Test in a normal browser window: the desktop app's browser pane pauses hidden pages and leaves them on "Loading…".

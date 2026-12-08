@@ -2,9 +2,21 @@
 
 Real incidents only. Newest first. Each entry: what happened, cause, fix, and the rule that prevents it. See CLAUDE.md section 15.
 
-Areas used: `git`, `sessions`, `build`, `database`, `tests`, `print`.
+Areas used: `git`, `sessions`, `build`, `database`, `tests`, `print`, `map`.
 
 ---
+
+## 2026-12-08: A timed-out test left Gian without an adviser (area: `tests`)
+- **What happened:** while the map grouping was being fixed, `map.spec.ts` "assigning from a pin colors it" timed out twice. The next full e2e run then failed 3 unrelated tests (`access.spec.ts` adviser review, `company-feedback.spec.ts` adviser view, `coordinator-proofs.spec.ts` POST-9 honoraria list), all because Gian's placement had no adviser.
+- **Cause (verified in the database):** the test clears Gian's adviser and restored it in a `try/finally` in the test body. After a Playwright test timeout the restore did not take effect; Gian's `adviser_id` was still null afterwards.
+- **Fix:** Gian's adviser set back from the 2026-12-08 backup (the other 8 seed placements matched it). The test's restore moved to `test.afterEach`, which Playwright runs after a timeout too.
+- **Rule:** an e2e test that changes shared seed data restores it in `afterEach`/`afterAll`, not in a `finally` in the test body. After any timed-out test that writes data, compare the seed rows with the day's backup before the next run.
+
+## 2026-12-08: Map pins overlapped once there were more companies (area: `map`)
+- **What happened:** the first full e2e run on the defense demo data (package 9) failed axe `target-size` on `/coordinator/faculty` for the coordinator and the admin, on desktop and phone (4 of 300). Every map test had passed on the seed data.
+- **Cause (verified by measuring the pins in the browser):** at the zoom that fits every company, Bayside Cloud Works (28 px badge) and NorthPeak Software Solutions (26 px badge), about 3 km apart, had centres 27 px apart, so NorthPeak's badge covered part of Bayside's. The seed's 5 companies were far enough apart that this never happened.
+- **Fix:** pins whose badges would touch at the current zoom are drawn as one group badge that zooms in on tap (`groupClosePins` in `lib/map.ts`, unit tests in `tests/map.test.ts`; aike chose grouping 2026-12-08). The e2e tests count companies inside groups and wait for the map to fit its companies (`networkidle`) before looking for a pin, because the map opens at zoom 13 and regroups after fitting.
+- **Rule:** check map and list layouts on dense data (the demo data, `npm run demo-data`), not only on the seed. In map e2e tests, wait for the map to settle before reading pins.
 
 ## 2026-12-07: A new e2e test expected a table header that the card layout hides (area: `tests`)
 - **What happened:** `role-gaps.spec.ts` "DUR-21" waited for a visible "Section" column header and timed out, though the column was there.

@@ -1,0 +1,118 @@
+// Defense demo data (PLT-3): the records the demo-data script writes are planned by a
+// pure function, checked here before anything reaches the database. Run with: npm test
+import { test } from "node:test";
+import assert from "node:assert/strict";
+const { buildDemoPlan, DEMO_MARKERS } = await import("../scripts/demo-data-plan.mjs");
+const { dtrHours } = await import("../lib/time.ts");
+
+const TODAY = "2026-12-08";
+const plan = buildDemoPlan(TODAY);
+const current = plan.students.filter((s: { stage: string }) => s.stage !== "past");
+const byStage = (stage: string) => plan.students.filter((s: { stage: string }) => s.stage === stage);
+const PROGRAM_HOURS: Record<string, number | null> = { BSIT: null, BSCS: null, BMMA: 480, BSME: 480 };
+
+test("stage counts", () => {
+  assert.equal(byStage("pre").length, 6);
+  assert.equal(byStage("during").length, 11);
+  assert.equal(byStage("finished").length, 5);
+  assert.equal(byStage("past").length, 3);
+  assert.equal(current.length, 22);
+});
+
+test("every email is synthetic and every student number unique", () => {
+  for (const p of [...plan.staff, ...plan.students]) assert.match(p.email, DEMO_MARKERS.userEmail, p.email);
+  const numbers = plan.students.map((s: { studentNumber: string }) => s.studentNumber);
+  assert.equal(new Set(numbers).size, numbers.length);
+  for (const n of numbers) assert.match(n, /^2099-/);
+  for (const c of plan.companies) assert.ok(DEMO_MARKERS.companyNames.includes(c.name), c.name);
+});
+
+test("dtr dates are weekdays inside the placement and not after today", () => {
+  for (const s of plan.students) {
+    const seen = new Set<string>();
+    for (const d of s.dtr) {
+      const day = new Date(`${d.date}T00:00:00Z`).getUTCDay();
+      assert.ok(day >= 1 && day <= 5, `${s.email} ${d.date} is a weekend`);
+      assert.ok(d.date >= s.placement.start_date, `${s.email} ${d.date} before start`);
+      assert.ok(d.date <= s.placement.end_date && d.date < TODAY, `${s.email} ${d.date} after end or today`);
+      assert.ok(!seen.has(d.date), `${s.email} ${d.date} twice`);
+      seen.add(d.date);
+    }
+  }
+});
+
+test("dtr hours follow the lunch rule", () => {
+  for (const s of plan.students) for (const d of s.dtr) assert.equal(d.hours, dtrHours(d.time_in, d.time_out));
+});
+
+test("rejections and returns have reasons", () => {
+  let rejected = 0;
+  let returned = 0;
+  for (const s of plan.students) {
+    for (const d of s.dtr.filter((x: { status: string }) => x.status === "rejected")) {
+      rejected++;
+      assert.ok(d.review_reason?.trim(), s.email);
+    }
+    for (const j of s.journals.filter((x: { status: string }) => x.status === "returned")) {
+      returned++;
+      assert.ok(j.adviser_remarks?.trim(), s.email);
+    }
+  }
+  assert.ok(rejected >= 1 && returned >= 1);
+});
+
+test("journals are one per week, dated on a Monday", () => {
+  for (const s of plan.students) {
+    const weeks = s.journals.map((j: { week_date: string }) => j.week_date);
+    assert.equal(new Set(weeks).size, weeks.length);
+    for (const w of weeks) assert.equal(new Date(`${w}T00:00:00Z`).getUTCDay(), 1, `${s.email} ${w}`);
+  }
+});
+
+test("finished and past students are complete", () => {
+  for (const s of [...byStage("finished"), ...byStage("past")]) {
+    const approved = s.dtr.filter((d: { status: string }) => d.status === "approved").reduce((n: number, d: { hours: number }) => n + d.hours, 0);
+    const target = PROGRAM_HOURS[s.program];
+    if (target !== null) assert.ok(approved >= target, `${s.email}: ${approved} < ${target}`);
+    assert.equal(s.placement.required_hours, target);
+    assert.deepEqual(s.phases, ["pre", "deployment", "monitoring", "evaluation"]);
+    assert.ok(s.evaluation && s.grade, s.email);
+    assert.equal(s.placement.status, "completed");
+  }
+});
+
+test("map shows split colors", () => {
+  const advisersByCompany = new Map<string, Set<string>>();
+  for (const s of current) {
+    if (!s.placement.company || !s.placement.adviser) continue;
+    const set = advisersByCompany.get(s.placement.company) ?? new Set<string>();
+    set.add(s.placement.adviser);
+    advisersByCompany.set(s.placement.company, set);
+  }
+  assert.ok([...advisersByCompany.values()].filter((a) => a.size >= 2).length >= 3);
+});
+
+test("placements point to planned companies, advisers and sections", () => {
+  const companies = new Set(plan.companies.map((c: { name: string }) => c.name));
+  const advisers = new Set(plan.staff.filter((p: { role: string }) => p.role === "faculty").map((p: { email: string }) => p.email));
+  const sections = new Set(plan.sections.map((x: { name: string }) => x.name));
+  for (const s of plan.students) {
+    if (s.placement.company) assert.ok(companies.has(s.placement.company), s.email);
+    if (s.placement.adviser) assert.ok(advisers.has(s.placement.adviser), s.email);
+    if (s.stage !== "past") assert.ok(sections.has(s.section ?? ""), `${s.email} ${s.section}`);
+  }
+});
+
+test("visit and evaluation comments vary, so they don't read as copies", () => {
+  const visits = plan.students.flatMap((s: { visits: { remarks: string; supervisor_feedback: string; company_strengths: string }[] }) => s.visits);
+  for (const field of ["remarks", "supervisor_feedback", "company_strengths"] as const) {
+    assert.ok(new Set(visits.map((v: Record<string, string>) => v[field])).size >= 4, field);
+  }
+  const evals = plan.students.flatMap((s: { evaluation: { hostComments: string; performanceRemarks: string } | null }) => (s.evaluation ? [s.evaluation] : []));
+  assert.ok(new Set(evals.map((e) => e.hostComments)).size >= 4);
+  assert.ok(new Set(evals.map((e) => e.performanceRemarks)).size >= 4);
+});
+
+test("same input, same plan", () => {
+  assert.deepEqual(buildDemoPlan(TODAY), plan);
+});

@@ -174,3 +174,34 @@ test("assignableAdvisers: only the program of the unassigned students, none when
   const none = coordinatorPins([row("2", "X", "a")], colors)[0];
   assert.deepEqual(assignableAdvisers(none, advisers), []);
 });
+
+// Pins that would touch at the current zoom are drawn as one group badge (WCAG 2.5.8 target size).
+const { groupClosePins, GROUP_SIZE } = await import("../lib/map.ts");
+const at = (id: string, x: number, y: number, size = 26) => ({ id, x, y, size });
+
+test("groupClosePins: pins far apart stay on their own", () => {
+  assert.deepEqual(groupClosePins([at("a", 0, 0), at("b", 100, 0)]), [["a"], ["b"]]);
+});
+
+test("groupClosePins: pins that touch are grouped (the Bayside and NorthPeak case)", () => {
+  // Measured on /coordinator/faculty: 28 px and 26 px badges, 27 px apart.
+  assert.deepEqual(groupClosePins([at("bayside", 846, 387, 28), at("northpeak", 829, 408, 26), at("silang", 746, 448)]), [["bayside", "northpeak"], ["silang"]]);
+});
+
+test("groupClosePins: a 4 px gap is kept between badges", () => {
+  assert.deepEqual(groupClosePins([at("a", 0, 0, 24), at("b", 27, 0, 24)]), [["a", "b"]]);
+  assert.deepEqual(groupClosePins([at("a", 0, 0, 24), at("b", 28, 0, 24)]), [["a"], ["b"]]);
+});
+
+test("groupClosePins: a group that then touches another pin takes it in", () => {
+  // a and b merge; c is 31 px from a and b's badges' edges allow it, but the bigger group badge
+  // (GROUP_SIZE, centred at x=14) reaches it.
+  assert.equal(GROUP_SIZE, 32);
+  assert.deepEqual(groupClosePins([at("a", 0, 0), at("b", 28, 0)]), [["a", "b"]]);
+  assert.deepEqual(groupClosePins([at("a", 0, 0), at("b", 28, 0), at("c", 14, 28)]), [["a", "b", "c"]]);
+});
+
+test("groupClosePins: same spot never loses a pin", () => {
+  assert.deepEqual(groupClosePins([at("a", 5, 5), at("b", 5, 5)]), [["a", "b"]]);
+  assert.deepEqual(groupClosePins([]), []);
+});
