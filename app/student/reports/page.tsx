@@ -64,7 +64,7 @@ export default async function TimeAndJournalPage(props: PageProps) {
       <div className="rounded-[8px] border border-border bg-white px-4 py-4">
         <p className="text-sm text-ink">
           <strong className="text-2xl font-bold text-navy">{fmtHours(bundle.hours).replace(" h", "")}</strong>
-          <span className="text-muted"> of {required ?? "?"} hours approved{pct !== null ? ` (${pct}%)` : ""}</span>
+          <span className="text-muted">{required !== null ? ` of ${required} hours approved${pct !== null ? ` (${pct}%)` : ""}` : " hours approved (required hours not set for your program yet)"}</span>
           {bundle.pendingHours > 0 && <span className="text-warn">. {fmtHours(bundle.pendingHours)} waiting for your supervisor</span>}
         </p>
         <div className="mt-2 h-2 overflow-hidden rounded bg-track" role="img" aria-label={pct === null ? "Required hours not set" : `${pct} percent of required hours`}>

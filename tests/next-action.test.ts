@@ -1,0 +1,34 @@
+// F4 (defense walkthrough 2026-12-08): a finished BSIT student saw "Every step is done" next to
+// "23 of 24 steps done", because the open step ("Required hours are reached") sits in an earlier stage and
+// BSIT has no required hours yet (pending rule, matrix T-1b). Run with: npm test
+import { test } from "node:test";
+import assert from "node:assert/strict";
+const { nextAction } = await import("../lib/next-action.ts");
+
+const step = (phase: "pre" | "deployment" | "monitoring" | "evaluation", title: string, done: boolean, auto_key: string | null = null) => ({ phase, title, done, auto_key, responsible: null });
+const bundle = (required_hours: number | null, steps: ReturnType<typeof step>[]) => ({
+  placement: { final_grade: null, required_hours },
+  requirements: [{ requirement: { title: "Resume" }, latest: { status: "approved" } }],
+  steps,
+});
+
+test("an open hours step with no required hours says the hours are not set, not 'every step is done'", () => {
+  const b = bundle(null, [step("monitoring", "Required hours are reached", false, "hours_completed"), step("evaluation", "Presentation", true)]);
+  const a = nextAction(b, "evaluation", []);
+  assert.equal(a.heading, "Required hours not set for your program yet");
+});
+
+test("an open step in an earlier stage is shown when the current stage is done", () => {
+  const b = bundle(480, [step("monitoring", "Required hours are reached", false, "hours_completed"), step("evaluation", "Presentation", true)]);
+  assert.equal(nextAction(b, "evaluation", []).heading, "Required hours are reached");
+});
+
+test("the current stage's open step comes first", () => {
+  const b = bundle(480, [step("monitoring", "Weekly journal", false), step("evaluation", "Presentation", false)]);
+  assert.equal(nextAction(b, "evaluation", []).heading, "Presentation");
+});
+
+test("'every step is done' only when no step is open", () => {
+  const b = bundle(480, [step("monitoring", "Required hours are reached", true, "hours_completed"), step("evaluation", "Presentation", true)]);
+  assert.equal(nextAction(b, "evaluation", []).heading, "Every step is done");
+});

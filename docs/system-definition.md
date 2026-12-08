@@ -227,6 +227,7 @@ One map on the companies' stored coordinates. Every role can **switch to the pla
 | PLT-1 | **Works on phones** (responsive, no sideways scroll) | Every menu page checked at phone width | A | ✅ 2026-11-30: e2e `a11y.spec.ts` 143/143: every menu page of all 6 roles at 390 px and 1440 px (axe WCAG 2.2 AA, no sideways scroll, no script errors), menu guard 6/6 (fails when a menu link is not checked; seen failing), phone menu sheet 6/6, Reports print fits landscape A4 | M |
 | PLT-2 | **Online deployment** of the defense version | Vercel production shows the latest commit, green | A | ✅ 2026-12-02: Vercel dashboard (aike signed in, Claude read it): production is `15fb9eb`, the latest commit on `feature/coordinator`, status Ready; `/login` on the live URL renders with no console errors. Live database `practicum-dev` had all 13 migrations (checked 2026-11-30) | M |
 | PLT-3 | **Defense demo data**: synthetic records (decision A5) cover every role and every stage (pre, during, post), with enough companies, advisers and sections to show the map colors, ratings and reports (added by aike 2026-12-08) | The script runs twice without duplicates and can be removed; the full e2e suite passes on the populated data; each role's menu pages are opened and show data | A | ✅ 2026-12-08: `npm run demo-data` (37 accounts, 25 placements at every stage, 6 companies, 1,461 time records, 115 encrypted documents); a second `--apply` refused, `--remove` returned the counts to the backup's, then applied again; unit `demo-data.test.ts` 11/11; full e2e on the populated data 297/301 with the other 4 passing on rerun (3 failed only because a timed-out map test had cleared Gian's adviser, and POST-7 was skipped after one of them; lessons-learned 2026-12-08); the run found overlapping map pins, fixed by grouping (`map.test.ts` groupClosePins, e2e `map.spec.ts` 9/9, axe on every map page 8/8); every menu page of 8 accounts (coordinator, admin, OSPGE, adviser, supervisor, during, finished and past-term student) returned 200 with data and no error text | M |
+| PLT-4 | **Defense walkthrough**: a written demo script that follows one demo student from pre- to post-practicum through every role, in the order the panel will see it, each step tagged with its requirement ID (added by aike 2026-12-08) | The script is walked end to end in the browser on the live site with the demo data; every step is marked pass, fail or odd, the findings are listed, and the three unverified items (group badge at the closest zoom, badges at phone width, SIP report print preview) are checked | A | ⚠️ 2026-12-08: dry run 1 walked every step (29 ✅, 0 ❌; local production build on `practicum-dev`), findings F1–F13 in `docs/defense/demo-walkthrough.md`; SIP print checked; group popup at closest zoom not reachable with the demo data; real touch phone not checked. Fixed the same day on aike's OK: F1 and F2 (test leftovers removed, `npm run cleanup-test-data`; sample blank form), F4 (POST-1 shown with Tricia; hours texts, `tests/next-action.test.ts`). Open: aike's decisions on the other findings (F3, F5–F13), then the final script and a second run | M |
 
 ### 4.7 Proof still missing (role review, 2026-12-07)
 
@@ -239,7 +240,7 @@ These parts of done requirements work in the code but no saved test shows them. 
 - ~~OSPGE: renewing an MOA, editing and closing a posting (DUR-14).~~ Proven 2026-12-07 (`renewal-proofs.spec.ts`).
 - ~~Admin: creating staff accounts (DUR-1).~~ Proven 2026-12-07 (`staff-accounts.spec.ts`). The settings pages are proven (DUR-25, 2026-12-07).
 
-## 5. Scoreboard (2026-12-08, recounted after PLT-3 defense demo data was done)
+## 5. Scoreboard (2026-12-08, recounted after PLT-4 defense walkthrough was added)
 
 | | Must (M) | Done ✅ | Partly ⚠️ / 🟡 | Missing ⬜ |
 |---|---|---|---|---|
@@ -247,8 +248,8 @@ These parts of done requirements work in the code but no saved test shows them. 
 | During | 23 | 23 | 0 | 0 *(DUR-12 is L; DUR-23 dropped)* |
 | Post-practicum | 10 | 10 | 0 | 0 |
 | Map | 7 | 7 | 0 | 0 |
-| Security and platform | 6 | 6 | 0 | 0 |
-| **Total** | **56** | **56 (100%)** | **0** | **0** |
+| Security and platform | 7 | 6 | 1 *(PLT-4)* | 0 |
+| **Total** | **57** | **56 (98%)** | **1** | **0** |
 
 The assessment layer (4 items) is **L** and not counted. Recount this table whenever a status changes.
 

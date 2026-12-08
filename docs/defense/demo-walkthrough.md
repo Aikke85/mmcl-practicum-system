@@ -1,0 +1,118 @@
+# Defense walkthrough script (PLT-4), DRAFT
+
+Status: **draft, walked once 2026-12-08** (dry run 1, results in "Findings" at the end; every step worked; 13 findings would look odd to the panel). Requirement PLT-4 in `docs/system-definition.md`; roadmap package 10. The script changes once aike decides on the findings.
+
+Dry run 1 ran on a local production build (`npm start` on localhost:3000) against the live database `practicum-dev`, so the data was the live site's; Claude signs in only on a local host, not on the public Vercel address.
+
+## What this is
+The story the panel will see: one BSIT intern's practicum from first sign-in to final grade, through every role, on the live site with the defense demo data (PLT-3). The demo data has students frozen at each stage, so the story "hands over" from one demo student to the next instead of moving one student forward in real time. Most steps only read; the steps that save are marked **WRITE**.
+
+Method: end to end (real browser, live site, live database), top down (from what the panel must see, digging into code only when a step fails). Each step: who signs in, what to do, what should appear, requirement IDs. During the dry run each step gets a mark: ✅ pass, ❌ fail, ⚠️ odd (works, but would confuse the panel).
+
+Password for every account: the seed password (in `scripts/demo-password.mjs`; not written here).
+
+## Before (dry run and defense day)
+- `npm run backup`. No e2e run on the day; no `demo-data --remove` during the demo.
+- The live site shows the latest commit on `feature/coordinator` (Vercel Ready) (PLT-2).
+- Browser window at desktop width; the phone checks are marked 📱 (390 px).
+- Have a one-page blank PDF ready (synthetic, for the visit proof and the upload).
+
+## Act 1 · Pre-practicum (about 4 min)
+
+| # | Account | Do | Should appear | IDs |
+|---|---|---|---|---|
+| 1.1 | Student **Andrea Cruz** (`2099demo.andrea@live.mcl.edu.ph`, BSIT, not qualified yet) | Sign in; open the dashboard | Progress tracker on the pre stage; announcements | PRE-3, DUR-13 |
+| 1.2 | Andrea | Checklist / requirements: download a blank form | The form downloads | PRE-9 |
+| 1.3 | Andrea | Companies: list, postings, map; search "Laguna" | Only active-MOA companies (no Tagaytay); pins with names; tapping a pin shows details; search narrows list and map | PRE-5, PRE-10, MAP-2, MAP-3 |
+| 1.4 📱 | Andrea | Same page at phone width; zoom out until pins group, tap a group badge, then zoom to the closest level on Santa Rosa / Carmona | Group badge zooms in; at the closest zoom one popup lists the companies (**unverified item 1 and 2**) | MAP-3, PLT-1 |
+| 1.5 | (moved to 2.1) | The student's map is already the plain map; the "Plain map" toggle is on staff maps | | MAP-7 |
+| 1.6 | Student **Dominic Uy** (`2099demo.dominic@…`, BSIT, request to Los Baños GreenData Lab) | Endorsements | His request, status Requested | PRE-6 |
+| 1.7 | Coordinator **Maria** (seed BSIT coordinator `2099mcoordinator@…`) | Dashboard; Students with the Qualified filter | Count cards link to matching lists; Andrea not qualified | DUR-11, PRE-1 |
+| 1.8 | Maria | Open Andrea; tick a plain pre-deployment step (optional scan) | Step ticked; Andrea's tracker shows it | PRE-3 · **WRITE** |
+| 1.9 | Maria | Endorsements: issue Dominic's letter; open the printable letter | Reference number; letter prints on one page | PRE-7 · **WRITE** |
+| 1.10 | Administrator (`2099aadmin@…`) | Endorsements: "Not accepted by the company" | Felix Manalo (BSCS, Bayside), with the reported date | PRE-8 |
+
+## Act 2 · During the practicum (about 5 min)
+Hand-over: "Gabriel Tan, BSIT, is now deployed at Bayside Cloud Works."
+
+| # | Account | Do | Should appear | IDs |
+|---|---|---|---|---|
+| 2.1 | Maria | Assign advisers: the company map | Pins colored by adviser, gray when unassigned, split colors where advisers share a company; assign from a pin | DUR-3, MAP-5, MAP-6 |
+| 2.2 | Student **Gabriel Tan** (`2099demo.gabriel@…`) | Time & Journal | Approved hours; one day rejected with the supervisor's reason | DUR-6, DUR-7 |
+| 2.3 | Gabriel | Log today's day; upload a document (blank PDF) | Day shows Pending; document shows Submitted | DUR-6, DUR-4 · **WRITE** |
+| 2.4 | Supervisor **Lorna Bautista** (`demo.lorna@example.com`, Bayside) | My trainees → Gabriel: approve the new day; record attendance; approve the latest journal | Day Approved and hours go up for Gabriel; attendance saved | DUR-7, DUR-8 · **WRITE** |
+| 2.5 | Lorna | Announcements: post to Gabriel only | Gabriel sees it, Hannah does not | DUR-22 · **WRITE** |
+| 2.6 | Adviser **Teresa Santiago** (`2099demo.teresa@…`, BSIT) | My students (section column); open Gabriel; acknowledge the journal | Journal Acknowledged | DUR-9, DUR-21, DUR-8 · **WRITE** |
+| 2.7 | Teresa | Visits: map, then log a visit to Bayside with the blank PDF as proof; open the proof | Pins visited / partly / not yet; the proof opens as a PDF (decrypted) | DUR-10, MAP-4, SEC-1 · **WRITE** |
+| 2.8 | Teresa | Forms | Adviser forms and student forms kept apart | DUR-20 |
+| 2.9 | Maria | Requirements queue: open Gabriel's document, approve it | Opens as PDF; status Approved | DUR-4, SEC-1 · **WRITE** |
+| 2.10 | Maria | Announcements to the program | Students of BSIT see it | DUR-13 · **WRITE** |
+
+## Act 3 · Post-practicum (about 4 min)
+Hand-over: "Tricia Soriano, BMMA, finished her 480 hours at San Pedro Pixel Studio; Rachel Mercado, BSIT, finished at Bayside." (POST-1 is shown with Tricia: BSIT has no required hours yet, F4. If Gabriel's "596 hours" comes up, say why: the school has not confirmed the BSIT hours, so the system shows none instead of inventing a number.)
+
+| # | Account | Do | Should appear | IDs |
+|---|---|---|---|---|
+| 3.1 | Student **Tricia Soriano** (`2099demo.tricia@…`, BMMA, 480 h) | Dashboard; Rate your company | 635.5 / 480 hours, 100%, 19 of 19 steps; final grade P; her rating saved (**known odd text** "Your coordinator will encode your final grade") | POST-1, POST-5, DUR-18 |
+| 3.2 | Maria | Rachel's detail; class grade sheet; CSV | Supervisor evaluation, adviser P, documents, presentation, final grade | POST-3, POST-4, POST-5 |
+| 3.3 | Maria | SIP report: view, then print preview by eye | Every column on landscape A4 (**unverified item 3**) | POST-7 |
+| 3.4 | Maria | Reports: HTE feedback, summary, adviser visits, honoraria | Each table filled from the demo data | POST-9, DUR-19 |
+| 3.5 | OSPGE (`2099oospge@…`) | MOA list | Silang expiring 2026-12-28, Tagaytay expired | DUR-14 |
+| 3.6 | OSPGE | Company ratings, print Carmona Robotics | Lowest rating (3.42 / 5), Ulysses' comment, "6 yes · 1 no" across visits (each adviser's latest mark is yes) | POST-8, POST-10 |
+
+## Act 4 · Next term and the rules around it (about 2 min)
+
+| # | Account | Do | Should appear | IDs |
+|---|---|---|---|---|
+| 4.1 | Student **Wendell Aquino** (`2099demo.wendell@…`, past term) | Sign in | His Completed record, no new practicum opened (**known odd text** "Log a day" offered) | DUR-24 |
+| 4.2 | Gabriel | Type `/coordinator` in the address bar | Refused / sent back to his own portal | SEC-2 |
+| 4.3 | Administrator | Settings (programs with required hours, checklist, criteria); Audit log | Today's walkthrough actions listed | DUR-25, DUR-15 |
+| 4.4 | Any | Profile; FAQ | Opens with own details | DUR-16, DUR-17 |
+
+Not shown live (say it, point to the proof): SEC-1 tamper detection (`npm test` encryption tests), SEC-3 deny-by-default (migration 007), PLT-1 every page at phone width (`a11y.spec.ts`).
+
+## After the dry run
+- Reset the demo data: `npm run backup`, then `npm run demo-data -- --remove`, then `npm run demo-data -- --apply`.
+- Findings go below; fixes only on aike's OK.
+
+## Findings
+
+### Dry run 1 (2026-12-08, Claude)
+**Result:** every step did what it should: 29 steps ✅ (1.5 moved), 0 ❌. The WRITE steps saved and showed up for the next role (letter END-2026-0027, Gabriel's day 596 → 604 h, journal approved then acknowledged, visit with proof, document approved, announcements to one trainee and to 15 students). Afterwards the walkthrough's own rows were deleted (2 announcements, 16 notifications under the seed coordinator) and the demo data was removed and applied again (`npm run backup` first), so it is back to its starting state.
+
+**Tools:** the app's built-in browser cannot answer the app's "Are you sure?" boxes, so the WRITE steps ran in a Playwright browser. The SIP and ratings print checks used Chromium's print-to-PDF (the same print engine as the browser's print preview).
+
+**The three unverified items:**
+1. Group badge popup at the closest zoom: **not reachable with this data.** No two demo companies share a spot, so tapping a group always splits it. Grouping and splitting work (student map at 390 px: a "4" badge zoomed in to separate pins).
+2. Group badges on a real touch phone: **still unverified** (Chromium phone emulation only).
+3. SIP report print preview by eye: ✅ all 17 columns fit landscape A4 and the header repeats on page 2, but see F9.
+
+**⚠️ Would look odd to the panel** (no change made; each fix needs aike's OK):
+
+*Test leftovers in the live data (from earlier e2e and retest runs, not the demo data):*
+- F1. Names the panel would see: section **RETEST**, term **RETEST Term 2099** (term pickers on SIP, Reports and Ratings), **RETEST Department** (Settings), companies **RETEST Admin Company (synthetic)**, **RETEST OSPGE Company (synthetic)** and **Laguna Tech Startup Inc. (test)** (company picker, MOA list), student **Test New Student** (coordinator dashboard, students, grade sheet, SIP report), notifications "Retest Student Created submitted …" (coordinator dashboard).
+- F2. The only blank form (Practicum Intent Form) downloads as **RETEST-blank-intent-form.pdf**; the other 7 documents have no blank form.
+- ✅ F1 and F2 fixed 2026-12-08 (`npm run cleanup-test-data`, see docs/changes/2026-12-08-test-data-cleanup.md): the rows are gone and the Intent Form now has `Practicum-Intent-Form-sample.pdf` (synthetic sample, aike's choice). The 11 older October "(test)" rows (10 notifications and Elle's declined request) were deleted the same day on aike's OK.
+- F3. Seed students: Elle's intent form has waited for review since Oct 5; Gian is Deployed, "not yet qualified", has final grade P, and shows **212.5 of 300 h** on the dashboard but **87.5** approved hours on the SIP report (the cause of the difference is not checked; possibly approved plus waiting hours).
+
+*Hours for BSIT (pending institutional rule, matrix T-1b):*
+- F4. BSIT has no required hours in Settings ("Not yet known for BSIT"), so every BSIT intern sees **"596 / ? hours"**, the step "Required hours completed" never completes, and a finished BSIT student sees "Every step is done" next to "23 of 24" (the known odd text). POST-1 cannot be shown with a BSIT student. This is correct behavior for a pending rule; the hours must not be invented. Options: tell the hours and finish parts of the story with a BMMA or BSME student (480 h, verified in practice), and/or reword the "?" and the step text.
+- ✅ F4 handled 2026-12-08 (aike's choice "both"): POST-1 is shown with Tricia (BMMA, 480 h) in step 3.1; the app no longer says "Every step is done" while a step is open, says "Required hours not set for your program yet" for the hours step, and shows "596 hours" instead of "596 / ? hours" (docs/changes/2026-12-08-hours-not-set-texts.md).
+
+*Demo data texts:*
+- F5. Every demo company's description is "Synthetic demo company (defense demo data)." (student company list).
+- F6. Carmona's ratings page lists "Modern equipment, but trainees are often left without a task." twice.
+- F7. All of Teresa's companies are Visited, so the adviser map cannot show "partly" or "not yet visited" (MAP-4) with her; the adviser Forms page says no adviser forms are uploaded (DUR-20 shows only its empty state).
+- F8. Andrea (pre-practicum, no adviser) has no announcements on her dashboard.
+
+*Screens:*
+- F9. SIP report in print: narrow columns break words mid-word ("Deploye/d", "Endors/ed", "Stude/nt no.").
+- F10. Gabriel's rejected day (with the supervisor's reason) is near the bottom of a long list (Aug 31); the presenter has to scroll.
+- F11. Endorsement reference numbers jump (END-2026-0006 to END-2026-0027) because test runs used numbers.
+- F12. After a save, pages show a grey loading skeleton for 3 to 5 s (local server to the hosted database; the live site not timed).
+- F13. Known texts, confirmed: "Your coordinator will encode your final grade" next to "Final grade: P"; "Every step is done" at 23 of 24 (cause F4); "Log a day" offered on a Completed record (Wendell).
+
+*Not a problem (checked):*
+- Only 1 internship posting shows to a BSIT student: postings are per program and only open ones show (the demo has 1 open BSIT posting).
+- Maria's map shows one adviser color per pin; split and gray pins show on the admin's map (all programs).
+- Hannah is refused (403) on Gabriel's file; Gabriel is sent back to his dashboard from `/coordinator` (SEC-2). The uploaded PDF and the visit proof come back as the exact 606-byte file (SEC-1).

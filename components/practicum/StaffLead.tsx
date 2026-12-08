@@ -53,7 +53,7 @@ export function StaffLead({ b, todos, calm, extra }: { b: PlacementBundle; todos
           <>
             <p className="text-[28px] font-bold leading-none">
               {fmt(b.hours)}
-              <span className="text-base font-semibold text-white/70"> / {required ?? "?"} hours</span>
+              <span className="text-base font-semibold text-white/70">{required !== null ? ` / ${required} hours` : " hours"}</span>
             </p>
             <p className="mt-1.5 text-sm text-white/70">Approved by the company supervisor</p>
             <div className="mt-3 h-2 overflow-hidden rounded bg-white/15" role="img" aria-label={pct === null ? "Required hours not set" : `${pct} percent of required hours`}>

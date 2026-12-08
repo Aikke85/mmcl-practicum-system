@@ -14,6 +14,7 @@
     "backup": "node --env-file=.env.local scripts/backup.mjs",
     "uat-data": "node --env-file=.env.local scripts/uat-data.mjs",
     "demo-data": "node --experimental-strip-types --env-file=.env.local scripts/demo-data.mjs",
+    "cleanup-test-data": "node --experimental-strip-types --env-file=.env.local scripts/cleanup-test-data.mjs",
     "e2e": "playwright test"
   },
   "dependencies": {

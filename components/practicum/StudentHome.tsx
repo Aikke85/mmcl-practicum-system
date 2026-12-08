@@ -15,28 +15,8 @@ import type { Phase } from "@/lib/types";
  * then plain lists on white sheets instead of a stack of identical cards.
  */
 
-export type NextAction = { heading: string; why: string };
-
-/** The one thing the student should do next, from returned documents, open requirements and steps. */
-export function nextAction(b: PlacementBundle, current: Phase | undefined, returned: RequirementState[]): NextAction {
-  if (returned.length === 1) {
-    return { heading: `Re-upload your ${returned[0].requirement.title}`, why: "Your coordinator returned it. Fix what the remarks say and upload it again." };
-  }
-  if (returned.length > 1) {
-    return { heading: `Re-upload ${returned.length} returned documents`, why: "Your coordinator returned them. Fix what the remarks say and upload them again." };
-  }
-  const open = b.requirements.filter((r) => r.latest?.status !== "approved");
-  if (open.length) {
-    const waiting = open.filter((r) => r.latest?.status === "pending").length;
-    return {
-      heading: `Get your ${open.length} remaining requirement${open.length === 1 ? "" : "s"} approved`,
-      why: `${b.placement.final_grade ? "Upload the rest so your practicum record is complete." : "Your final grade unlocks once every requirement is approved."}${waiting ? ` ${waiting} ${waiting === 1 ? "is" : "are"} already waiting for review.` : ""}`,
-    };
-  }
-  const step = b.steps.find((s) => s.phase === current && !s.done);
-  if (step) return { heading: step.title, why: step.responsible ? `This is ticked by: ${step.responsible}.` : "This is the next step on your checklist." };
-  return { heading: "Every step is done", why: "Your coordinator will encode your final grade." };
-}
+export { nextAction, type NextAction } from "@/lib/next-action";
+import type { NextAction } from "@/lib/next-action";
 
 export function NowBlock({
   b,
@@ -81,7 +61,7 @@ export function NowBlock({
           <>
             <p className="text-[32px] font-bold leading-none">
               {b.hours % 1 ? b.hours.toFixed(1) : b.hours}
-              <span className="text-lg font-semibold text-white/70"> / {required ?? "?"} hours</span>
+              <span className="text-lg font-semibold text-white/70">{required !== null ? ` / ${required} hours` : " hours"}</span>
             </p>
             <p className="mt-2 text-sm text-white/70">Approved by your company supervisor</p>
             <div className="mt-4 h-2 overflow-hidden rounded bg-white/15" role="img" aria-label={pct === null ? "Required hours not set" : `${pct} percent of required hours`}>

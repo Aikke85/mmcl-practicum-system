@@ -28,7 +28,7 @@ Plain words, no tables, no commit-by-commit lists. Commit hashes only where they
 
 **Last time (date):** one or two lines on what the last session finished. Then "Unverified:" with at most 3 items. Use the words "verified" and "unverified" plainly.
 
-**Goal:** one line: Must requirements done out of 49 (from the scoreboard), and the next roadmap package with its requirement IDs.
+**Goal:** one line: Must requirements done out of the Must total (both from the scoreboard, section 5), and the next roadmap package with its requirement IDs.
 
 **Next:** the top 3 steps from the handoff on one or two lines, numbered. Mark ⏸ on any that wait on aike's decision or an institutional source.
 
