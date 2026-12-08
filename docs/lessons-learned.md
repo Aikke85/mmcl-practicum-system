@@ -140,3 +140,9 @@ Areas used: `git`, `sessions`, `build`, `database`, `tests`, `print`, `map`.
 - **Cause (verified):** the earlier "Yes, commit" was read as covering the next fix too; CLAUDE.md section 9 says each commit needs its own OK.
 - **Fix:** asked aike, committed after "Yes, commit".
 - **Rule:** ask before every commit, even when the previous one was approved minutes earlier.
+
+## 2026-12-09: Student pages froze on "Saving…" after an action that refreshed the same page (area: UI, Next.js)
+- **What happened:** a second "Withdraw request" in a row, and "Mark all read" on the student dashboard, saved the change but left the button on "Saving…"/"Marking…"; only a reload showed the result (student walkthrough finding 3). It slipped past the browser tests because they never repeat an action on the page it returns to.
+- **Cause (verified by experiment, internals not verified):** with `app/student/loading.tsx` (a route-level loading boundary), Next.js 15.5 does not apply the new page data that an action streams back for the page already open. The response arrived complete (checked in DevTools); the page applied it when it arrived in one piece, when the redirect went to a different address, and always once `loading.tsx` was removed (same script, with and without the file). `revalidatePath` and dropping the redirect did not help. Why the boundary blocks it inside Next.js could not be read here (node_modules is off limits).
+- **Fix:** removed `app/student/loading.tsx`; `tests/student-no-route-loading.test.ts` keeps it out. Cost: no grey placeholder while moving between student pages (the old page stays until the new one is ready, about 3.5 s on the dev database).
+- **Rule:** after any action, test it twice in a row on the page it returns to; a stuck "Saving…" with the database already updated points at the page's loading boundary first. Other roles still have their `loading.tsx` and are likely affected (not tested).
