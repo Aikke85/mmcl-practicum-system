@@ -55,7 +55,7 @@ Sync through GitHub: pull before work, push after. `.env.local` must be identica
 | `npx tsc --noEmit` | Exit 0 (2026-11-20). |
 | `npm run build` | Passed 2026-11-20 (PC working tree). |
 | `npm run lint` | 0 errors, 1 old warning (`<img>` in `app/endorsement/[id]/page.tsx`) (2026-11-20). |
-| `npm run e2e` (production build) | 2026-11-20: grade-sheet 9/9, students-monitoring 6/6, coordinator/export/signed-out parts of a11y + access 57/57, lifecycle 11/11. Other roles' a11y/forms tests not rerun since 2026-11-17 (unverified). |
+| `npm run e2e` (production build) | 2026-12-08: full suite, all 24 spec files, **300/300** in 46 min (`f8ec099`). Older lines in this table (2026-11-20) are kept for history; the same tree on 2026-12-08 also passed build, lint (0 errors, 1 old warning) and `npm test` 87/87. |
 
 Test in a normal browser window: the desktop app's browser pane pauses hidden pages and leaves them on "Loading…".
 
