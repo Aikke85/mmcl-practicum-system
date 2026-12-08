@@ -114,6 +114,8 @@ function weekdays(from, to) {
 function timeRecords(i, stage, start, end, today, detail) {
   const last = end < today ? end : addDays(today, -1);
   const days = weekdays(start, last);
+  // The rejected day is the last one already reviewed, so it shows near the top of the student's list (finding F10).
+  const rejectedIndex = days.findLastIndex((date) => date < addDays(today, -7));
   return days.map((date, n) => {
     const late = (n + i) % 9 === 4;
     const time_in = late ? "08:30" : "08:00";
@@ -121,7 +123,7 @@ function timeRecords(i, stage, start, end, today, detail) {
     const recent = stage === "during" && date >= addDays(today, -7);
     let status = recent ? "pending" : "approved";
     let review_reason = null;
-    if (detail === "rejected_day" && n === 10) {
+    if (detail === "rejected_day" && n === rejectedIndex) {
       status = "rejected";
       review_reason = "The time out does not match the company logbook. Please correct it and send it again.";
     }

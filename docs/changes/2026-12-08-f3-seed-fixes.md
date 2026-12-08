@@ -64,3 +64,9 @@ Requirement: PLT-4 (defense walkthrough). Each change on aike's OK, one at a tim
 - Test: the POST-7 test in `tests/e2e/coordinator-proofs.spec.ts` now prints at 1000 px wide and checks that no word is wider than its cell (a wrap after a hyphen is allowed) and the table fits. It failed on the old style ("Endorsed", "Deployed", "Student") and passes now.
 - Checks: POST-7 and POST-9 browser tests 3/3 on a local production build; `npx tsc --noEmit` OK; ESLint on both files OK; `npm run build` OK. Not seen by eye this time: the header repeating on page 2 (the table head was not changed).
 - Still left: student numbers, sections and dates can wrap at their hyphens ("2099-" / "0001", "2026-" / "08-17").
+
+## F10, same day: Gabriel's rejected day near the top of his list
+- Cause (verified): the plan rejected his 10th day (2026-08-31), and the student's time records list shows the newest week first, so the day sat about 14 weeks down.
+- Script: `scripts/demo-data-plan.mjs` now rejects the last day before the waiting (last 7 days) window, so it stays near the top whatever day the data is applied.
+- Database: Gabriel's 2026-08-31 row set to approved and 2026-11-30 to rejected with the same reason (both 8 h, already reviewed by Lorna). Approved hours still 596.0, waiting 39.5.
+- Checks: new unit test in `tests/demo-data.test.ts`; `npm test` 112/112. Not seen on Gabriel's page: signing in as him was not possible in this session; the order follows from the page's newest-week-first grouping.

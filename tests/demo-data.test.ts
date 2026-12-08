@@ -135,6 +135,15 @@ test("no company gets the same student comment twice, across terms (finding F6c)
   for (const [company, comments] of byCompany) assert.equal(new Set(comments).size, comments.length, company);
 });
 
+test("Gabriel's rejected day is his last reviewed day, near the top of his list (finding F10)", () => {
+  const gabriel = plan.students.find((s: { email: string }) => s.email.startsWith("2099demo.gabriel@"));
+  const rejected = gabriel.dtr.filter((d: { status: string }) => d.status === "rejected");
+  assert.equal(rejected.length, 1);
+  const reviewed = gabriel.dtr.filter((d: { status: string }) => d.status !== "pending").map((d: { date: string }) => d.date);
+  assert.equal(rejected[0].date, reviewed.at(-1));
+  assert.equal(rejected[0].date, "2026-11-30");
+});
+
 test("same input, same plan", () => {
   assert.deepEqual(buildDemoPlan(TODAY), plan);
 });
