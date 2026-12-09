@@ -56,7 +56,7 @@ export default async function EndorsementLetterPage(props: { params: Promise<{ i
         <p className="mt-6">Dear {e.recipient_name}:</p>
         <p className="mt-4">
           We are pleased to endorse <strong>{s.full_name}</strong>
-          {s.student_no ? ` (Student No. ${s.student_no})` : ""}, a student of the {p?.name ?? "institution"} program, for practicum training at{" "}
+          {s.student_no ? <> (Student No. <span className="whitespace-nowrap">{s.student_no}</span>)</> : ""}, a student of the {p?.name ?? "institution"} program, for practicum training at{" "}
           {e.company_name}.
         </p>
         <p className="mt-4">

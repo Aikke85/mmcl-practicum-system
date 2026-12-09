@@ -1,6 +1,7 @@
 import { Card } from "@/components/ui/Card";
 import { AccountForm } from "@/components/practicum/AccountForm";
 import { Pill } from "@/components/ui/Pill";
+import { KeepDraft } from "@/components/ui/KeepDraft";
 import { Button, Empty, Field, Flash, Input, Select, Table, Td, Textarea } from "@/components/ui/Form";
 import { listCompanies, listPrograms, listProfiles, listSections } from "@/lib/db";
 import { getCurrentTerm } from "@/lib/practicum";
@@ -55,6 +56,7 @@ export default async function AccountsPage(props: PageProps) {
 
         <Card title="Import students">
           <form action={importStudents} className="space-y-3">
+            <KeepDraft id="import" />
             <Field label="One student per line: full name, email, student number, section" hint="The section is optional and must already exist on the Sections page for this term.">
               <Textarea name="rows" rows={6} required placeholder={"Juan Dela Cruz, juan@example.com, 2022-100001, BSIT-4A"} />
             </Field>

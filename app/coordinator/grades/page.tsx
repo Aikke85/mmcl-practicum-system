@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Download } from "lucide-react";
 import { BUTTON, BUTTON_BASE } from "@/components/ui/button-styles";
 import { Card } from "@/components/ui/Card";
-import { Button, Empty, Input, Select, Table, Td } from "@/components/ui/Form";
+import { Button, Empty, Flash, Input, Select, Table, Td } from "@/components/ui/Form";
 import { GradeSheetSave } from "@/components/practicum/GradeSheetSave";
 import { saveGradeSheet } from "@/app/coordinator/actions";
 import { coordinatorGradeSheet, filterStudentRows } from "@/lib/coordinator";
@@ -49,6 +49,8 @@ export default async function CoordinatorGradesPage(props: PageProps) {
   );
 
   return (
+    <>
+    <Flash searchParams={searchParams} />
     <Card title={`Students (${rows.length})`} action={download}>
       <p className="mb-1 text-sm text-muted">
         {term ? `${term.name}. ` : ""}Final grades for every student in {me.role === "admin" ? "every program" : "your program"}. A grade can be set once every required document is approved; clearing one is
@@ -141,5 +143,6 @@ export default async function CoordinatorGradesPage(props: PageProps) {
         </form>
       )}
     </Card>
+    </>
   );
 }

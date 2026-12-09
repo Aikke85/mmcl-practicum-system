@@ -13,7 +13,7 @@ export function GradeSheetSave() {
           : 0;
         if (!changed) return; // nothing to confirm; the server answers "No grades changed."
         const n = `${changed} student${changed === 1 ? "" : "s"}`;
-        if (!window.confirm(`Save grades for ${n}? New grades are sent to the students right away.`)) event.preventDefault();
+        if (!window.confirm(`Save grades for ${n}? Each student is told right away when their grade is set, changed or removed.`)) event.preventDefault();
       }}
     >
       Save grades

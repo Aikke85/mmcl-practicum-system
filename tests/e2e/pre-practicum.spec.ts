@@ -113,7 +113,8 @@ test.describe("pre-practicum gaps", () => {
     expect((await student.request.get(href)).status()).toBe(200);
     await ctx.close();
 
-    // Unticking removes the tick and its scan.
+    // Unticking removes the tick and its scan; it asks first because a scan is attached (walk finding C5).
+    page.once("dialog", (d) => d.accept());
     const untick = await submit(page, page.getByRole("button", { name: `Mark as not done: ${step.title}` }));
     expect(untick.error, `server said: ${untick.error}`).toBeNull();
     const { data: left } = await db.from("student_stage_submission").select("submission_id").eq("placement_id", gian).eq("stage_id", step.id);

@@ -63,6 +63,11 @@ type NewUser = {
 
 /** Creates the Supabase Auth user, the users row and the role row. Returns an error message or null. */
 async function createUser(me: Profile, u: NewUser): Promise<string | null> {
+  const numberTaken = `Student number ${u.student_number} is already used by another account.`;
+  if (u.role === "student" && u.student_number) {
+    const { count } = await db().from("student").select("student_id", { count: "exact", head: true }).eq("student_number", u.student_number);
+    if (count) return numberTaken;
+  }
   const { data, error } = await db().auth.admin.createUser({ email: u.email, password: u.password, email_confirm: true });
   if (error || !data.user) return error?.message ?? "Could not create the account.";
   const id = data.user.id;
@@ -75,7 +80,7 @@ async function createUser(me: Profile, u: NewUser): Promise<string | null> {
   const { error: userError } = await db().from("users").insert({ user_id: id, name: u.name, email: u.email, role: u.role, status: "active" });
   if (userError) return rollback(userError.message);
 
-  let roleError: { message: string } | null = null;
+  let roleError: { message: string; code?: string } | null = null;
   if (u.role === "student") {
     ({ error: roleError } = await db()
       .from("student")
@@ -89,7 +94,8 @@ async function createUser(me: Profile, u: NewUser): Promise<string | null> {
   } else if (u.role === "admin") {
     ({ error: roleError } = await db().from("admin").insert({ user_id: id }));
   }
-  if (roleError) return rollback(roleError.message);
+  // 23505: another save took the same student number between the check above and this insert.
+  if (roleError) return rollback(roleError.code === "23505" && u.role === "student" ? numberTaken : roleError.message);
 
   if (u.role === "student") {
     const profile = await getProfile(id);
@@ -569,6 +575,8 @@ async function applyGrade(me: Profile, placementId: string, studentUserId: strin
   } else if (decision.kind === "clear") {
     const { error } = await db().from("final_grade").delete().eq("placement_id", placementId);
     if (error) return error.message;
+    // Owner decision 2026-12-09 (walk finding C7): the student's last "grade was encoded" notice must not stand alone.
+    if (decision.hadGrade) await notify([studentUserId], "Your practicum grade was removed. The coordinator will encode it again.", undefined, "/student");
   }
   return null;
 }

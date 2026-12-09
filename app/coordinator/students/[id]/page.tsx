@@ -112,7 +112,7 @@ export default async function CoordinatorStudentPage(props: PageProps & { params
             )}
           </form>
           <form action={updatePlacement} className="grid gap-3 md:grid-cols-3">
-            <KeepDraft id="placement" />
+            <KeepDraft id="placement" selects />
             <input type="hidden" name="placement_id" value={p.id} />
             <Field label="Status" hint="Set by hand; the official stage list is still pending.">
               <Select name="status" defaultValue={p.status}>

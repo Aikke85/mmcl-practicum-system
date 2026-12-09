@@ -21,8 +21,12 @@ test("the lock refuses a new grade, and a changed one, while documents are missi
 
 test("clearing a grade is allowed while locked; an unchanged grade is not touched", () => {
   const missing = ["Training Plan"];
-  assert.deepEqual(decideGrade({ ...base, missing, current: { grade: "P", notes: null }, next: { grade: "", notes: null } }), { kind: "clear" });
+  assert.deepEqual(decideGrade({ ...base, missing, current: { grade: "P", notes: null }, next: { grade: "", notes: null } }), { kind: "clear", hadGrade: true });
   assert.deepEqual(decideGrade({ ...base, missing, current: { grade: "P", notes: null }, next: { grade: "P", notes: null } }), { kind: "unchanged" });
+});
+
+test("notes on an empty grade clear nothing the student was told about (C7: no 'removed' notice)", () => {
+  assert.deepEqual(decideGrade({ ...base, current: { grade: null, notes: "old" }, next: { grade: "", notes: "" } }), { kind: "clear", hadGrade: false });
 });
 
 test("over the length cap is refused, at the cap is fine", () => {

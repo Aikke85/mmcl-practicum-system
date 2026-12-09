@@ -5,7 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 
 const SKIP = new Set(["hidden", "file", "password", "submit", "button", "radio", "checkbox", "select-one", "select-multiple"]);
 
-type TextField = HTMLInputElement | HTMLTextAreaElement;
+type TextField = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 
 /**
  * Keeps what someone typed in a form when the server sends them back with an error
@@ -15,8 +15,10 @@ type TextField = HTMLInputElement | HTMLTextAreaElement;
  * saved for this browser tab only (sessionStorage). If the page comes back with ?error=, they are
  * put back; after ?ok= they are forgotten. Hidden, file, password, radio, checkbox and select
  * fields are never stored, so no IDs, files or passwords are kept.
+ * With `selects`, single-choice dropdowns are kept too (for forms whose choices are ordinary
+ * records such as a company or an adviser); a saved choice comes back only if it is still listed.
  */
-export function KeepDraft({ id }: { id: string }) {
+export function KeepDraft({ id, selects = false }: { id: string; selects?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
   const pathname = usePathname();
   const params = useSearchParams();
@@ -28,7 +30,12 @@ export function KeepDraft({ id }: { id: string }) {
     const form = ref.current?.closest("form");
     if (!form) return;
     const fields = () =>
-      Array.from(form.elements).filter((e): e is TextField => (e instanceof HTMLInputElement || e instanceof HTMLTextAreaElement) && Boolean(e.name) && !SKIP.has(e.type));
+      Array.from(form.elements).filter(
+        (e): e is TextField =>
+          (e instanceof HTMLInputElement || e instanceof HTMLTextAreaElement || (selects && e instanceof HTMLSelectElement)) &&
+          Boolean(e.name) &&
+          (!SKIP.has(e.type) || (selects && e.type === "select-one")),
+      );
 
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
@@ -39,7 +46,13 @@ export function KeepDraft({ id }: { id: string }) {
         // After React finishes resetting the form that was just sent, put the text back.
         timer = setTimeout(() => {
           // What they typed wins over the page's default, e.g. the old text of a journal being fixed.
-          for (const field of fields()) if (field.name in values) field.value = values[field.name];
+          for (const field of fields()) {
+            if (!(field.name in values)) continue;
+            const value = values[field.name];
+            // A dropdown whose saved choice is no longer listed keeps the page's choice instead of going blank.
+            if (field instanceof HTMLSelectElement && !Array.from(field.options).some((o) => o.value === value)) continue;
+            field.value = value;
+          }
         }, 60);
       }
     } catch {
@@ -59,7 +72,7 @@ export function KeepDraft({ id }: { id: string }) {
       form.removeEventListener("submit", save);
       if (timer) clearTimeout(timer);
     };
-  }, [key, error, ok]);
+  }, [key, error, ok, selects]);
 
   return <span ref={ref} hidden />;
 }

@@ -1,5 +1,6 @@
 import { Check, Circle, Paperclip } from "lucide-react";
 import { Bar } from "@/components/ui/Bar";
+import { ConfirmSubmit } from "@/components/ui/ConfirmSubmit";
 import { Empty } from "@/components/ui/Form";
 import { Pill } from "@/components/ui/Pill";
 import { OJT_TYPE_LABEL, PHASES, PHASE_LABEL, STATUS_LABEL, STATUS_TONE } from "@/lib/constants";
@@ -118,7 +119,8 @@ function StepList({
               <input type="hidden" name="placement_id" value={placementId} />
               <input type="hidden" name="step_id" value={s.id} />
               <input type="hidden" name="done" value={s.manual ? "0" : "1"} />
-              <button
+              <ConfirmSubmit
+                confirm={s.manual && s.scan ? `Mark "${s.title}" as not done? Its attached scan will be deleted.` : undefined}
                 title={s.manual ? "Mark as not done" : "Mark as done"}
                 aria-label={`${s.manual ? "Mark as not done" : "Mark as done"}: ${s.title}`}
                 aria-pressed={s.done}
@@ -127,7 +129,7 @@ function StepList({
                 }`}
               >
                 {s.done && <Check size={11} />}
-              </button>
+              </ConfirmSubmit>
             </form>
           ) : s.done ? (
             <Check size={16} className="mt-0.5 shrink-0 text-success" />
@@ -151,9 +153,13 @@ function StepList({
                   <form action={scanActions.remove}>
                     <input type="hidden" name="placement_id" value={placementId} />
                     <input type="hidden" name="step_id" value={s.id} />
-                    <button className="min-h-6 text-muted underline hover:text-brand" aria-label={`Remove scan: ${s.title}`}>
+                    <ConfirmSubmit
+                      confirm={`Remove the scan from "${s.title}"? The file will be deleted; the step stays ticked.`}
+                      className="min-h-6 text-muted underline hover:text-brand"
+                      aria-label={`Remove scan: ${s.title}`}
+                    >
                       Remove
-                    </button>
+                    </ConfirmSubmit>
                   </form>
                 )}
               </div>

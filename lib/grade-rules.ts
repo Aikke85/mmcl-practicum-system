@@ -10,7 +10,8 @@ export type GradeRefusal = "too_long" | "locked" | "not_coordinator";
 export type GradeDecision =
   | { kind: "unchanged" }
   | { kind: "set"; grade: string; notes: string | null; isNewGrade: boolean }
-  | { kind: "clear" }
+  /** `hadGrade`: a grade was removed (the student is told), not only notes on an empty grade. */
+  | { kind: "clear"; hadGrade: boolean }
   | { kind: "refused"; reason: GradeRefusal; message: string };
 
 /**
@@ -38,7 +39,7 @@ export function decideGrade(input: {
     return refuse("locked", `The final grade stays locked until every requirement is approved. Still missing: ${input.missing.join(", ")}.`);
   }
   if (!input.canEncode) return refuse("not_coordinator", "Only the program's practicum coordinator can encode the final grade.");
-  return grade ? { kind: "set", grade, notes, isNewGrade: grade !== input.current.grade } : { kind: "clear" };
+  return grade ? { kind: "set", grade, notes, isNewGrade: grade !== input.current.grade } : { kind: "clear", hadGrade: input.current.grade !== null };
 }
 
 function refuse(reason: GradeRefusal, message: string): GradeDecision {
