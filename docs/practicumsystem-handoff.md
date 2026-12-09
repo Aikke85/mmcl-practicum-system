@@ -19,7 +19,15 @@ Roadmap package 10, **Defense walkthrough** (PLT-4), ⚠️: one role at a time.
 - Checks on this tree: build OK, lint 0 errors (1 old warning), `npm test` 123/123, e2e `review-proofs` + `lifecycle` + `access` 57/57.
 
 ## 3. Next, in order
-1. **Company Supervisor walkthrough** (role `hte`, `app/hte/`), same method. Leads: `app/hte/loading.tsx` may freeze same-page actions (ask aike before removing); the supervisor's "rejected a weekly journal" notice doesn't name the week (like A5).
+1. **Company Supervisor walkthrough** (role `hte`, `app/hte/`). Leads: `app/hte/loading.tsx` may freeze same-page actions (ask aike before removing); the supervisor's "rejected a weekly journal" notice doesn't name the week (like A5). Method (as in `docs/changes/2026-12-10-adviser-hand-walk.md`):
+   1. Production build on port 3000 (preview `prod-local`); never `next dev` while building.
+   2. Make a throwaway student (`2099test.…@live.mcl.edu.ph`, number 2099-99xx) placed with the demo supervisor; add its email to `scripts/cleanup-test-data.mjs`.
+   3. Sign in yourself and announce each sign-in in bold (role, email, host); never write the password in chat or files.
+   4. One function at a time from the supervisor menu: try the normal path, then the refusals (wrong input, future dates, wrong order). Record each finding as H1, H2… with what the user sees.
+   5. Fix, rebuild, re-test the finding in the browser; run the related e2e specs, `npm run build`, `npm run lint`, `npm test`.
+   6. Write `docs/changes/<date>-supervisor-hand-walk.md` (summary table, findings, re-test evidence, checks, cleanup).
+   7. Clean up: `npm run backup`, `cleanup-test-data` (dry run, then `--apply`, dry run shows 0), delete notices to demo accounts by `created_at`, remove proof files from the `documents` bucket, put `endorsement_counter` back to 25.
+   8. Commit on `feature/coordinator` and push only on aike's OK.
 2. OSPGE staff and admin walkthroughs; `app/messages/loading.tsx` and `app/faq/loading.tsx` remain.
 3. ⏸ **aike:** upload the 7 missing blank forms and adviser forms (Settings) before the defense; F12 live timing; F13 texts; Checklist "Send" test.
 4. Final script and dry run 2 on the live site and a **real phone** (PLT-4 Done means).
