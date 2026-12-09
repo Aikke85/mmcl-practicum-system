@@ -26,7 +26,7 @@ Sync through GitHub: pull before work, push after. `.env.local` must be identica
 
 ## Live site (Vercel)
 
-- URL: https://mmcl-practicum-system.vercel.app (Vercel project `mmcl-practicum-system`). Production branch: `feature/coordinator`. Checked 2026-12-02: `15fb9eb`, Ready.
+- URL: https://mmcl-practicum-system.vercel.app (Vercel project `mmcl-practicum-system`). Production branch: `feature/coordinator`. Checked 2026-12-02: `15fb9eb`, Ready. 2026-12-09: the live site serves `be8320d`'s student pages (no student loading placeholder in the HTML, coordinator still has one; checked from the site, not the Vercel dashboard).
 
 ## Database (Supabase project `practicum-dev`)
 
