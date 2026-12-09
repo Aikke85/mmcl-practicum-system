@@ -333,7 +333,8 @@ export async function submitJournal(_prev: FormState, form: FormData): Promise<F
   );
   const ids = await assignedUserIds(placement);
   await audit(me, "journal.submit", "daily_journal", existing?.journal_id ?? null, { week_date: weekDate });
-  await notify([ids.adviser], `${me.full_name} submitted a weekly journal`, `Week of ${formatDate(weekDate)}`, `/faculty/students/${placement.id}`);
+  // Adviser walk A4: with a supervisor, the adviser is told when the supervisor approves the week (app/hte/actions.ts).
+  if (!placement.supervisor_id) await notify([ids.adviser], `${me.full_name} submitted a weekly journal`, `Week of ${formatDate(weekDate)}`, `/faculty/students/${placement.id}`);
   await notify([ids.supervisor], `${me.full_name} submitted a weekly journal`, `Week of ${formatDate(weekDate)}`, `/hte/trainees/${placement.id}`);
   done(back, "Journal submitted.");
 }

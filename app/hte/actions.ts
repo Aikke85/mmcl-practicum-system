@@ -170,14 +170,14 @@ export async function recordAttendance(form: FormData) {
 export async function verifyJournal(form: FormData) {
   const placementId = str(form, "placement_id");
   const back = `/hte/trainees/${placementId}`;
-  const { me, placement, student } = await supervisorPlacement(placementId, back);
+  const { me, placement, student, adviserUserId } = await supervisorPlacement(placementId, back);
   const id = str(form, "journal_id");
   const decision = str(form, "undo") === "1" ? "pending" : str(form, "decision") || "approved";
   if (!["approved", "rejected", "pending"].includes(decision)) fail(back, "Choose approve or reject.");
   const reason = decision === "pending" ? null : optional(form, "reason");
   // Owner decision C1 (2026-11-16): a rejection must say why.
   if (decision === "rejected" && !reason) fail(back, "Give a reason for rejecting this journal, so the student knows what to fix.");
-  const { data: journal } = await db().from("daily_journal").select("status").eq("journal_id", id).eq("placement_id", placement.id).maybeSingle();
+  const { data: journal } = await db().from("daily_journal").select("status, week_date").eq("journal_id", id).eq("placement_id", placement.id).maybeSingle();
   if (!journal) fail(back, "Journal not found.");
   if (journal.status === "acknowledged") fail(back, "The adviser already acknowledged this week, so it can't be changed here. Contact the adviser.");
   const { error } = await db()
@@ -193,6 +193,10 @@ export async function verifyJournal(form: FormData) {
   if (error) fail(back, error.message);
   await audit(me, `journal.rep_${decision}`, "daily_journal", id);
   if (decision === "rejected") await notify([student.id], "Your supervisor rejected a weekly journal", reason ?? undefined, "/student/reports");
+  // Adviser walk A4 (2026-12-10): the adviser acts only after this approval, so this is when they are told.
+  if (decision === "approved" && journal.status === "submitted") {
+    await notify([adviserUserId], `${student.full_name}'s weekly journal is ready for your review`, `Week of ${formatDate(journal.week_date)}`, `/faculty/students/${placement.id}#journal-${id}`);
+  }
   done(`${back}#journal-${id}`, decision === "pending" ? "Decision removed." : `Journal ${decision}.`);
 }
 

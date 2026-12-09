@@ -6,8 +6,9 @@ import { requireRole } from "@/lib/auth";
 import { announce, audit, notify } from "@/lib/audit";
 import { encryptBytes } from "@/lib/crypto";
 import { readUpload } from "@/lib/files";
-import { check, done, fail, optional, str } from "@/lib/flash";
+import { check, done, fail, formatDate, optional, str } from "@/lib/flash";
 import { getCurrentTerm, staffUserIdsFor } from "@/lib/practicum";
+import { todayManila } from "@/lib/time";
 import type { Placement, Profile } from "@/lib/types";
 
 async function adviserPlacement(placementId: string, back: string): Promise<{ me: Profile; placement: Placement; student: Profile }> {
@@ -29,7 +30,7 @@ export async function reviewJournal(form: FormData) {
   if (decision === "returned" && !remarks) fail(back, "Add a remark explaining what to fix.");
 
   const journalId = str(form, "journal_id");
-  const { data: journal } = await db().from("daily_journal").select("status, rep_status").eq("journal_id", journalId).eq("placement_id", placement.id).maybeSingle();
+  const { data: journal } = await db().from("daily_journal").select("status, rep_status, week_date").eq("journal_id", journalId).eq("placement_id", placement.id).maybeSingle();
   if (!journal) fail(back, "Journal not found.");
   if (journal.status !== "submitted") fail(back, "That journal was already reviewed.");
   // Working decision (A3, 2026-11-06): when the student has an company supervisor, the
@@ -45,7 +46,9 @@ export async function reviewJournal(form: FormData) {
     .eq("placement_id", placement.id);
   if (error) fail(back, error.message);
   await audit(me, `journal.${decision}`, "daily_journal", journalId);
-  await notify([student.id], decision === "acknowledged" ? "Your weekly journal was acknowledged" : "Your weekly journal was returned", remarks ?? undefined, "/student/reports");
+  // Adviser walk A5: the notice names the week, so the student knows which one.
+  const week = formatDate(journal.week_date);
+  await notify([student.id], decision === "acknowledged" ? `Your journal for the week of ${week} was acknowledged` : `Your journal for the week of ${week} was returned`, remarks ?? undefined, "/student/reports");
   done(back, decision === "acknowledged" ? "Journal acknowledged." : "Journal returned to the student.");
 }
 
@@ -58,6 +61,8 @@ export async function logVisit(form: FormData) {
   const observations = str(form, "observations");
   const endorse = str(form, "endorse_next_batch") || "undecided";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(visitDate)) fail(back, "Enter the visit date.");
+  // Adviser walk A6: a visit is logged after it happens (same rule as the time record and the journal).
+  if (visitDate > todayManila()) fail(back, "The visit date can't be in the future. Log the visit after it happens.");
   if (!["on-site", "online", "phone"].includes(mode)) fail(back, "Choose how the visit was done.");
   if (observations.length < 10) fail(back, "Write your observations.");
   if (!["yes", "no", "undecided"].includes(endorse)) fail(back, "Choose a recommendation.");

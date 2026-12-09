@@ -12,6 +12,7 @@ import { requireRole } from "@/lib/auth";
 import { loadPlacementBundle } from "@/lib/practicum";
 import { adviserCanReview } from "@/lib/journal-review";
 import { formatDate, type PageProps } from "@/lib/flash";
+import { todayManila } from "@/lib/time";
 import type { Journal } from "@/lib/types";
 import { logVisit, reviewJournal, submitAdviserEvaluation } from "@/app/faculty/actions";
 
@@ -103,7 +104,7 @@ export default async function FacultyStudentPage(props: PageProps & { params: Pr
               <KeepDraft id="visit" />
               <input type="hidden" name="placement_id" value={b.placement.id} />
               <Field label="Visit date">
-                <Input type="date" name="visit_date" required />
+                <Input type="date" name="visit_date" required max={todayManila()} />
               </Field>
               <Field label="How">
                 <Select name="mode" defaultValue="on-site">
@@ -130,8 +131,8 @@ export default async function FacultyStudentPage(props: PageProps & { params: Pr
                   <option value="undecided">Undecided</option>
                 </Select>
               </Field>
-              <Field label="Proof of visit (optional)" hint="Photo, screenshot or PDF.">
-                <Input type="file" name="proof" accept=".pdf,.jpg,.jpeg,.png" />
+              <Field label="Proof of visit (optional)" hint="Photo, screenshot, PDF or Word file.">
+                <Input type="file" name="proof" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" />
               </Field>
               <div className="sm:col-span-2">
                 <Button>Save visit</Button>
