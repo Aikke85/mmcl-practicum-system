@@ -39,6 +39,7 @@ Test-side note: Playwright's `page.waitForFunction` is refused by the app's Cont
 - `npm run backup` first (`../backups`, 2026-12-09).
 - `scripts/cleanup-test-data.mjs`: added the test student's email. Dry run: 1 account, 1 student, 1 placement, 0 uploads, 1 notification ("Your practicum adviser was assigned"). Applied on aike's OK; the dry run after shows 0.
 - Checked after (read-only): no `users` row, sign-in account or notification naming the test student; no WALK-TEST section; `endorsement_counter` 2026 = 25. `audit_log` rows are kept, as in earlier cleanups.
+- Missed by the script and the name check, found later by the adviser session: the demo adviser's unread "1 practicum student was assigned to you" (link `/faculty`, from the walkthrough's adviser assignment; it names no student or placement). Deleted by id on aike's OK; 0 such notices left.
 - Already gone: the temporary section WALK-TEST (test) (deleted by the walkthrough itself).
 
 ## Checks

@@ -33,4 +33,9 @@ This ran at the same time as the coordinator walkthrough in another session, whi
 
 ## Cleanup
 
-Pending aike's OK: the test student 2099-9904 (account, sign-in, placement, 4 journals, 2 visits with 1 stored proof file, notifications to the student and to the coordinator staff about its P/F/C). The adviser's 31 unread notifications were already restored. The 2026 letter counter was not touched (still 25).
+Done on aike's OK (2026-12-09):
+- `npm run backup` first (`../backups`, 2026-12-09).
+- `scripts/cleanup-test-data.mjs`: added the test student's email. Dry run: 1 account, 1 student, 1 placement, 0 uploads, 21 notifications (the student's own, and the "Adviser evaluation for …" notices to staff from the three runs). Applied; journals and visits went with the placement.
+- The script does not remove a test placement's visit proof files: the 3 files left by the three runs (`<placement>/visit-*.bin`) were removed from the `documents` bucket by a one-off script (not kept).
+- Checked after (read-only): no `users` row, sign-in account, student, placement, journal, visit, notification or stored file of the test student; `endorsement_counter` 2026 = 25. The adviser's 31 unread notifications were restored by the spec after each run. `audit_log` rows are kept, as in earlier cleanups.
+- Not ours: one new unread "1 practicum student was assigned to you" for the demo adviser at 20:36, after the last adviser run (that spec set the adviser in the database, which sends no notice); likely the coordinator session's `lifecycle.spec.ts` run. Left as it is.
