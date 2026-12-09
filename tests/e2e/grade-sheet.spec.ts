@@ -43,8 +43,15 @@ async function save(page: Page) {
   return { ok: u.searchParams.get("ok"), error: u.searchParams.get("error") };
 }
 
+// Clearing a grade tells the student (walk finding C7); these notices go to the demo student Gian.
+const REMOVED = "Your practicum grade was removed. The coordinator will encode it again.";
+const FILE_START = new Date().toISOString();
+
 test.describe("coordinator grade sheet", () => {
   test.beforeEach(async ({ page }) => signIn(page, "coordinator"));
+  test.afterAll(async () => {
+    await db.from("notification").delete().eq("title", REMOVED).gte("created_at", FILE_START);
+  });
 
   test("shows one row per own-program student with the evaluation columns", async ({ page }) => {
     await page.goto("/coordinator/grades");
@@ -78,6 +85,8 @@ test.describe("coordinator grade sheet", () => {
       expect((await db.from("final_grade").select("placement_id, letter_grade").neq("placement_id", gian)).data).toEqual(others);
       const { data: logs } = await db.from("audit_log").select("entity_id, details").eq("action", "placement.grade").eq("actor_email", ACCOUNTS.coordinator).gte("created_at", since);
       expect(logs?.map((l) => l.entity_id)).toEqual([gian]);
+      const { data: told } = await db.from("notification").select("notification_id").eq("title", REMOVED).gte("created_at", since);
+      expect(told, "the student is told the grade was removed (C7)").toHaveLength(1);
 
       // The student's page shows the change.
       await page.goto(`/coordinator/students/${gian}`);

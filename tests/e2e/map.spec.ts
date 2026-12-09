@@ -145,9 +145,18 @@ test("assigning from a pin colors it", async ({ page }) => {
   const termId = await currentTermId();
   const { data: alreadyUnassigned } = await db.from("placement").select("placement_id").eq("term_id", termId).eq("hte_id", original!.hte_id).is("adviser_id", null).neq("status", "withdrawn");
   const restore = (alreadyUnassigned ?? []).map((p) => p.placement_id as string);
+  const started = new Date().toISOString();
   undoAssign = async () => {
     await db.from("placement").update({ adviser_id: original!.adviser_id }).eq("placement_id", DEMO.gian);
     if (restore.length) await db.from("placement").update({ adviser_id: null }).in("placement_id", restore);
+    // The assignment notifies the students and the adviser; those notices name no student, so a cleanup
+    // script cannot find them later (walk finding C4: 14 had piled up on the demo adviser).
+    await db
+      .from("notification")
+      .delete()
+      .in("title", ["Your practicum adviser was assigned", "1 practicum student was assigned to you"])
+      .gte("created_at", started);
+    await db.from("notification").delete().like("title", "% practicum students were assigned to you").gte("created_at", started);
   };
   {
     await db.from("placement").update({ adviser_id: null }).eq("placement_id", DEMO.gian);
