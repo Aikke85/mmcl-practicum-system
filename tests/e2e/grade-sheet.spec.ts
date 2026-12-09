@@ -1,5 +1,6 @@
 // The coordinator's class grade sheet (/coordinator/grades, 2026-11-20). It changes one live demo
-// grade (Gian's, cleared then restored exactly as it was) and tries forged saves that must be refused.
+// grade (Gian's: a temporary "(test)" grade is seeded, cleared through the page, then his row is
+// restored exactly as it was) and tries forged saves that must be refused.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { ACCOUNTS, DEMO, db, signIn } from "./helpers";
@@ -15,6 +16,20 @@ async function gradeRow(placementId: string) {
 async function restore(placementId: string, before: Record<string, unknown> | null) {
   if (before) await db.from("final_grade").upsert(before, { onConflict: "placement_id" });
   else await db.from("final_grade").delete().eq("placement_id", placementId);
+}
+
+/**
+ * Gives a placement a temporary grade so the test has one to clear (the demo leaves Gian ungraded:
+ * his documents are not all approved, and a locked student without a grade has a disabled field).
+ * The test's restore() removes it again.
+ */
+async function seedGrade(placementId: string) {
+  const { data: me } = await db.from("users").select("user_id").eq("email", ACCOUNTS.coordinator).single();
+  const { data: coord } = await db.from("practicum_coordinator").select("coordinator_id").eq("user_id", me!.user_id).single();
+  const { error } = await db
+    .from("final_grade")
+    .upsert({ placement_id: placementId, coordinator_id: coord!.coordinator_id, letter_grade: "2.00", notes: "(test) seeded by grade-sheet.spec.ts" }, { onConflict: "placement_id" });
+  if (error) throw error;
 }
 
 async function save(page: Page) {
@@ -49,6 +64,7 @@ test.describe("coordinator grade sheet", () => {
     const others = (await db.from("final_grade").select("placement_id, letter_grade").neq("placement_id", gian)).data;
     const since = new Date().toISOString();
     try {
+      await seedGrade(gian);
       await page.goto("/coordinator/grades");
       const input = page.getByRole("textbox", { name: /^Final grade for Gian Student/ });
       await expect(input).toBeEnabled(); // locked, but a grade exists: clearing is allowed
@@ -75,13 +91,16 @@ test.describe("coordinator grade sheet", () => {
   });
 
   test("a forged grade for a locked student is refused and the others still save", async ({ page }) => {
+    const gianBefore = await gradeRow(gian);
+    await seedGrade(gian);
     await page.goto("/coordinator/grades");
     const bea = page.getByRole("textbox", { name: /^Final grade for Bea Student/ });
-    await expect(bea).toBeDisabled();
-    const id = (await bea.getAttribute("name"))!.slice("grade:".length);
-    const before = await gradeRow(id);
-    const gianBefore = await gradeRow(gian);
+    let id = "";
+    let before: Record<string, unknown> | null = null;
     try {
+      await expect(bea).toBeDisabled();
+      id = (await bea.getAttribute("name"))!.slice("grade:".length);
+      before = await gradeRow(id);
       // Skip the browser's lock: enable the field and type a grade, as a hand-made request would.
       await bea.evaluate((el: HTMLInputElement) => {
         el.disabled = false;
@@ -98,7 +117,7 @@ test.describe("coordinator grade sheet", () => {
       expect(await gradeRow(id)).toEqual(before);
       expect(await gradeRow(gian)).toBeNull();
     } finally {
-      await restore(id, before);
+      if (id) await restore(id, before);
       await restore(gian, gianBefore);
     }
     console.log(`LIVE-DATA Bea final_grade before=${JSON.stringify(before)} after=${JSON.stringify(await gradeRow(id))}`);

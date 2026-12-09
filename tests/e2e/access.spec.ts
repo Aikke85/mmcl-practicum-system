@@ -141,9 +141,20 @@ test.describe("server actions called directly", () => {
   test("a coordinator can't tick a document step (bug B1)", async ({ page }) => {
     await signIn(page, "coordinator");
     const { db } = await import("./helpers");
-    const { data: stage } = await db.from("pre_deployment_stage").select("stage_id").eq("requires_file", true).eq("active", true).limit(1).single();
+    // Gian's own placement and a document step that applies to his program (the test once used a
+    // hardcoded placement that the demo data no longer has).
+    const { data: p } = await db.from("placement").select("student:student_id(program_id)").eq("placement_id", gian).single();
+    const programId = (p!.student as unknown as { program_id: string }).program_id;
+    const { data: stage } = await db
+      .from("pre_deployment_stage")
+      .select("stage_id")
+      .eq("requires_file", true)
+      .eq("active", true)
+      .or(`program_id.is.null,program_id.eq.${programId}`)
+      .limit(1)
+      .single();
     const id = await actionId(page, `/coordinator/students/${gian}`, "step_id");
-    const q = await post(page, `/coordinator/students/${gian}`, id!, { placement_id: "2aad5b7d-81a1-4f76-abff-22dfddd9053c", step_id: stage!.stage_id, done: "1" });
+    const q = await post(page, `/coordinator/students/${gian}`, id!, { placement_id: gian, step_id: stage!.stage_id, done: "1" });
     expect(q.get("error")).toContain("document");
   });
 });
