@@ -1,6 +1,6 @@
 // The whole practicum for one synthetic student, through the real UI, across all six roles.
 // Every step checks the database. Creates UAT-TEST records only and deletes them at the end.
-// Note: issuing a letter uses up one endorsement reference number (END-YYYY-NNNN).
+// Issuing a letter uses one endorsement reference number (END-YYYY-NNNN); afterAll puts the counter back.
 import path from "node:path";
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 import { db, expectSaved, formWith, makePdf, pick, PASSWORD, signIn, submit, type Role } from "./helpers";
@@ -38,15 +38,37 @@ async function fill(form: Locator, values: Record<string, string>) {
 }
 const rowForm = (p: Page, field: string, value: string) => p.locator("form").filter({ has: p.locator(`input[name=${field}][value="${value}"]`) });
 
+// The letter this test issues raises endorsement_counter for the year; cleanupUat deletes the letter
+// but not the counter. Remember it here and put it back afterwards (lessons-learned 2026-12-09).
+const letterYear = Number(new Intl.DateTimeFormat("en", { timeZone: "Asia/Manila", year: "numeric" }).format(new Date()));
+let counterBefore: number | null = null;
+
+async function restoreCounter() {
+  const { data: refs } = await db.from("student_hte_preference").select("reference_no").like("reference_no", `END-${letterYear}-%`);
+  const highest = Math.max(0, ...(refs ?? []).map((r) => Number(String(r.reference_no).split("-")[2]) || 0));
+  if (counterBefore === null) {
+    if (highest === 0) await db.from("endorsement_counter").delete().eq("year", letterYear);
+    return;
+  }
+  // Only lower it when no letter still uses a number above the old value (someone else issued one meanwhile).
+  if (highest <= counterBefore) await db.from("endorsement_counter").update({ last_no: counterBefore }).eq("year", letterYear);
+  else console.log(`LIVE-DATA endorsement_counter ${letterYear} left as is: a letter END-${letterYear}-${highest} exists above ${counterBefore}`);
+  const { data: now } = await db.from("endorsement_counter").select("last_no").eq("year", letterYear).maybeSingle();
+  console.log(`LIVE-DATA endorsement_counter ${letterYear} before=${counterBefore} after=${now?.last_no ?? null}`);
+}
+
 test.beforeAll(async ({ browser: b }) => {
   expect(PASSWORD, "set E2E_PASSWORD").not.toBe("");
   browser = b;
   await cleanupUat(); // in case an earlier run was cut short
+  const { data } = await db.from("endorsement_counter").select("last_no").eq("year", letterYear).maybeSingle();
+  counterBefore = (data?.last_no as number | undefined) ?? null;
 });
 
 test.afterAll(async () => {
   for (const p of pages.values()) await p.context().close();
   await cleanupUat();
+  await restoreCounter();
 });
 
 test("OSPGE adds a partner company, then its active MOA on the MOA page", async () => {
