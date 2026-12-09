@@ -9,6 +9,7 @@ import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { getCurrentTerm, hoursPercent } from "@/lib/practicum";
 import { listPlacements } from "@/lib/lists";
+import { adviserCanReview } from "@/lib/journal-review";
 import type { PageProps } from "@/lib/flash";
 
 export const dynamic = "force-dynamic";
@@ -21,12 +22,18 @@ export default async function FacultyHome(props: PageProps) {
   const ids = rows.map((r) => r.id);
   const [{ data: pending }, { data: visits }] = ids.length
     ? await Promise.all([
-        db().from("daily_journal").select("placement_id").in("placement_id", ids).eq("status", "submitted"),
+        db().from("daily_journal").select("placement_id, status, rep_status").in("placement_id", ids).eq("status", "submitted"),
         db().from("progress_report").select("placement_id").in("placement_id", ids),
       ])
     : [{ data: [] }, { data: [] }];
+  // Only weeks the adviser can act on now (supervisor first), as on the student page (finding A2).
+  const hasSupervisor = new Map(rows.map((r) => [r.id, Boolean(r.supervisor_id)]));
   const pendingBy = new Map<string, number>();
-  for (const r of pending ?? []) pendingBy.set(r.placement_id as string, (pendingBy.get(r.placement_id as string) ?? 0) + 1);
+  for (const r of pending ?? []) {
+    const id = r.placement_id as string;
+    if (!adviserCanReview(r as { status: string; rep_status: string }, hasSupervisor.get(id) ?? false)) continue;
+    pendingBy.set(id, (pendingBy.get(id) ?? 0) + 1);
+  }
   const visited = new Set((visits ?? []).map((v) => v.placement_id as string));
 
   return (

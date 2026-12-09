@@ -10,6 +10,7 @@ import { EmptyLine, FormSheet, Sheet, StatusText, type Tone } from "@/components
 import { listCriteria } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { loadPlacementBundle } from "@/lib/practicum";
+import { adviserCanReview } from "@/lib/journal-review";
 import { formatDate, type PageProps } from "@/lib/flash";
 import type { Journal } from "@/lib/types";
 import { logVisit, reviewJournal, submitAdviserEvaluation } from "@/app/faculty/actions";
@@ -34,7 +35,7 @@ export default async function FacultyStudentPage(props: PageProps & { params: Pr
 
   const hasSupervisor = Boolean(b.placement.supervisor_id);
   const placed = Boolean(b.company);
-  const toReview = b.journals.filter((j) => j.status === "submitted" && weekStatus(j, hasSupervisor).yourTurn);
+  const toReview = b.journals.filter((j) => adviserCanReview(j, hasSupervisor));
   const todos: Todo[] = [
     ...toReview.map((j) => ({ label: `Review the journal for the week of ${formatDate(j.week_date)}`, href: `#journal-${j.id}` })),
     ...(placed && b.visits.length === 0 ? [{ label: "Log your first company visit", href: "#visits" }] : []),
