@@ -28,6 +28,7 @@ const must = (res, what) => {
 const EMAILS = [
   "2099tnstudent@live.mcl.edu.ph", "retest.created@example.com", "retest.one@example.com", "retest.two@example.com",
   "2099test.walkthrough@live.mcl.edu.ph", // student walkthrough 2026-12-08 (Walkthrough Student (test), 2099-9901)
+  "2099test.walkthrough2@live.mcl.edu.ph", // student walkthrough 2026-12-09 (Walkthrough Student 2 (test), 2099-9902)
 ];
 const COMPANIES = ["RETEST Admin Company (synthetic)", "RETEST OSPGE Company (synthetic)", "Laguna Tech Startup Inc. (test)"];
 const DEPARTMENT_CODE = "RTST";

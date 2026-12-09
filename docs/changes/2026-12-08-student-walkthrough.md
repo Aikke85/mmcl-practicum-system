@@ -69,3 +69,31 @@ Notifications: listed newest first on the dashboard ("From your school"), with M
 **Not tested:** announcements (posting one would notify the demo students); the server refusing a grade while documents are missing (the rule has unit tests); two endorsement requests in a row after the fix (the test student was already placed).
 
 **For the other roles' walkthroughs (noted, not fixed):** coordinator, adviser, supervisor, FAQ and messages pages each have their own `loading.tsx`, so their "Mark all read" and repeated actions likely freeze the same way.
+
+## Remaining student checks (2026-12-09, after the push of `be8320d`)
+
+1. **Full browser suite** (`npm run e2e`, production build of `be8320d`, dev database): **300 passed, 3 failed, none caused by the student commits** (they touch no coordinator or grade code: `git diff --stat 458025b be8320d`). All 3 are stale test data after the 2026-12-08 demo-data changes:
+   - `grade-sheet.spec.ts` "saving one changed grade…" and "a forged grade for a locked student…" expect Gian to already have a grade; F3 removed Gian's leftover grade P (DB: Gian has no `final_grade` row).
+   - `access.spec.ts` "a coordinator can't tick a document step (bug B1)" posts a hardcoded placement id `2aad5b7d-…` that no longer exists, so the server answers "outside your program" before the document check. The server still refuses; the test no longer proves the document rule.
+   - Coordinator-side test fixes, not done here (student-only scope). Checked after the run: no leftover grade for Gian or Bea, no UAT-TEST users.
+   - F12 lines from the same run (local production build): student pages first byte about 1.9 to 2.1 s; coordinator pages first byte about 0.5 s and loaded at about 1.6 s (coordinator pages still stream their `loading.tsx` first).
+2. **Two endorsement requests in a row** (throwaway student `Walkthrough Student 2 (test)`, 2099-9902, created through the coordinator's account form; temporary spec `tests/e2e/walkthrough-student.spec.ts`, untracked): request 1 and request 2 sent one after the other on the same page, each page updated with the success message and one more "Withdraw request" button (about 4 s and 6 s); then two withdrawals in a row, each page updated (about 4 s), no button left on "Saving…". DB: both requests `withdrawn`. Finding 3's fix holds for this path.
+3. **Server refuses a final grade while documents are missing:** on the throwaway student's page the coordinator's disabled grade field was enabled by script, "TEST" typed, and Save sent with the confirm dialog accepted. The server answered "The final grade stays locked until every requirement is approved. Still missing: …" (all 8 listed); DB: no `final_grade` row. (The forced value "TEST" stays in the field after the refusal because React keeps a typed value on the same page; a real coordinator can't type in the disabled field, so this is not a bug.)
+4. **Announcements reach the student** (on aike's OK): the demo coordinator sent "TEST announcement (walkthrough), please ignore" to "Students without a company": "Sent to 5 people." The throwaway student's dashboard showed it. Recipients: the throwaway student and 4 unplaced demo students (Bea, Elle, Andrea, Dominic). Right after, by SQL: the announcement and its 5 notifications deleted, checked 0 left. The `notification.broadcast` audit row is kept, as in earlier cleanups.
+5. **Live site** (https://mmcl-practicum-system.vercel.app, throwaway student only; aike was away from the PC, so the deployment was checked from the site itself): the raw HTML of `/student` has no loading placeholder (`animate-pulse rounded-xl`) while `/coordinator` (still has its `loading.tsx`) has it, as on the local build of `be8320d`: the live site runs the fix. Two requests in a row and two withdrawals in a row each updated the page (4 to 6 s); with 2 synthetic unread notifications (inserted by SQL for the throwaway student), "Mark all read" changed the page to "All caught up" in about 3 s, DB: 0 unread. First-byte timing could not tell the versions apart on Vercel (about 40 ms either way).
+
+### Cleanup (2026-12-09, second test student)
+- `npm run backup` first (`../backups/2026-12-09`, replaced).
+- `scripts/cleanup-test-data.mjs`: added `2099test.walkthrough2@live.mcl.edu.ph`. Dry run: 1 account, 1 placement, 2 notifications (the synthetic ones); applied.
+- By SQL: 8 staff notifications "Endorsement request from Walkthrough Student 2 (test)". Checked after: no user, sign-in account, placement, letter request or notification of the test student left.
+- Letter counter: 2026 read 26 although this walkthrough issued no letter. `audit_log`: the e2e suite issued END-2026-0026 at 07:15 Manila time during the full run (a letter test in `lifecycle`, `pre-practicum` or `proposal-proofs`; which one not checked), and deleted its test rows but not the counter. No letter holds 0026; counter set back to 25. **For the next full run:** reset the counter afterwards (or make that test put it back).
+- The temporary spec `tests/e2e/walkthrough-student.spec.ts` was deleted; the production server stopped (port 3000 free). `npm test` 117/117.
+
+### Report for aike (remaining student checks, 2026-12-09)
+All 5 remaining student checks done; **no new student bug**. Only this doc and one line in the cleanup script changed (not committed).
+1. Full e2e: 300 passed, 3 failed from stale coordinator test data (Gian's grade removed in F3; an old placement id), not from the student commits. Coordinator-side test fixes noted, not done.
+2. Two requests and two withdrawals in a row: work (local and live).
+3. Server refuses a grade while documents are missing: yes, nothing saved.
+4. Announcements reach the student: yes; the test announcement and its 5 notifications (4 demo students) were deleted right after.
+5. Live site runs the fix (`be8320d`); withdraw twice and "Mark all read" work there.
+Follow-ups for other sessions: fix the 3 coordinator e2e tests; make the letter test reset the counter; the finding 3 trade-off (no placeholder between student pages) still waits for aike.
