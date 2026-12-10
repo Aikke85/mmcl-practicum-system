@@ -6,7 +6,8 @@ import { staffCovers, staffStudentFilter } from "@/lib/access";
 import { announce, audit, notify } from "@/lib/audit";
 import { CLUSTERS, STATUSES, STATUS_LABEL } from "@/lib/constants";
 import { back as backPath, check, done, fail, num, optional, str } from "@/lib/flash";
-import { ensureCurrentPlacement, ensurePlacementsForTerm, getCurrentTerm, loadPlacementBundle, missingRequirements } from "@/lib/practicum";
+import { AUTO_KEYS, ensureCurrentPlacement, ensurePlacementsForTerm, getCurrentTerm, loadPlacementBundle, missingRequirements } from "@/lib/practicum";
+import { taken, termDatesProblem, wholeNumberProblem } from "@/lib/settings-rules";
 import { randomUUID } from "node:crypto";
 import { encryptBytes } from "@/lib/crypto";
 import { readUpload } from "@/lib/files";
@@ -129,6 +130,15 @@ export async function createAccount(form: FormData) {
   if (role === "student" && !studentNumber) fail(back, "Students need a student number.");
   const hteId = optional(form, "company_id");
   if (role === "hte" && !hteId) fail(back, "Company supervisors need a company.");
+  // Ad3: a program or company that is not (or no longer) on the list gets a plain message.
+  if (["student", "faculty", "coordinator"].includes(role)) {
+    const { data: program } = await db().from("program").select("program_id").eq("program_id", programId).maybeSingle();
+    if (!program) fail(back, "Choose a program from the list.");
+  }
+  if (role === "hte") {
+    const { data: company } = await db().from("hte_company").select("hte_id").eq("hte_id", hteId).maybeSingle();
+    if (!company) fail(back, "That company no longer exists. Choose another.");
+  }
   const sectionId = role === "student" ? optional(form, "section_id") : null;
   if (sectionId) {
     const [section, term] = await Promise.all([getSection(sectionId), getCurrentTerm()]);
@@ -743,6 +753,10 @@ export async function saveDepartment(form: FormData) {
   const id = optional(form, "id");
   const row = { name: str(form, "name"), code: str(form, "code").toUpperCase() };
   if (!row.name || !row.code) fail(back, "Department name and code are required.");
+  // Ad1: one department per code (case and spaces ignored), also when an existing one is renamed.
+  const { data: others } = await db().from("department").select("department_id, code");
+  if (taken(row.code, (others ?? []).map((d) => ({ id: d.department_id as string, value: d.code as string })), id))
+    fail(back, `A department with the code ${row.code} already exists. Edit that one instead.`);
   const { error } = id ? await db().from("department").update(row).eq("department_id", id) : await db().from("department").insert(row);
   if (error) fail(back, error.message);
   await audit(me, id ? "department.update" : "department.create", "department", id, row);
@@ -766,6 +780,18 @@ export async function saveProgram(form: FormData) {
     phase_lock_source: optional(form, "phase_lock_source"),
   };
   if (!row.code || !row.name || !row.department_id) fail(back, "Program code, name and department are required.");
+  // Ad3, Ad4: plain messages instead of the database's own; the limits only keep the numbers storable.
+  const numberProblem =
+    wholeNumberProblem(row.required_hours, "Required hours", 0, 10000) ?? wholeNumberProblem(row.max_preferred_hte, "Max open endorsement requests", 1, 50, false);
+  if (numberProblem) fail(back, numberProblem);
+  const [{ data: dept }, { data: others }] = await Promise.all([
+    db().from("department").select("department_id").eq("department_id", row.department_id).maybeSingle(),
+    db().from("program").select("program_id, code"),
+  ]);
+  if (!dept) fail(back, "That department no longer exists. Choose another.");
+  // Ad2: one program per code (case and spaces ignored).
+  if (taken(row.code, (others ?? []).map((p) => ({ id: p.program_id as string, value: p.code as string })), id))
+    fail(back, `A program with the code ${row.code} already exists. Edit that one instead.`);
   const { error } = id ? await db().from("program").update(row).eq("program_id", id) : await db().from("program").insert(row);
   if (error) fail(back, error.message);
   await audit(me, id ? "program.update" : "program.create", "program", id, row);
@@ -777,6 +803,12 @@ export async function saveTerm(form: FormData) {
   const back = "/coordinator/settings";
   const name = str(form, "name");
   if (!name) fail(back, "Term name is required.");
+  const datesProblem = termDatesProblem(optional(form, "starts_on"), optional(form, "ends_on"));
+  if (datesProblem) fail(back, datesProblem);
+  // Ad5: the database only refuses the exact same name; "ay 2026-2027 term 2" is the same term.
+  const { data: others } = await db().from("term").select("term_id, name");
+  if (taken(name, (others ?? []).map((t) => ({ id: t.term_id as string, value: t.name as string }))))
+    fail(back, `A term named ${name} already exists.`);
   const makeCurrent = str(form, "is_current") === "1";
   const { data: term, error } = await db()
     .from("term")
@@ -837,6 +869,14 @@ export async function saveStage(form: FormData) {
     active: str(form, "active") !== "0",
   };
   if (!row.stage_name) fail(back, "Title is required.");
+  // Ad3, Ad6: plain messages, and only the "Done when" choices the form offers.
+  const orderProblem = wholeNumberProblem(num(form, "sort"), "Order", 0, 9999);
+  if (orderProblem) fail(back, orderProblem);
+  if (!AUTO_KEYS.some((k) => k.key === (row.auto_key ?? ""))) fail(back, "Choose when the step is done from the list.");
+  if (programId) {
+    const { data: program } = await db().from("program").select("program_id").eq("program_id", programId).maybeSingle();
+    if (!program) fail(back, "Choose a program from the list.");
+  }
   const { error } = id ? await db().from("pre_deployment_stage").update(row).eq("stage_id", id) : await db().from("pre_deployment_stage").insert(row);
   if (error) fail(back, error.message);
   await audit(me, id ? "stage.update" : "stage.create", "pre_deployment_stage", id, { title: row.stage_name });
@@ -851,6 +891,8 @@ export async function saveCriterion(form: FormData) {
   if (kind !== "performance" && kind !== "host") fail(back, "Choose the evaluation type.");
   const row = { kind, label: str(form, "label"), sort: num(form, "sort") ?? 0, source: optional(form, "source"), active: str(form, "active") !== "0" };
   if (!row.label) fail(back, "Criterion text is required.");
+  const orderProblem = wholeNumberProblem(num(form, "sort"), "Sort order", 0, 9999); // Ad3
+  if (orderProblem) fail(back, orderProblem);
   const { error } = id ? await db().from("evaluation_criterion").update(row).eq("criterion_id", id) : await db().from("evaluation_criterion").insert(row);
   if (error) fail(back, error.message);
   await audit(me, id ? "criterion.update" : "criterion.create", "evaluation_criterion", id, { label: row.label });
@@ -874,12 +916,16 @@ export async function saveAssessment(form: FormData) {
     items.push({ id: `i${++n}`, cluster, prompt });
   }
   if (!items.length) fail(back, "Add at least one item.");
+  const { data: program } = await db().from("program").select("program_id").eq("program_id", programId).maybeSingle();
+  if (!program) fail(back, "That program no longer exists."); // Ad3
   const criteria = { items, source: optional(form, "source") };
   const id = optional(form, "assessment_id");
-  const { error } = id
-    ? await db().from("skill_assessment").update({ title: optional(form, "title"), criteria }).eq("assessment_id", id).eq("program_id", programId)
-    : await db().from("skill_assessment").insert({ program_id: programId, title: optional(form, "title"), criteria, created_by: me.id });
+  const { data: saved, error } = id
+    ? await db().from("skill_assessment").update({ title: optional(form, "title"), criteria }).eq("assessment_id", id).eq("program_id", programId).select("assessment_id")
+    : await db().from("skill_assessment").insert({ program_id: programId, title: optional(form, "title"), criteria, created_by: me.id }).select("assessment_id");
   if (error) fail(back, error.message);
+  // Ad7: an assessment of another program (or one removed meanwhile) changed nothing; say so instead of "saved".
+  if (!saved?.length) fail(back, "That assessment was not found for this program. Reload the page and try again.");
   await audit(me, "assessment.save", "skill_assessment", id, { program_id: programId, items: items.length });
   done(back, `Assessment saved with ${items.length} items.`);
 }

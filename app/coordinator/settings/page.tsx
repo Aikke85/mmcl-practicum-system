@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
+import { KeepDraft } from "@/components/ui/KeepDraft";
 import { Pill } from "@/components/ui/Pill";
 import { Button, Empty, Field, Flash, Input, Select, SourceNote, Table, Td, Textarea } from "@/components/ui/Form";
 import { db, listAdviserForms, listCriteria, listPrograms, listStages } from "@/lib/db";
@@ -34,6 +35,7 @@ function ActiveSelect({ value }: { value?: boolean }) {
 function StageForm({ stage, programs, lockedProgram }: { stage?: Stage; programs: Program[]; lockedProgram: string | null }) {
   return (
     <form action={saveStage} className="grid gap-2 md:grid-cols-4">
+      <KeepDraft id={stage ? `stage-${stage.id}` : "stage-new"} selects />
       {stage && <input type="hidden" name="id" value={stage.id} />}
       <Field label="Title">
         <Input name="title" required defaultValue={stage?.title} maxLength={200} />
@@ -120,6 +122,7 @@ function StageForm({ stage, programs, lockedProgram }: { stage?: Stage; programs
 function ProgramForm({ program, departments }: { program?: Program; departments: Department[] }) {
   return (
     <form action={saveProgram} className="grid gap-2 md:grid-cols-4">
+      <KeepDraft id={program ? `program-${program.id}` : "program-new"} selects />
       {program && <input type="hidden" name="id" value={program.id} />}
       <Field label="Code">
         <Input name="code" required defaultValue={program?.code} maxLength={20} />
@@ -245,6 +248,7 @@ export default async function SettingsPage(props: PageProps) {
             )}
             {isAdmin && (
               <form action={saveDepartment} className="mt-4 grid gap-2 md:grid-cols-[120px_1fr_auto]">
+                <KeepDraft id="department-new" />
                 <Input aria-label="Department code" name="code" required placeholder="Code" maxLength={20} />
                 <Input aria-label="Department or college name" name="name" required placeholder="Department or college name" maxLength={200} />
                 <Button>Add department</Button>
@@ -304,6 +308,7 @@ export default async function SettingsPage(props: PageProps) {
             )}
             {isAdmin && (
               <form action={saveTerm} className="mt-4 grid gap-2 md:grid-cols-5">
+                <KeepDraft id="term-new" selects />
                 <Field label="New term name">
                   <Input name="name" required placeholder="AY 2026-2027 Term 2" maxLength={80} />
                 </Field>
@@ -424,6 +429,7 @@ export default async function SettingsPage(props: PageProps) {
             </ul>
           )}
           <form action={uploadAdviserForm} className="grid gap-3 rounded-xl border border-dashed border-border p-4 sm:grid-cols-2">
+            <KeepDraft id="adviser-form" selects />
             <p className="text-xs font-semibold text-ink sm:col-span-2">Add an adviser form</p>
             <Field label="Form name">
               <Input name="name" required maxLength={150} placeholder="e.g. Company visit report" />
@@ -478,6 +484,7 @@ export default async function SettingsPage(props: PageProps) {
             )}
             {isAdmin && (
               <form action={saveCriterion} className="grid gap-2 rounded-lg border border-dashed border-border p-2 md:grid-cols-[130px_1fr_70px_1fr_110px_auto]">
+                <KeepDraft id="criterion-new" selects />
                 <Select aria-label="Criterion type" name="kind" defaultValue="performance">
                   <option value="performance">Performance</option>
                   <option value="host">Host</option>
@@ -508,6 +515,7 @@ export default async function SettingsPage(props: PageProps) {
                   {!program.sba_eligible && " · assessment disabled for this program"}
                 </summary>
                 <form action={saveAssessment} className="mt-3 space-y-2">
+                  <KeepDraft id={`assessment-${program.id}`} />
                   <input type="hidden" name="program_id" value={program.id} />
                   {assessment && <input type="hidden" name="assessment_id" value={assessment.id} />}
                   <Input aria-label="Assessment title" name="title" defaultValue={assessment?.title ?? `${program.code} skill assessment`} maxLength={200} />
