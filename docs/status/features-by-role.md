@@ -123,9 +123,9 @@ Has everything the coordinator has, for every program, plus:
 | Feature | Page | Status | Last saved | Notes |
 |---|---|---|---|---|
 | Sign in, lands on MOA page, blocked from other staff pages | | ✅ | 2026-11-10 | Tested 2026-11-10 (section 7 of the change doc). |
-| MOA list and save | `/coordinator/moa` | ✅ | 2026-12-07 | `saveMoa`. Saved as OSPGE: e2e `ospge.spec.ts` and `lifecycle.spec.ts`; renewal of an expired MOA in `renewal-proofs.spec.ts` (2026-12-07). |
-| Partner companies (incl. skill requirements for matching) | `/coordinator/companies` | ✅ | 2026-11-17 | `saveCompany`, saved as OSPGE in the 2026-11-16 retest and the system review. System review (Q5): the MOA is shown read-only on the company form with a link; it is edited on the MOA page only. |
-| Internship postings | `/coordinator/postings` | ✅ | 2026-12-07 | `savePosting`. Edit and close as OSPGE: e2e `renewal-proofs.spec.ts` (2026-12-07). Saved as OSPGE: e2e `ospge.spec.ts` (the test posting is deleted afterwards, so the live database still has 0 postings). |
+| MOA list and save | `/coordinator/moa` | ✅ | 2026-12-10 | `saveMoa`. Hand walk 2026-12-10: a refused MOA keeps the chosen company and status (O4); a forged company gets a plain message (O3). Saved as OSPGE: e2e `ospge.spec.ts` and `lifecycle.spec.ts`; renewal of an expired MOA in `renewal-proofs.spec.ts` (2026-12-07). |
+| Partner companies (incl. skill requirements for matching) | `/coordinator/companies` | ✅ | 2026-12-10 | `saveCompany` (hand walk 2026-12-10: no duplicate names, O1; latitude and longitude both or neither and in range, O2; slots 0 or more, O3; `lib/company-rules.ts`), saved as OSPGE in the 2026-11-16 retest and the system review. System review (Q5): the MOA is shown read-only on the company form with a link; it is edited on the MOA page only. |
+| Internship postings | `/coordinator/postings` | ✅ | 2026-12-10 | `savePosting`. Hand walk 2026-12-10: plain messages for negative slots and forged company or program (O3), dropdowns kept after a refusal (O4), a past closing date is flagged in the message and listed "Closed: date passed" (O5). Edit and close as OSPGE: e2e `renewal-proofs.spec.ts` (2026-12-07). Saved as OSPGE: e2e `ospge.spec.ts` (the test posting is deleted afterwards, so the live database still has 0 postings). |
 
 ## Shared, every role
 
