@@ -161,3 +161,9 @@ Areas used: `git`, `sessions`, `build`, `database`, `tests`, `print`, `map`.
 - **Cause (verified from the error text):** `page.waitForFunction` evaluates its function as a string in the page, which the app's Content Security Policy refuses (no `unsafe-eval`); the spec's `catch` hid that error and printed "STUCK after 20 s" regardless.
 - **Fix:** poll with `page.evaluate(() => document.body.innerText)` (allowed by the CSP) and print the real error in the `catch`.
 - **Rule:** in e2e specs, don't use `page.waitForFunction`; use `expect(...).toPass()`, locators, or an `evaluate` poll. Never let a `catch` print a reason it didn't check.
+
+## 2026-12-10: The demo password was typed into a test command (area: tests, secrets)
+- **What happened:** during the supervisor hand walk, Claude ran the e2e specs twice with the password written inline as `E2E_PASSWORD='…'` in the Bash command, so the demo password is in the chat log. It is the dev-only demo password and went only to localhost.
+- **Cause (verified):** the rule "never write the password in chat or files" was applied to sign-in forms and files, not to the command line, which the chat also shows.
+- **Fix:** reported to aike the same session; aike may change the demo password if the chat log is shared.
+- **Rule:** never put the password in a command. Load it in the shell from the helper: `E2E_PASSWORD=$(node -e "import('./scripts/demo-password.mjs').then(m=>process.stdout.write(m.DEMO_PASSWORD))") npx playwright test …`.
