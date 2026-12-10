@@ -37,7 +37,7 @@ const EMAILS = [
   "2099test.walkthrough-adv6@live.mcl.edu.ph", // adviser hand walk 2026-12-10 (Walkthrough Adviser Student 6 (test), 2099-9908)
   "2099test.walkthrough-hte1@live.mcl.edu.ph", // supervisor hand walk 2026-12-10 (Walkthrough Supervisor Student (test), 2099-9909)
 ];
-const COMPANIES = ["RETEST Admin Company (synthetic)", "RETEST OSPGE Company (synthetic)", "Laguna Tech Startup Inc. (test)"];
+const COMPANIES = ["RETEST Admin Company (synthetic)", "RETEST OSPGE Company (synthetic)", "Laguna Tech Startup Inc. (test)", "Walkthrough OSPGE Company (test)"]; // the last: OSPGE hand walk 2026-12-10
 const DEPARTMENT_CODE = "RTST";
 const TERM = "RETEST Term 2099";
 const SECTION = "RETEST";

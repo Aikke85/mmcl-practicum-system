@@ -30,7 +30,7 @@ function daysLeft(date: string | null) {
 function MoaForm({ moa, companies }: { moa?: Moa; companies: Company[] }) {
   return (
     <form action={saveMoa} className="grid gap-3 md:grid-cols-3">
-      <KeepDraft id={moa ? `moa-${moa.id}` : "moa-new"} />
+      <KeepDraft id={moa ? `moa-${moa.id}` : "moa-new"} selects />
       {moa && <input type="hidden" name="id" value={moa.id} />}
       <Field label="Company">
         <Select name="hte_id" required defaultValue={moa?.company_id ?? ""}>

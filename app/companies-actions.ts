@@ -5,6 +5,8 @@ import { requireCompanyStaff, requireMoaStaff } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { CLUSTERS } from "@/lib/constants";
 import { back as backPath, done, fail, num, optional, str, tags } from "@/lib/flash";
+import { closedByDate, coordinateProblem, nameTaken, slotsProblem } from "@/lib/company-rules";
+import { todayManila } from "@/lib/time";
 
 // Partner company (HTE) records and their MOA. Coordinators and admins may edit them.
 export async function saveCompany(form: FormData) {
@@ -13,6 +15,19 @@ export async function saveCompany(form: FormData) {
   const id = optional(form, "id");
   const name = str(form, "name");
   if (!name) fail(back, "Company name is required.");
+  // O1 (OSPGE walk 2026-12-10): a second company with the same name confused every list and picker.
+  const { data: others } = await db().from("hte_company").select("hte_id,name");
+  if (nameTaken(name, (others ?? []).map((c) => ({ id: c.hte_id as string, name: c.name as string })), id)) {
+    fail(back, `A company named "${name}" already exists. Edit that one instead.`);
+  }
+  // O2 and O3: off-map pins and negative slots were saved, or answered with a database message.
+  const lat = num(form, "lat");
+  const lng = num(form, "lng");
+  const coordProblem = coordinateProblem(lat, lng);
+  if (coordProblem) fail(back, coordProblem);
+  const slots = num(form, "slots");
+  const slotProblem = slotsProblem(slots);
+  if (slotProblem) fail(back, slotProblem);
   // The company form no longer edits the MOA (it lives on the MOA page only, owner decision
   // 2026-11-16). MOA fields are applied only if a form still sends them, so a save never resets it.
   const sendsMoa = form.has("moa_status");
@@ -33,14 +48,14 @@ export async function saveCompany(form: FormData) {
     industry: optional(form, "industry"),
     address: optional(form, "address"),
     city: optional(form, "city"),
-    lat: num(form, "lat"),
-    lng: num(form, "lng"),
+    lat,
+    lng,
     contact_person: optional(form, "contact_person"),
     contact_position: optional(form, "contact_position"),
     contact_email: optional(form, "contact_email"),
     contact_number: optional(form, "contact_number"),
     description: optional(form, "description"),
-    slots: num(form, "slots"),
+    slots,
     competency_requirements: requirements,
     skill_tags: tags(form, "skill_tags"),
   };
@@ -82,6 +97,7 @@ export async function saveMoa(form: FormData) {
   const hteId = str(form, "hte_id");
   const status = str(form, "status");
   if (!hteId) fail(back, "Choose a company.");
+  if (!(await getCompany(hteId))) fail(back, "That company no longer exists. Choose another.");
   if (!["active", "pending", "expired"].includes(status)) fail(back, "Choose a valid MOA status.");
   const signed = optional(form, "date_signed");
   const expiry = optional(form, "expiry_date");
@@ -117,8 +133,19 @@ export async function savePosting(form: FormData) {
   const status = str(form, "status") || "open";
   if (status !== "open" && status !== "closed") fail(back, "Choose open or closed.");
 
+  // O3 (OSPGE walk 2026-12-10): these answered with database messages.
+  const company = await getCompany(hteId);
+  if (!company) fail(back, "That company no longer exists. Choose another.");
+  const slots = num(form, "slots");
+  const slotProblem = slotsProblem(slots);
+  if (slotProblem) fail(back, slotProblem);
+
   let programId = optional(form, "program_id");
   if (me.role === "coordinator") programId = me.program_id;
+  if (programId) {
+    const { data: program } = await db().from("program").select("program_id").eq("program_id", programId).maybeSingle();
+    if (!program) fail(back, "Choose a program from the list.");
+  }
 
   if (id) {
     const { data: existing } = await db().from("internship_posting").select("program_id").eq("posting_id", id).maybeSingle();
@@ -143,7 +170,7 @@ export async function savePosting(form: FormData) {
     competency_requirements: requirements,
     program_id: programId,
     ojt_type: ojtType,
-    slots: num(form, "slots"),
+    slots,
     status,
     closes_on: optional(form, "closes_on"),
     updated_at: new Date().toISOString(),
@@ -153,8 +180,11 @@ export async function savePosting(form: FormData) {
     : await db().from("internship_posting").insert({ ...row, created_by: me.id }).select("posting_id").single();
   if (error) fail(back, error.message);
   await audit(me, id ? "posting.update" : "posting.create", "internship_posting", data.posting_id as string, { title, status });
-  // Students only see postings for companies with an active MOA (app/student/companies).
-  const company = await getCompany(hteId);
-  const hidden = status === "open" && company?.moa_status !== "active";
-  done(back, hidden ? `${title} saved, but students won't see it until ${company?.name ?? "the company"} has an active MOA.` : `${title} saved.`);
+  // Students only see open postings for companies with an active MOA, until the closing date (app/student/companies).
+  // O5 (OSPGE walk 2026-12-10): a closing date in the past was saved as "Open" with no word that students can't see it.
+  if (status === "open" && closedByDate(row.closes_on, todayManila())) {
+    done(back, `${title} saved, but students won't see it: its closing date has passed. Change the date to show it again.`);
+  }
+  const hidden = status === "open" && company.moa_status !== "active";
+  done(back, hidden ? `${title} saved, but students won't see it until ${company.name} has an active MOA.` : `${title} saved.`);
 }

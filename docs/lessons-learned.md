@@ -167,3 +167,9 @@ Areas used: `git`, `sessions`, `build`, `database`, `tests`, `print`, `map`.
 - **Cause (verified):** the rule "never write the password in chat or files" was applied to sign-in forms and files, not to the command line, which the chat also shows.
 - **Fix:** reported to aike the same session; aike may change the demo password if the chat log is shared.
 - **Rule:** never put the password in a command. Load it in the shell from the helper: `E2E_PASSWORD=$(node -e "import('./scripts/demo-password.mjs').then(m=>process.stdout.write(m.DEMO_PASSWORD))") npx playwright test …`.
+
+## 2026-12-10: The demo password was shown again, by the Playwright tool's echo (area: tests, secrets)
+- **What happened:** to sign in to the OSPGE account without typing the password into a command, a script wrote a one-use Playwright snippet with the password inlined, and the Playwright MCP `browser_run_code_unsafe` tool ran it from the file. The tool prints the code it ran, so the password appeared in the chat log anyway. Localhost only, dev-only demo password; the file was deleted right after.
+- **Cause (verified):** the tool's output was assumed to show only the result; it also echoes the code, even when the code comes from a file.
+- **Fix:** reported to aike in the same session; no other sign-in was done that way.
+- **Rule:** never put the password into anything a tool runs or echoes (commands, snippets, files a tool loads). Sign in by hand in the browser pane, or let aike sign in, or run a Playwright spec that reads `scripts/demo-password.mjs` itself (`E2E_PASSWORD=$(node -e …)`), where only the spec's results are printed.

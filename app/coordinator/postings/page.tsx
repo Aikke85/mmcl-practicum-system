@@ -8,6 +8,8 @@ import { requireCompanyStaff } from "@/lib/auth";
 import { CLUSTERS, MOA_LABEL, OJT_TYPE_LABEL, POSTING_STATUS } from "@/lib/constants";
 import { formatDate, type PageProps } from "@/lib/flash";
 import { savePosting } from "@/app/companies-actions";
+import { closedByDate } from "@/lib/company-rules";
+import { todayManila } from "@/lib/time";
 import type { Company, Posting, Profile, Program } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +18,7 @@ function PostingForm({ posting, companies, programs, me }: { posting?: Posting; 
   const req = posting?.competency_requirements ?? {};
   return (
     <form action={savePosting} className="space-y-4">
-      <KeepDraft id={posting ? `posting-${posting.id}` : "posting-new"} />
+      <KeepDraft id={posting ? `posting-${posting.id}` : "posting-new"} selects />
       {posting && <input type="hidden" name="id" value={posting.id} />}
       <div className="grid gap-3 md:grid-cols-3">
         <Field label="Company">
@@ -106,6 +108,7 @@ export default async function CoordinatorPostingsPage(props: PageProps) {
   const visible = wide ? postings : postings.filter((p) => p.program_id === null || p.program_id === me.program_id);
   const companyName = new Map(companies.map((c) => [c.id, c.name]));
   const programCode = new Map(programs.map((p) => [p.id, p.code]));
+  const today = todayManila();
 
   return (
     <>
@@ -120,7 +123,9 @@ export default async function CoordinatorPostingsPage(props: PageProps) {
         ) : (
           <Table head={["Posting", "Company", "Program", "Slots", "Status", ""]}>
             {visible.map((p) => {
-              const [label, tone] = POSTING_STATUS[p.status];
+              // O5 (OSPGE walk 2026-12-10): past its closing date, students no longer see an open posting.
+              const pastDate = p.status === "open" && closedByDate(p.closes_on, today);
+              const [label, tone] = pastDate ? (["Closed: date passed", "neutral"] as const) : POSTING_STATUS[p.status];
               const editable = wide || p.program_id === me.program_id;
               return (
                 <tr key={p.id}>
