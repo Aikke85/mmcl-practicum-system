@@ -7,6 +7,7 @@ import { CLUSTERS } from "@/lib/constants";
 import { back as backPath, done, fail, num, optional, str, tags } from "@/lib/flash";
 import { closedByDate, coordinateProblem, nameTaken, slotsProblem } from "@/lib/company-rules";
 import { todayManila } from "@/lib/time";
+import { isCalendarDate, tooLongProblem } from "@/lib/settings-rules";
 
 // Partner company (HTE) records and their MOA. Coordinators and admins may edit them.
 export async function saveCompany(form: FormData) {
@@ -15,6 +16,13 @@ export async function saveCompany(form: FormData) {
   const id = optional(form, "id");
   const name = str(form, "name");
   if (!name) fail(back, "Company name is required.");
+  // Overnight sweep 2026-12-11: the boxes' limits are checked on the server too.
+  const longField = tooLongProblem([
+    ["Company name", name, 200], ["Industry", optional(form, "industry"), 120], ["Address", optional(form, "address"), 300], ["City", optional(form, "city"), 120],
+    ["Contact person", optional(form, "contact_person"), 150], ["Contact position", optional(form, "contact_position"), 150], ["Contact email", optional(form, "contact_email"), 200],
+    ["Contact number", optional(form, "contact_number"), 40], ["Description", optional(form, "description"), 2000], ["Skill tags", optional(form, "skill_tags"), 600],
+  ]);
+  if (longField) fail(back, longField);
   // O1 (OSPGE walk 2026-12-10): a second company with the same name confused every list and picker.
   const { data: others } = await db().from("hte_company").select("hte_id,name");
   if (nameTaken(name, (others ?? []).map((c) => ({ id: c.hte_id as string, name: c.name as string })), id)) {
@@ -101,6 +109,9 @@ export async function saveMoa(form: FormData) {
   if (!["active", "pending", "expired"].includes(status)) fail(back, "Choose a valid MOA status.");
   const signed = optional(form, "date_signed");
   const expiry = optional(form, "expiry_date");
+  if ((signed && !isCalendarDate(signed)) || (expiry && !isCalendarDate(expiry))) fail(back, "Enter real dates, like 2026-12-01.");
+  const longField = tooLongProblem([["Document link", optional(form, "document_url"), 500], ["Notes", optional(form, "notes"), 1000]]);
+  if (longField) fail(back, longField);
   if (signed && expiry && expiry < signed) fail(back, "The expiry date is before the signing date.");
 
   const row = {
@@ -128,6 +139,10 @@ export async function savePosting(form: FormData) {
   const hteId = str(form, "hte_id");
   const title = str(form, "title");
   if (!hteId || !title) fail(back, "Company and title are required.");
+  const longField = tooLongProblem([["Title", title, 150], ["Description", optional(form, "description"), 3000], ["Skill tags", optional(form, "skill_tags"), 600]]);
+  if (longField) fail(back, longField);
+  const closesOn = optional(form, "closes_on");
+  if (closesOn && !isCalendarDate(closesOn)) fail(back, "Enter a real closing date, like 2026-12-31.");
   const ojtType = optional(form, "ojt_type");
   if (ojtType && !["on-site", "remote", "hybrid"].includes(ojtType)) fail(back, "Choose a valid OJT type.");
   const status = str(form, "status") || "open";

@@ -173,3 +173,9 @@ Areas used: `git`, `sessions`, `build`, `database`, `tests`, `print`, `map`.
 - **Cause (verified):** the tool's output was assumed to show only the result; it also echoes the code, even when the code comes from a file.
 - **Fix:** reported to aike in the same session; no other sign-in was done that way.
 - **Rule:** never put the password into anything a tool runs or echoes (commands, snippets, files a tool loads). Sign in by hand in the browser pane, or let aike sign in, or run a Playwright spec that reads `scripts/demo-password.mjs` itself (`E2E_PASSWORD=$(node -e …)`), where only the spec's results are printed.
+
+## 2026-12-11: An untracked spec from an earlier session was deleted in cleanup (area: tests, git)
+- **What happened:** at the end of the overnight session, a cleanup `rm` of tonight's temporary walk specs also removed `tests/e2e/f12-timing.spec.ts`. That spec was written on 2026-12-08, is untracked, and is listed in the handoff for aike's F12 live timing run.
+- **Cause (verified):** the delete list came from the session summary's "temporary, delete at the end" list. That list had lumped the F12 spec in with tonight's specs, and nobody checked when each file was created.
+- **Fix:** restored the same night from the 2026-12-08 session transcript (its Write plus its one Edit; a second Edit record looked like a duplicate and did not apply). Lint passes. The restored copy was not run.
+- **Rule:** before deleting an untracked file, check that this session created it (its date, or the transcript). An untracked file has no git history, so deleting it needs aike's OK (CLAUDE.md section 9).

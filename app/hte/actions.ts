@@ -6,6 +6,7 @@ import { announce, audit, notify } from "@/lib/audit";
 import { check, done, fail, formatDate, num, optional, str } from "@/lib/flash";
 import { getCurrentTerm, staffUserIdsFor } from "@/lib/practicum";
 import { todayManila } from "@/lib/time";
+import { isCalendarDate, tooLongProblem } from "@/lib/settings-rules";
 import type { Placement, Profile } from "@/lib/types";
 import type { FormState } from "@/lib/form-state";
 import { validate } from "@/lib/validate";
@@ -31,6 +32,9 @@ export async function postTraineeAnnouncement(form: FormData) {
   const title = str(form, "title");
   const to = str(form, "to") || "all";
   if (!title) fail(back, "Write a title.");
+  // Overnight sweep 2026-12-11: the boxes' limits are checked on the server too.
+  const longField = tooLongProblem([["Title", title, 150], ["Message", optional(form, "body"), 2000]]);
+  if (longField) fail(back, longField);
   const term = await getCurrentTerm();
   if (!term || !me.rep_id) fail(back, "No current term, or your supervisor record is incomplete.");
   const placements = (await queryPlacements({ termId: term.id, repId: me.rep_id! })).filter((p) => p.status !== "withdrawn");
@@ -124,6 +128,9 @@ export async function recordAttendance(form: FormData) {
   const attendance = str(form, "attendance");
   const note = optional(form, "note");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) fail(back, "Pick the date.");
+  if (!isCalendarDate(date)) fail(back, "Pick a real date, like 2026-12-01.");
+  const longNote = tooLongProblem([["The note", note, 300]]);
+  if (longNote) fail(back, longNote);
   if (attendance !== "late" && attendance !== "absent") fail(back, "Choose late or absent.");
 
   if (date > todayManila()) fail(back, "You can't mark a day that hasn't happened yet.");

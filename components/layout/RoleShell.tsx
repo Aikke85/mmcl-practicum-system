@@ -52,7 +52,7 @@ const NAV: Record<Exclude<Role, "admin">, { tag: string; items: NavItem[] }> = {
     items: [
       { label: "My Students", href: "/faculty", icon: Users, mobile: true, short: "Students" },
       { label: "Visit Logs", href: "/faculty/visits", icon: MapPin, group: "Supervision", mobile: true, short: "Visits" },
-      { label: "Announcements", href: "/faculty/announcements", icon: Megaphone, group: "Supervision", mobile: true },
+      { label: "Announcements", href: "/faculty/announcements", icon: Megaphone, group: "Supervision", mobile: true, short: "Announce" },
       { label: "Forms", href: "/faculty/forms", icon: FileDown, group: "Supervision" },
       { label: "Profile", href: "/profile", icon: User, group: "Support" },
       { label: "Messages", href: "/messages", icon: MessageSquare, group: "Support" },
@@ -73,7 +73,7 @@ const NAV: Record<Exclude<Role, "admin">, { tag: string; items: NavItem[] }> = {
       { label: "Partner companies", href: "/coordinator/partners", icon: Building2, group: "Partners", short: "Partners" },
       { label: "Announcements", href: "/coordinator/notifications", icon: Megaphone, group: "Communication" },
       { label: "Messages", href: "/messages", icon: MessageSquare, group: "Communication" },
-      { label: "SIP Report", href: "/coordinator/export", icon: FileDown, group: "Reports", mobile: true },
+      { label: "SIP Report", href: "/coordinator/export", icon: FileDown, group: "Reports", mobile: true, short: "SIP" },
       { label: "Reports", href: "/coordinator/reports", icon: BarChart3, group: "Reports" },
       { label: "Accounts", href: "/coordinator/accounts", icon: User, group: "Administration" },
       { label: "Checklist and documents", href: "/coordinator/checklist", icon: ListChecks, group: "Administration", short: "Checklist" },
@@ -86,7 +86,7 @@ const NAV: Record<Exclude<Role, "admin">, { tag: string; items: NavItem[] }> = {
     tag: "Company Supervisor Portal",
     items: [
       { label: "My Trainees", href: "/hte", icon: Users, short: "Trainees" },
-      { label: "Announcements", href: "/hte/announcements", icon: Megaphone },
+      { label: "Announcements", href: "/hte/announcements", icon: Megaphone, short: "Announce" },
       { label: "Profile", href: "/profile", icon: User, group: "Support" },
       { label: "Messages", href: "/messages", icon: MessageSquare, group: "Support" },
       { label: "FAQ", href: "/faq", icon: HelpCircle, group: "Support" },

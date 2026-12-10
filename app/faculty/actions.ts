@@ -9,6 +9,7 @@ import { readUpload } from "@/lib/files";
 import { check, done, fail, formatDate, optional, str } from "@/lib/flash";
 import { getCurrentTerm, staffUserIdsFor } from "@/lib/practicum";
 import { todayManila } from "@/lib/time";
+import { isCalendarDate, tooLongProblem } from "@/lib/settings-rules";
 import type { Placement, Profile } from "@/lib/types";
 
 async function adviserPlacement(placementId: string, back: string): Promise<{ me: Profile; placement: Placement; student: Profile }> {
@@ -28,6 +29,9 @@ export async function reviewJournal(form: FormData) {
   const remarks = optional(form, "remarks");
   if (decision !== "acknowledged" && decision !== "returned") fail(back, "Choose acknowledge or return.");
   if (decision === "returned" && !remarks) fail(back, "Add a remark explaining what to fix.");
+  // Overnight sweep 2026-12-11: the boxes' limits are checked on the server too.
+  const longRemarks = tooLongProblem([["Remarks", remarks, 1000]]);
+  if (longRemarks) fail(back, longRemarks);
 
   const journalId = str(form, "journal_id");
   const { data: journal } = await db().from("daily_journal").select("status, rep_status, week_date").eq("journal_id", journalId).eq("placement_id", placement.id).maybeSingle();
@@ -61,11 +65,14 @@ export async function logVisit(form: FormData) {
   const observations = str(form, "observations");
   const endorse = str(form, "endorse_next_batch") || "undecided";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(visitDate)) fail(back, "Enter the visit date.");
+  if (!isCalendarDate(visitDate)) fail(back, "Enter a real visit date, like 2026-12-01.");
   // Adviser walk A6: a visit is logged after it happens (same rule as the time record and the journal).
   if (visitDate > todayManila()) fail(back, "The visit date can't be in the future. Log the visit after it happens.");
   if (!["on-site", "online", "phone"].includes(mode)) fail(back, "Choose how the visit was done.");
   if (observations.length < 10) fail(back, "Write your observations.");
   if (!["yes", "no", "undecided"].includes(endorse)) fail(back, "Choose a recommendation.");
+  const longField = tooLongProblem([["Observations", observations, 4000], ["Supervisor feedback", optional(form, "supervisor_feedback"), 4000], ["Company strengths", optional(form, "company_strengths"), 4000]]);
+  if (longField) fail(back, longField);
 
   // Optional proof of visit (photo, screenshot or recording link document), stored encrypted.
   let proof: { proof_url: string; proof_hmac: string; proof_name: string } | null = null;
@@ -109,6 +116,8 @@ export async function submitAdviserEvaluation(form: FormData) {
   const { me, placement, student } = await adviserPlacement(placementId, back);
   const result = str(form, "adviser_eval");
   if (!["P", "F", "C"].includes(result)) fail(back, "Choose Pass, Fail, or Continuing.");
+  const longNotes = tooLongProblem([["Notes", optional(form, "adviser_eval_notes"), 2000]]);
+  if (longNotes) fail(back, longNotes);
 
   const saved = await db()
     .from("placement")
@@ -126,6 +135,8 @@ export async function postAdviseeAnnouncement(form: FormData) {
   const back = "/faculty/announcements";
   const title = str(form, "title");
   if (!title) fail(back, "Write a title.");
+  const longField = tooLongProblem([["Title", title, 150], ["Message", optional(form, "body"), 2000]]);
+  if (longField) fail(back, longField);
   const term = await getCurrentTerm();
   if (!term || !me.adviser_id) fail(back, "No current term, or your adviser record is incomplete.");
   const placements = await queryPlacements({ termId: term.id, adviserId: me.adviser_id! });

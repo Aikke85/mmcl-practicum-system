@@ -7,10 +7,10 @@ const FIELD = "w-full rounded-md border border-[#7A8598] bg-white px-3 py-2 text
 export function Field({ label, hint, error, children }: { label: string; hint?: string; error?: ReactNode; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="text-xs font-semibold text-ink">{label}</span>
+      <span className="text-sm font-semibold text-ink">{label}</span>
       {error}
       <div className="mt-1">{children}</div>
-      {hint && <span className="mt-1 block text-[11px] text-muted-light">{hint}</span>}
+      {hint && <span className="mt-1 block text-[13px] text-muted">{hint}</span>}
     </label>
   );
 }
@@ -33,13 +33,13 @@ export { Button } from "@/components/ui/SubmitButton";
 export function Flash({ searchParams }: { searchParams?: { ok?: string; error?: string } }) {
   if (searchParams?.error) {
     return (
-      <p role="alert" className="rounded-lg border border-brand/20 bg-brand-soft px-4 py-2.5 text-sm text-brand">
+      <p role="alert" className="rounded-lg border border-l-4 border-brand/20 border-l-brand bg-brand-soft px-4 py-2.5 text-sm font-medium text-brand">
         {searchParams.error}
       </p>
     );
   }
   if (searchParams?.ok) {
-    return <p role="status" className="rounded-lg border border-success/20 bg-success-soft px-4 py-2.5 text-sm text-success">{searchParams.ok}</p>;
+    return <p role="status" className="rounded-lg border border-l-4 border-success/20 border-l-success bg-success-soft px-4 py-2.5 text-sm font-medium text-success">{searchParams.ok}</p>;
   }
   return null;
 }

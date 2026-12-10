@@ -238,7 +238,7 @@ export function AppShell({
           {tabs.map((it) => (
             <Link key={it.label} href={it.href} aria-current={isActive(it.href) ? "page" : undefined} className={`flex min-h-14 min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2 ${isActive(it.href) ? "shadow-[inset_0_3px_0_#D0141B]" : ""}`}>
               <it.icon size={19} className={isActive(it.href) ? "text-white" : "text-[#C9D3E6]"} />
-              <span className={`max-w-full truncate text-[11px] ${isActive(it.href) ? "font-semibold text-white" : "font-medium text-[#C9D3E6]"}`}>{it.short ?? it.label}</span>
+              <span className={`max-w-full truncate text-xs ${isActive(it.href) ? "font-semibold text-white" : "font-medium text-[#C9D3E6]"}`}>{it.short ?? it.label}</span>
             </Link>
           ))}
           <button
@@ -250,7 +250,7 @@ export function AppShell({
             className={`flex min-h-14 min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2 ${moreActive ? "shadow-[inset_0_3px_0_#D0141B]" : ""}`}
           >
             <MoreHorizontal size={19} className={moreActive ? "text-white" : "text-[#C9D3E6]"} />
-            <span className={`text-[11px] ${moreActive ? "font-semibold text-white" : "font-medium text-[#C9D3E6]"}`}>More</span>
+            <span className={`text-xs ${moreActive ? "font-semibold text-white" : "font-medium text-[#C9D3E6]"}`}>More</span>
           </button>
         </nav>
       </div>
@@ -273,7 +273,7 @@ export function AppShell({
             <div className="px-3 py-2">
               {groups.map((g, gi) => (
                 <div key={g.name ?? gi} className="py-1.5">
-                  {g.name && <p className="px-3 pb-1 text-[11px] font-medium text-muted-light">{g.name}</p>}
+                  {g.name && <p className="px-3 pb-1 text-xs font-medium text-muted">{g.name}</p>}
                   <div className="grid grid-cols-2 gap-1">
                     {g.items.map((it) => (
                       <Link

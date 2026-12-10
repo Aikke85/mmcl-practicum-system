@@ -1,4 +1,4 @@
-# Handoff (snapshot: 2026-12-10, evening: Administrator walked by hand, Ad1–Ad8 fixed; every role now walked)
+# Handoff (snapshot: 2026-12-11 morning, overnight: every role walked to the admin baseline, validation and UI fixes, 5 UI proposals)
 
 ## 0. Check first: this file is a snapshot, GitHub is the current state
 The SessionStart hook (`.claude/hooks/github-state.sh`) prints this at startup; if it didn't, run:
@@ -9,43 +9,54 @@ The SessionStart hook (`.claude/hooks/github-state.sh`) prints this at startup; 
 Compare with section 7. If they differ, GitHub wins: tell aike what differs, then update section 7.
 
 ## 1. Task
-Roadmap package 10, **Defense walkthrough** (PLT-4), ⚠️. All six roles are now walked by hand: Student, Practicum Coordinator (2026-12-09), Practicum Adviser, Company Supervisor, OSPGE Staff and Administrator (2026-12-10). Left for PLT-4: F12, F13, the final script and dry run 2 on the live site and a real phone. Scoreboard: **56/57 done, 1 partly (PLT-4)**; all Must done.
+Roadmap package 10, **Defense walkthrough** (PLT-4), ⚠️. Every role is now walked to the admin baseline: normal path, refusals with the browser checks removed, and forged ids from another program. Left for PLT-4: F12, F13, the final script, dry run 2 on the live site, a real phone. Scoreboard: **56/57 done, 1 partly (PLT-4)**; all Must done.
 
-## 2. Done
-- **Admin hand walk** (evening 2026-12-10, on aike's go "start it"; record `docs/changes/2026-12-10-admin-hand-walk.md`, this session's commit). 11 functions as `2099aadmin@live.mcl.edu.ph` on a production build, plus one sign-in as the walk's own test coordinator. Fixed and re-tested on a rebuilt build (walk 3/3 parts passed):
-  - Ad1/Ad2 no duplicate department or program code (case ignored; no rename onto another code); Ad3 plain messages for bad hours, order, dates, forged department, program or company (Settings and Accounts); Ad4 endorsement limit 1–50; Ad5 term names unique ignoring case; Ad6 checklist "done when" must be on the list; Ad7 another program's assessment id is refused instead of "saved"; Ad8 any upload over 4 MB is stopped in the browser in every form (`components/ui/FileSizeGuard.tsx` in the root layout; before, over 5 MB gave "Something went wrong"). `lib/settings-rules.ts`, `tests/settings-rules.test.ts`.
-  - Settings forms keep typed input and dropdowns after a refusal (`KeepDraft`).
-- Checks on this tree (2026-12-10): build OK, lint 0 errors (1 old warning), `npm test` 134/134; e2e settings, terms, accounts, staff-accounts, forms, sections, role-gaps, pre-practicum 28/28.
-- Cleanup: 49 users, no WTADM rows, no RETEST term, current term AY 2026-2027 Term 1, 0 notices, counter 2026 = 25; `cleanup-test-data` dry run 0.
-- Earlier the same day: OSPGE hand walk O1–O5 (`4a63cdc`), Company Supervisor H1–H4 (`7466e8a`).
+## 2. Done (overnight 2026-12-10 → 12-11, aike's free rein until Fri 06:00)
+- **Read first: `docs/changes/2026-12-11-overnight-report.md`**. It holds the three deliverables: what was tested, a fix table with reason and before/after, the 5 UI proposals, and the assessment against the goal.
+- Student walk S1–S6 (`1680224`); coordinator walk C1–C9 (`e99f48c`). Last commit: the server checks for the adviser, supervisor and OSPGE (21 gaps) and admin across programs (`2026-12-11-adviser-supervisor-ospge-sweep.md`).
+- UI, also in the last commit:
+  - field borders 3.73:1;
+  - labels 14 px, hints 13 px;
+  - banners with a left bar;
+  - phone tab labels 12 px, with "SIP" and "Announce" short labels (0 cut-off labels at 360 px, all 6 roles).
+- 5 UI proposals: `docs/design/2026-12-11-ui-proposals.md` and `.html` (recommended: 1 "Seal, Refined").
+- Checks: build OK, lint 0 errors, `npm test` 140/140; full e2e 301/301 after the coordinator fixes; adviser, supervisor and OSPGE specs 100/100 after theirs; role-gaps, a11y and students-monitoring after the UI changes (result in section 6). Cleanup: 49 users, counter 2026 = 25.
 
 ## 3. Next, in order
-1. ⏸ **aike:** check the Vercel deployment of this push (try a large upload on the live site: Vercel's own limit is 4.5 MB, the guard stops at 4 MB).
-2. **Final defense script** (`docs/defense/demo-walkthrough.md`) and dry run 2 on the live site and a **real phone** (PLT-4 Done means).
-3. ⏸ **aike:** F12 live timing (`tests/e2e/f12-timing.spec.ts`), F13 texts; the OSPGE observations (Active MOA with no dates never expires, H-4 pending; renewal as a new row vs a changed expiry; ratings all terms vs one term); upload the 7 missing blank forms and adviser forms; Checklist "Send" test; the two supervisor observations; keep or delete the walk specs.
+1. ⏸ **aike:** read the overnight report. Pick a UI direction; it needs a requirement ID and a plan before building.
+2. ⏸ **aike:** check the Vercel deployment of tonight's pushes.
+3. **Final defense script** (`docs/defense/demo-walkthrough.md`), then dry run 2 on the live site and on a **real phone**. These are what PLT-4's "Done means" requires.
+4. ⏸ **aike:**
+   - F12 live timing, F13 texts;
+   - the OSPGE observations: Active MOA with no dates, H-4 pending; renewal as a new row; ratings for all terms;
+   - upload the 7 missing blank forms;
+   - the two supervisor observations.
 
 ## 4. Decisions not yet in CLAUDE.md (each needs aike's OK to move there)
 - (aike, 2026-12-09) In every test Claude signs in to the demo/test accounts itself and announces each sign-in (role, email, host).
-- (aike, 2026-12-09/10) Route `loading.tsx` removed per portal when it freezes same-page actions (student, coordinator, adviser, supervisor). Admin walk: `app/faq/loading.tsx` and `app/messages/loading.tsx` left (FAQ has no actions; Messages is off).
+- (aike, 2026-12-09/10) Route `loading.tsx` removed per portal when it freezes same-page actions.
 - (aike, 2026-12-09) Walkthrough specs may read the demo password from `scripts/demo-password.mjs` into `E2E_PASSWORD` for one run against localhost.
-- (aike, 2026-12-08/09) One question at a time; tests that notify demo users only with aike's OK, cleaned up by SQL right after.
-- Older, still open: synthetic Intent Form sample; BSIT/BSCS hours unset (T-1b); add `demo-data` and `cleanup-test-data` to CLAUDE.md section 10.
+- (aike, 2026-12-08/09) One question at a time. Tests may notify demo users only with aike's OK, and are cleaned up by SQL right after.
+- (overnight 2026-12-11) Each server limit matches its box's `maxLength`, so no input that was allowed before is refused now. Half competency levels (0.5 steps) stay valid.
+- Older, still open: the synthetic Intent Form sample; BSIT/BSCS hours unset (T-1b); add `demo-data` and `cleanup-test-data` to CLAUDE.md section 10.
 
 ## 5. Traps
-- **The demo password is in the chat log twice** (2026-12-10 morning and afternoon); aike may change it. Never inline it anywhere a tool runs or prints.
-- Live site and dev DB are the same. Notices with no link and no test account escape `cleanup-test-data`: check `notification` by `created_at`. Issuing a letter moves `endorsement_counter`: put it back to 25.
-- The walk spec's cleanup ignores delete errors: on 2026-12-10 its first pass left the test coordinator (and so the WTADM program and department); a second delete by id worked. Cause unverified. Check counts after any cleanup.
-- `FileSizeGuard` uses `window.alert`; Playwright dismisses dialogs by default, so a spec choosing a file over 4 MB sees no flash (the input is cleared).
-- Edits made with scripts must keep each file's line endings (check with `file`).
-- `npx tsc --noEmit` fails on `tests/demo-data.test.ts` lines 140, 142 (old); the build does not check tests.
-- Unverified: a full e2e run after this commit (only eight related specs ran); `FileSizeGuard` on the live site and on a phone; the Vercel deployment (aike checks).
+- **The demo password is in the chat log** (2026-12-10). aike may change it. Never put it into anything a tool runs or prints.
+- The live site and the dev DB are the same database:
+  - check `notification` by `created_at` after any test;
+  - issuing a letter moves `endorsement_counter`, so put it back to 25.
+- The adviser, supervisor and OSPGE "before" column comes from reading the code. There was no before-fix browser run.
+- Phone checks used a 360 px browser viewport, not a touch device.
+- `npx tsc --noEmit` fails on `tests/demo-data.test.ts` lines 140 and 142 (old). The build does not check tests.
+- Edits made with scripts must keep each file's line endings.
+- `tests/e2e/f12-timing.spec.ts` was deleted by mistake in cleanup and restored from the 2026-12-08 transcript; the restored copy was not run (lessons-learned 2026-12-11).
 
-## 6. State (2026-12-10)
-Branch `feature/coordinator`, GitHub = local at this session's commit after aike's push (on `c0b5e27`). Left out, uncommitted: `tests/e2e/walkthrough-admin.spec.ts`, `tests/e2e/walkthrough-coordinator.spec.ts`, `tests/e2e/f12-timing.spec.ts` (temporary), `test-results/`, `.playwright-mcp/`.
+## 6. State (2026-12-11)
+Branch `feature/coordinator`; GitHub = local after the last overnight push (see `git log`). The temporary walk specs and scripts are deleted. Left out, untracked: `tests/e2e/f12-timing.spec.ts` (for F12), `test-results/`, `.playwright-mcp/`. Last e2e (role-gaps, a11y, students-monitoring on the final build): 158/159; the one failure (a11y "adviser menu: every link is checked", a 30 s page-load timeout) passed on re-run, cause unverified.
 
 ## 7. Branches and deploys
 | Branch | Where | Commit | Role |
 |---|---|---|---|
-| `feature/coordinator` | GitHub and this PC | this session's commit (on `c0b5e27`) | Vercel deploys it. |
+| `feature/coordinator` | GitHub and this PC | the last overnight commit | Vercel deploys it. |
 | `main` | GitHub | `e0ba83d` | Initial commit only; kept. |
 | `uat/coordinator-partners`, `uat/day2`, `claude/jarvis-improve-2026-11-10`, `fix/legion` | this PC only | old | Contained in `feature/coordinator`; deleting needs aike's OK. |
