@@ -234,11 +234,13 @@ export async function submitPerformanceEvaluation(form: FormData) {
   const ratings: Record<string, number> = {};
   for (const c of criteria) {
     const v = num(form, `c_${c.id}`);
-    if (v === null || v < 1 || v > 5) fail(back, "Rate every item from 1 to 5.");
+    if (v === null || !Number.isInteger(v) || v < 1 || v > 5) fail(back, "Rate every item with a whole number from 1 to 5.");
     ratings[c.id] = v;
   }
   const values = Object.values(ratings);
   const average = Math.round((values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0) * 100) / 100;
+  // Student walk S1/S6, same form: whole numbers only (above) and comments up to 4,000 characters.
+  if ((optional(form, "comments") ?? "").length > 4000) fail(back, "Comments must be 4,000 characters or fewer.");
   const row = { placement_id: placement.id, rep_id: me.rep_id, ratings, score: average, remarks: optional(form, "comments"), date_rated: todayManila() };
   const { data: existing } = await db().from("performance_evaluation").select("eval_id").eq("placement_id", placement.id).maybeSingle();
   const { error } = existing

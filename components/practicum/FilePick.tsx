@@ -24,7 +24,7 @@ export function FilePick({
   const [file, setFile] = useState<string | null>(null);
   return (
     <label
-      className={`flex min-h-11 min-w-0 cursor-pointer items-center gap-3 rounded-lg border bg-white px-3 py-2 text-sm focus-within:ring-2 focus-within:ring-info hover:border-navy ${invalid ? "border-2 border-brand" : "border-border"}`}
+      className={`flex min-h-11 min-w-0 cursor-pointer items-center gap-3 rounded-lg border bg-white px-3 py-2 text-sm focus-within:ring-2 focus-within:ring-info hover:border-navy ${invalid ? "border-2 border-brand" : "border-[#7A8598]"}`}
     >
       <input
         type="file"

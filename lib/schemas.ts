@@ -5,12 +5,14 @@ import { z } from "zod";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^\d{2}:\d{2}(:\d{2})?$/;
+/** Student walk S4: 2026-02-31 passes the pattern but is not a day; say so instead of a database error. */
+export const isRealDate = (s: string) => { const d = new Date(`${s}T00:00:00Z`); return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s; };
 const blankToUndefined = (v: unknown) => (v === "" || v === null ? undefined : v);
 
 /** Student: one day of the daily time record. Times are the normal way; hours only without times. */
 export const dtrSchema = z
   .object({
-    date: z.string({ required_error: "Enter the date" }).regex(ISO_DATE, "Enter the date"),
+    date: z.string({ required_error: "Enter the date" }).regex(ISO_DATE, "Enter the date").refine(isRealDate, "Enter a real date, like 2026-12-01"),
     time_in: z.preprocess(blankToUndefined, z.string().regex(TIME, "Enter time in like 08:00").optional()),
     time_out: z.preprocess(blankToUndefined, z.string().regex(TIME, "Enter time out like 17:00").optional()),
     hours: z.preprocess(
@@ -29,7 +31,7 @@ export const dtrSchema = z
 
 /** Student: the week's journal. */
 export const journalSchema = z.object({
-  week_date: z.string({ required_error: "Enter the week's start date" }).regex(ISO_DATE, "Enter the week's start date"),
+  week_date: z.string({ required_error: "Enter the week's start date" }).regex(ISO_DATE, "Enter the week's start date").refine(isRealDate, "Enter a real date, like 2026-12-07"),
   content: z.string({ required_error: "Describe the week's work" }).min(20, "Describe the week's work in at least a few sentences (20 characters or more)").max(8000, "The journal must be 8,000 characters or fewer"),
 });
 

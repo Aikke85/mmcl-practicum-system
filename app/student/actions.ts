@@ -12,7 +12,7 @@ import { PHASE_LABEL } from "@/lib/constants";
 import { getAssessmentForProgram, recommend } from "@/lib/recommend";
 import { listCompanies } from "@/lib/db";
 import { readUpload } from "@/lib/files";
-import { dtrHours, todayManila } from "@/lib/time";
+import { addDays, dtrHours, mondayOf, todayManila } from "@/lib/time";
 import type { Placement, Profile } from "@/lib/types";
 import type { FormState } from "@/lib/form-state";
 import { fieldError, formError, validate } from "@/lib/validate";
@@ -37,6 +37,9 @@ async function assignedUserIds(placement: Placement) {
 
 export async function saveProfile(form: FormData) {
   const me = await requireRole("student");
+  // Student walk S2: the browser limits these fields; the server now does too, with a plain message.
+  const limits: [string, string, number][] = [["phone", "Phone number", 40], ["address", "Home address", 300], ["guardian", "Parent or guardian", 300]];
+  for (const [key, label, max] of limits) if (str(form, key).length > max) fail("/student/profile", `${label} must be ${max} characters or fewer.`);
   const saved = await db()
     .from("student")
     .update({
@@ -62,7 +65,7 @@ export async function submitAssessment(form: FormData) {
   const sums: Record<string, { total: number; count: number }> = {};
   for (const item of assessment.items) {
     const value = num(form, `item_${item.id}`);
-    if (value === null || value < 1 || value > 5) fail(back, "Answer every item before submitting.");
+    if (value === null || !Number.isInteger(value) || value < 1 || value > 5) fail(back, "Answer every item before submitting. Each answer is a whole number from 1 to 5.");
     answers[item.id] = value;
     sums[item.cluster] ??= { total: 0, count: 0 };
     sums[item.cluster].total += value;
@@ -303,7 +306,11 @@ export async function submitJournal(_prev: FormState, form: FormData): Promise<F
   if (!placement.company_id) return formError(form, "You can submit journals once you are placed with a company.");
   const checked = validate(journalSchema, form);
   if (checked.state) return checked.state;
-  const { week_date: weekDate, content } = checked.data;
+  const { content } = checked.data;
+  // Student walk S3/S5: the form asks for the Monday; any other day counts as its week, and the week must overlap the training.
+  const weekDate = mondayOf(checked.data.week_date);
+  if (placement.start_date && addDays(weekDate, 6) < placement.start_date) return fieldError(form, "week_date", `That week ends before your training start, ${formatDate(placement.start_date)}`);
+  if (placement.end_date && weekDate > placement.end_date) return fieldError(form, "week_date", `That week starts after your training end, ${formatDate(placement.end_date)}`);
 
   if (weekDate > todayManila()) return fieldError(form, "week_date", "The week must have started already");
   const { data: existing } = await db().from("daily_journal").select("journal_id, status, rep_status").eq("placement_id", placement.id).eq("week_date", weekDate).maybeSingle();
@@ -336,7 +343,7 @@ export async function submitJournal(_prev: FormState, form: FormData): Promise<F
   // Adviser walk A4: with a supervisor, the adviser is told when the supervisor approves the week (app/hte/actions.ts).
   if (!placement.supervisor_id) await notify([ids.adviser], `${me.full_name} submitted a weekly journal`, `Week of ${formatDate(weekDate)}`, `/faculty/students/${placement.id}`);
   await notify([ids.supervisor], `${me.full_name} submitted a weekly journal`, `Week of ${formatDate(weekDate)}`, `/hte/trainees/${placement.id}`);
-  done(back, "Journal submitted.");
+  done(back, `Journal for the week of ${formatDate(weekDate)} submitted.`);
 }
 
 export async function submitHostEvaluation(form: FormData) {
@@ -348,11 +355,13 @@ export async function submitHostEvaluation(form: FormData) {
   const ratings: Record<string, number> = {};
   for (const c of criteria) {
     const v = num(form, `c_${c.id}`);
-    if (v === null || v < 1 || v > 5) fail(back, "Rate every item from 1 to 5.");
+    if (v === null || !Number.isInteger(v) || v < 1 || v > 5) fail(back, "Rate every item with a whole number from 1 to 5.");
     ratings[c.id] = v;
   }
   const values = Object.values(ratings);
   const average = Math.round((values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0) * 100) / 100;
+  // Student walk S6: the box stops at 4,000 characters; the server now says so too.
+  if ((optional(form, "comments") ?? "").length > 4000) fail(back, "Comments must be 4,000 characters or fewer.");
   const row = { placement_id: placement.id, evaluator_id: me.id, ratings, rating: average, comments: optional(form, "comments") };
   const { data: existing } = await db().from("hte_evaluation").select("hte_eval_id").eq("placement_id", placement.id).maybeSingle();
   const { error } = existing
