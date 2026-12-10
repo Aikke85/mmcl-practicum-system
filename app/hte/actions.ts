@@ -1,6 +1,6 @@
 "use server";
 
-import { db, getPlacement, listCriteria, profilesByEntity, queryPlacements } from "@/lib/db";
+import { db, getCompany, getPlacement, listCriteria, profilesByEntity, queryPlacements } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { announce, audit, notify } from "@/lib/audit";
 import { check, done, fail, formatDate, num, optional, str } from "@/lib/flash";
@@ -49,7 +49,11 @@ export async function confirmAcceptance(form: FormData) {
   const { me, placement, student, adviserUserId } = await supervisorPlacement(str(form, "placement_id"), "/hte");
   check(await db().from("placement").update({ acceptance_confirmed_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("placement_id", placement.id), "/hte");
   await audit(me, "placement.acceptance_confirmed", "placement", placement.id);
-  await notify([student.id, adviserUserId, ...(await staffUserIdsFor(student.program_id))], `HTE confirmed the acceptance of ${student.full_name}`);
+  // Supervisor walk H3 (2026-12-10): name the company, speak to the student directly, and link each role to the student.
+  const company = (await getCompany(me.company_id))?.name ?? "The company";
+  await notify([student.id], `${company} confirmed your acceptance`, undefined, "/student");
+  await notify([adviserUserId], `${company} confirmed the acceptance of ${student.full_name}`, undefined, `/faculty/students/${placement.id}`);
+  await notify(await staffUserIdsFor(student.program_id), `${company} confirmed the acceptance of ${student.full_name}`, undefined, `/coordinator/students/${placement.id}`);
   done("/hte", `Acceptance of ${student.full_name} confirmed.`);
 }
 
@@ -192,7 +196,8 @@ export async function verifyJournal(form: FormData) {
     .eq("placement_id", placement.id);
   if (error) fail(back, error.message);
   await audit(me, `journal.rep_${decision}`, "daily_journal", id);
-  if (decision === "rejected") await notify([student.id], "Your supervisor rejected a weekly journal", reason ?? undefined, "/student/reports");
+  // Supervisor walk H2 (2026-12-10): name the week, like the adviser's notice (A5).
+  if (decision === "rejected") await notify([student.id], `Your supervisor rejected your journal for the week of ${formatDate(journal.week_date)}`, reason ?? undefined, "/student/reports");
   // Adviser walk A4 (2026-12-10): the adviser acts only after this approval, so this is when they are told.
   if (decision === "approved" && journal.status === "submitted") {
     await notify([adviserUserId], `${student.full_name}'s weekly journal is ready for your review`, `Week of ${formatDate(journal.week_date)}`, `/faculty/students/${placement.id}#journal-${id}`);
@@ -241,6 +246,10 @@ export async function submitPerformanceEvaluation(form: FormData) {
     : await db().from("performance_evaluation").insert(row);
   if (error) fail(back, error.message);
   await audit(me, "evaluation.performance", "placement", placement.id, { average });
-  await notify([adviserUserId, ...(await staffUserIdsFor(student.program_id))], `Performance evaluation submitted for ${student.full_name}`, `Average ${average.toFixed(2)} / 5`);
+  // Supervisor walk H3 (2026-12-10): link each role to the student, where the evaluation shows.
+  const title = `Performance evaluation submitted for ${student.full_name}`;
+  const body = `Average ${average.toFixed(2)} / 5`;
+  await notify([adviserUserId], title, body, `/faculty/students/${placement.id}`);
+  await notify(await staffUserIdsFor(student.program_id), title, body, `/coordinator/students/${placement.id}`);
   done(back, "Performance evaluation submitted. The adviser and coordinator can see it now.");
 }

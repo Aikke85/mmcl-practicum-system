@@ -8,6 +8,7 @@ const { gian } = DEMO;
 const started = new Date().toISOString();
 let before: string | null = null;
 let name = "";
+let studentUserId = "";
 
 test.describe.configure({ mode: "serial" });
 
@@ -18,12 +19,15 @@ test.describe("confirm acceptance", () => {
     const { data: s } = await db.from("student").select("user_id").eq("student_id", p!.student_id).single();
     const { data: u } = await db.from("users").select("name").eq("user_id", s!.user_id).single();
     name = u!.name as string;
+    studentUserId = s!.user_id as string;
     await db.from("placement").update({ acceptance_confirmed_at: null }).eq("placement_id", gian);
   });
 
   test.afterAll(async () => {
     await db.from("placement").update({ acceptance_confirmed_at: before }).eq("placement_id", gian);
-    await db.from("notification").delete().eq("title", `HTE confirmed the acceptance of ${name}`).gte("created_at", started);
+    // Supervisor walk H3 (2026-12-10): "<company> confirmed the acceptance of <name>" to staff, "<company> confirmed your acceptance" to the student.
+    await db.from("notification").delete().like("title", `% confirmed the acceptance of ${name}`).gte("created_at", started);
+    await db.from("notification").delete().eq("user_id", studentUserId).like("title", "% confirmed your acceptance").gte("created_at", started);
   });
 
   test("the supervisor confirms Gian's acceptance; the placement shows it", async ({ page, browser }) => {

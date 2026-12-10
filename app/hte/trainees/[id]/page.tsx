@@ -10,7 +10,7 @@ import { requireRole } from "@/lib/auth";
 import { loadPlacementBundle } from "@/lib/practicum";
 import { ATTENDANCE_LABEL } from "@/lib/constants";
 import { formatDate, type PageProps } from "@/lib/flash";
-import { mondayOf } from "@/lib/time";
+import { mondayOf, todayManila } from "@/lib/time";
 import type { TimeRecord } from "@/lib/types";
 import { recordAttendance, reviewDayForm, reviewJournalForm, reviewTimeRecord, submitPerformanceEvaluation, verifyJournal, verifyTimeRecords } from "@/app/hte/actions";
 import { SupervisorReviewForm } from "@/components/practicum/SupervisorReviewForm";
@@ -184,7 +184,8 @@ export default async function TraineePage(props: PageProps & { params: Promise<{
             <KeepDraft id="attendance" />
             <input type="hidden" name="placement_id" value={b.placement.id} />
             <Field label="Date">
-              <Input type="date" name="date" required />
+              {/* Supervisor walk H4 (2026-12-10): the server refuses a future day; the picker stops at today. */}
+              <Input type="date" name="date" required max={todayManila()} />
             </Field>
             <Field label="Mark as">
               <Select name="attendance" defaultValue="late">

@@ -103,9 +103,11 @@ test("DUR-8: the adviser returns a journal only with a remark, and the student s
 
 test("DUR-7: the supervisor records absences and a late day", async ({ page }) => {
   await signIn(page, "hte");
-  const mark = async (date: string, attendance: "late" | "absent", note: string) => {
+  const mark = async (date: string, attendance: "late" | "absent", note: string, dropPickerLimit = false) => {
     await page.goto(`/hte/trainees/${DEMO.gian}`);
     const form = page.locator("#attendance form");
+    // Supervisor walk H4 (2026-12-10): the picker stops at today; drop that limit to reach the server's own check.
+    if (dropPickerLimit) await form.locator("[name=date]").evaluate((el) => el.removeAttribute("max"));
     await form.locator("[name=date]").fill(date);
     await form.locator("[name=attendance]").selectOption(attendance);
     await form.locator("[name=note]").fill(note);
@@ -125,8 +127,11 @@ test("DUR-7: the supervisor records absences and a late day", async ({ page }) =
   await expectSaved(await mark(DAY_LATE, "late", `${RUN} came in 9:30`));
   expect(await day(DAY_LATE)).toEqual({ hours: 8, attendance: "late", attendance_note: `${RUN} came in 9:30`, status: "pending" });
 
-  // A future day is refused
-  const future = await mark("2099-01-05", "absent", `${RUN} future`);
+  // A future day is refused: the picker stops at today, and the server refuses it too
+  await page.goto(`/hte/trainees/${DEMO.gian}`);
+  const max = await page.locator("#attendance form [name=date]").getAttribute("max");
+  expect(max).toBe(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date()));
+  const future = await mark("2099-01-05", "absent", `${RUN} future`, true);
   expect(future.error).toBe("You can't mark a day that hasn't happened yet.");
   expect((await db.from("dtr").select("dtr_id").eq("placement_id", DEMO.gian).eq("date", "2099-01-05")).data).toEqual([]);
 });
