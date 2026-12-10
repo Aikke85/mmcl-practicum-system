@@ -28,3 +28,30 @@ export function termDatesProblem(startsOn: string | null, endsOn: string | null)
   if (startsOn && endsOn && endsOn < startsOn) return "The term must end on or after the day it starts.";
   return null;
 }
+
+/**
+ * Coordinator walk 2026-12-11: the browser stops these fields at a length; the server says the same in
+ * plain words when that check is skipped. Returns the first problem, or null.
+ */
+export function tooLongProblem(fields: [label: string, value: string | null | undefined, max: number][]): string | null {
+  for (const [label, value, max] of fields) if ((value ?? "").length > max) return `${label} must be ${max.toLocaleString("en-US")} characters or fewer.`;
+  return null;
+}
+
+/** A real calendar day as YYYY-MM-DD (2026-02-31 is not). */
+export function isCalendarDate(s: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
+/** A date and time from a datetime-local field (YYYY-MM-DDTHH:MM), with a real day and time. */
+export function isDateTimeLocal(s: string) {
+  const m = s.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})(:\d{2}(\.\d+)?)?$/);
+  return Boolean(m && isCalendarDate(m[1]) && Number(m[2]) < 24 && Number(m[3]) < 60);
+}
+
+/** Coordinator walk C1: a plain check before the sign-in service sees the address (it answered "invalid format"). */
+export function emailProblem(email: string): string | null {
+  return /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email) ? null : "Enter an email address like name@live.mcl.edu.ph.";
+}

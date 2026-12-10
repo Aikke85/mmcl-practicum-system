@@ -7,7 +7,7 @@ import { announce, audit, notify } from "@/lib/audit";
 import { CLUSTERS, STATUSES, STATUS_LABEL } from "@/lib/constants";
 import { back as backPath, check, done, fail, num, optional, str } from "@/lib/flash";
 import { AUTO_KEYS, ensureCurrentPlacement, ensurePlacementsForTerm, getCurrentTerm, loadPlacementBundle, missingRequirements } from "@/lib/practicum";
-import { taken, termDatesProblem, wholeNumberProblem } from "@/lib/settings-rules";
+import { emailProblem, isCalendarDate, isDateTimeLocal, taken, termDatesProblem, tooLongProblem, wholeNumberProblem } from "@/lib/settings-rules";
 import { randomUUID } from "node:crypto";
 import { encryptBytes } from "@/lib/crypto";
 import { readUpload } from "@/lib/files";
@@ -121,6 +121,10 @@ export async function createAccount(form: FormData) {
   const name = str(form, "full_name");
   const password = str(form, "password");
   if (!name || !email) fail(back, "Name and email are required.");
+  const longField = tooLongProblem([["Full name", name, 150], ["Email", email, 200], ["Student number", optional(form, "student_no"), 40], ["Position", optional(form, "position"), 100]]);
+  if (longField) fail(back, longField);
+  const badEmail = emailProblem(email);
+  if (badEmail) fail(back, badEmail);
   const pwError = checkPassword(password);
   if (pwError) fail(back, pwError);
 
@@ -199,7 +203,16 @@ export async function importStudents(form: FormData) {
   for (const line of lines) {
     const [name, email, studentNo, section] = line.split(",").map((s) => s?.trim() ?? "");
     if (!name || !email?.includes("@") || !studentNo) {
-      errors.push(`"${line}": needs a name, an email and a student number`);
+      errors.push(`"${line.slice(0, 80)}": needs a name, an email and a student number`);
+      continue;
+    }
+    const longField = tooLongProblem([["the name", name, 150], ["the email", email, 200], ["the student number", studentNo, 40]]);
+    if (!longField && emailProblem(email)) {
+      errors.push(`"${email.slice(0, 80)}": not an email address`);
+      continue;
+    }
+    if (longField) {
+      errors.push(`${email.slice(0, 80)}: ${longField.replace(/^t/, "T")}`);
       continue;
     }
     if (already.has(email.toLowerCase())) {
@@ -300,14 +313,23 @@ export async function updatePlacement(form: FormData) {
   if (ojtType && !["on-site", "remote", "hybrid"].includes(ojtType)) fail(back, "Choose a valid OJT type.");
   const startDate = optional(form, "start_date");
   const endDate = optional(form, "end_date");
+  if ((startDate && !isCalendarDate(startDate)) || (endDate && !isCalendarDate(endDate))) fail(back, "Enter real dates for the start and end, like 2026-12-01.");
   if (startDate && endDate && endDate < startDate) fail(back, "The end date is before the start date.");
+  const longPosition = tooLongProblem([["Position", optional(form, "position"), 150]]);
+  if (longPosition) fail(back, longPosition);
   const requiredHours = num(form, "required_hours");
-  if (requiredHours !== null && (requiredHours <= 0 || requiredHours > 5000)) fail(back, "Required hours must be a positive number (or left blank to use the program's setting).");
+  // Coordinator walk C3: 300.5 reached the database ("invalid input syntax for type integer").
+  if (requiredHours !== null && (!Number.isInteger(requiredHours) || requiredHours <= 0 || requiredHours > 5000)) fail(back, "Required hours must be a whole number from 1 to 5000 (or left blank to use the program's setting).");
 
   const adviserId = optional(form, "adviser_id");
   const companyId = optional(form, "company_id");
   const repId = optional(form, "supervisor_id");
   if (adviserId && !(await adviserInProgram(adviserId, student.program_id))) fail(back, "That adviser is not in the student's program.");
+  if (companyId) {
+    const isId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(companyId);
+    const { data: company } = isId ? await db().from("hte_company").select("hte_id").eq("hte_id", companyId).maybeSingle() : { data: null };
+    if (!company) fail(back, "That company is not on the list. Choose another.");
+  }
   if (repId && (!companyId || !(await supervisorAtCompany(repId, companyId)))) {
     fail(back, "That company supervisor does not work at the chosen company. Save the company first, then pick its supervisor.");
   }
@@ -458,6 +480,8 @@ export async function reviewSubmission(form: FormData) {
   const remarks = optional(form, "remarks");
   if (decision !== "approved" && decision !== "rejected") fail(back, "Choose approve or return.");
   if (decision === "rejected" && !remarks) fail(back, "Add remarks so the student knows what to fix.");
+  const longRemarks = tooLongProblem([["Remarks", remarks, 1000]]);
+  if (longRemarks) fail(back, longRemarks);
   const id = str(form, "submission_id");
   const { data: sub } = await db().from("student_stage_submission").select("stage_id, version, status").eq("submission_id", id).eq("placement_id", placement.id).maybeSingle();
   if (!sub) fail(back, "Submission not found.");
@@ -491,6 +515,8 @@ export async function decideEndorsement(form: FormData) {
   if (!e || e.status !== "requested") fail(back, "That request was already handled.");
   const { me, placement, student } = await staffPlacement(e.placement_id as string, back);
   const { data: company } = await db().from("hte_company").select("name").eq("hte_id", e.hte_id).single();
+  const longRemarks = tooLongProblem([["Remarks", optional(form, "remarks"), 500]]);
+  if (longRemarks) fail(back, longRemarks);
 
   if (decision === "issue") {
     // The database hands out the next number for this year, so two staff issuing at once can't clash.
@@ -529,6 +555,10 @@ export async function encodeGrade(form: FormData) {
   const { me, placement, student } = await staffPlacement(placementId, back);
   const score = num(form, "presentation_score");
   if (score !== null && (score < 0 || score > 100)) fail(back, "Presentation score must be 0 to 100.");
+  const presentationAt = optional(form, "presentation_at");
+  if (presentationAt && !isDateTimeLocal(presentationAt)) fail(back, "Enter the presentation date and time, like 2026-12-05 10:00.");
+  const longField = tooLongProblem([["Final grade", optional(form, "final_grade"), 20], ["Presentation comments", optional(form, "presentation_comments"), 4000], ["Grade notes", optional(form, "grade_notes"), 1000]]);
+  if (longField) fail(back, longField);
 
   // The grade rules (length cap, C2 lock, who may encode) live in lib/grade-rules.ts, shared with the
   // grade sheet. Length and lock are checked before anything is saved; the role after the presentation.
@@ -674,6 +704,8 @@ export async function broadcast(form: FormData) {
   const target = str(form, "target");
   const title = str(form, "title");
   if (!title) fail(back, "Write a title.");
+  const longField = tooLongProblem([["Title", title, 150], ["Message", optional(form, "body"), 2000]]);
+  if (longField) fail(back, longField);
   const term = await getCurrentTerm();
   const programFilter = me.role === "coordinator" ? me.program_id : null;
 

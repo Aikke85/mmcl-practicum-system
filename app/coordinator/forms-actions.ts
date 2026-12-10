@@ -128,6 +128,7 @@ export async function sendAdviserForm(form: FormData) {
     .filter((a) => (me.role === "admin" ? !row.program_id || a.program_id === row.program_id : a.program_id === me.program_id))
     .map((a) => a.id);
   if (userIds.length === 0) fail(CHECKLIST, "No one to send to: there are no active practicum advisers for this form's program.");
+  if ((optional(form, "note") ?? "").length > 500) fail(CHECKLIST, "The note must be 500 characters or fewer.");
   const body = optional(form, "note") ?? "Download the blank form from the link, or from Forms in your menu.";
   const error = await announce(me, `Form: ${row.name}`, body, "form:advisers", userIds, `/api/adviser-forms/${formId}`);
   if (error) fail(CHECKLIST, error);
@@ -168,6 +169,7 @@ export async function sendStageTemplate(form: FormData) {
 
   const name = `${stage.code ? `${stage.code} · ` : ""}${stage.stage_name}`;
   const title = `Form: ${name}`;
+  if ((optional(form, "note") ?? "").length > 500) fail(CHECKLIST, "The note must be 500 characters or fewer.");
   const body = optional(form, "note") ?? "Download the blank form from the link.";
   const error = await announce(me, title, body, `form:${target}`, userIds, `/api/templates/${stageId}`);
   if (error) fail(CHECKLIST, error);
