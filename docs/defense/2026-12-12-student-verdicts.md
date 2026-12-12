@@ -27,4 +27,6 @@ Notes record aike's words. Claude's own observations are marked as Claude's. Not
 
 **Function 2 built (2026-12-12):** all of (a) to (g), plus the phase order aike set: "the student may not go to the next phase without finishing all the requirements of the current phase" (from experience; not in a school document, so it stays behind each program's Phase lock setting). See `docs/changes/2026-12-12-student-home-waterfall.md`.
 
+**Function 2 follow-up (2026-12-13, `5ebe970`):** aike set four statuses for the student's steps: To submit, For review (uploaded, waiting), For revision (returned, with the coordinator's remark under the step), Completed. After a friend's point that red reads as harsh, every role now uses MCL blue `#1F5BB0` for buttons and links; red is kept for errors, rejections, Delete/Withdraw and Log out, amber for what a student must fix. See `docs/changes/2026-12-13-statuses-and-action-blue.md`.
+
 Messages are turned off on purpose (`MESSAGING_ENABLED`), so they are not walked.
