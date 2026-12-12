@@ -55,7 +55,7 @@ export function NotificationBell({ unread, items, allHref }: { unread: number; i
       >
         <Bell size={19} />
         {unread > 0 && (
-          <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-white ring-2 ring-white" aria-hidden="true">
+          <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-action px-1 text-[10px] font-bold text-white ring-2 ring-white" aria-hidden="true">
             {unread}
           </span>
         )}
@@ -107,7 +107,7 @@ export function NotificationBell({ unread, items, allHref }: { unread: number; i
               })}
             </ul>
           )}
-          <Link href={allHref} className="block border-t border-border px-4 py-3 text-sm font-semibold text-brand hover:underline">
+          <Link href={allHref} className="block border-t border-border px-4 py-3 text-sm font-semibold text-action hover:underline">
             See all updates
           </Link>
         </div>

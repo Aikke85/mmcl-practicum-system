@@ -45,7 +45,7 @@ export async function Notifications({ userId, back, className = "" }: { userId: 
             <li key={n.id} className="flex items-start gap-3">
               <div
                 className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-                  n.read_at ? "bg-surface text-muted-light" : "bg-brand-soft text-brand"
+                  n.read_at ? "bg-surface text-muted-light" : "bg-action-soft text-action"
                 }`}
               >
                 <Bell size={14} />

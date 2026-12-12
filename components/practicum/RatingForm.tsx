@@ -32,7 +32,7 @@ export function RatingForm({
             {[1, 2, 3, 4, 5].map((n) => (
               <label
                 key={n}
-                className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-border text-sm has-[:checked]:border-brand has-[:checked]:bg-brand has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-info has-[:focus-visible]:ring-offset-1"
+                className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-border text-sm has-[:checked]:border-action has-[:checked]:bg-action has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-info has-[:focus-visible]:ring-offset-1"
               >
                 <input type="radio" name={`c_${c.id}`} value={n} required defaultChecked={existing?.ratings?.[c.id] === n} aria-label={`${n} of 5`} className="sr-only" />
                 {n}

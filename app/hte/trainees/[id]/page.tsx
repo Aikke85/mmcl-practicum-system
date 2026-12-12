@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
 
 const hrs = (h: number) => `${h % 1 ? h.toFixed(1) : h} h`;
 // A quiet text button that still has a 24 px tap target (WCAG 2.5.8).
-const LINK_BUTTON = "inline-flex min-h-6 items-center px-1 text-xs font-semibold text-muted underline-offset-2 hover:text-brand hover:underline";
+const LINK_BUTTON = "inline-flex min-h-6 items-center px-1 text-xs font-semibold text-muted underline-offset-2 hover:text-action hover:underline";
 
 function DayLine({ r }: { r: TimeRecord }) {
   return (
@@ -141,7 +141,7 @@ export default async function TraineePage(props: PageProps & { params: Promise<{
                 <details key={monday} className="group rounded-[8px] border border-border bg-white" open={days.some((d) => d.status === "rejected")}>
                   <summary className="flex cursor-pointer list-none flex-wrap items-baseline justify-between gap-2 px-4 py-3 sm:px-5">
                     <span className="text-sm font-semibold text-ink">
-                      <span className="mr-2 inline-block text-brand transition-transform group-open:rotate-90">›</span>
+                      <span className="mr-2 inline-block text-action transition-transform group-open:rotate-90">›</span>
                       Week of {formatDate(monday)}
                     </span>
                     <span className="text-sm text-ink">

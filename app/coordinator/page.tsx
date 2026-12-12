@@ -22,7 +22,7 @@ export default async function CoordinatorDashboard(props: PageProps) {
     return (
       <Empty>
         No practicum term exists yet.{" "}
-        <Link href="/coordinator/settings" className="font-semibold text-brand">
+        <Link href="/coordinator/settings" className="font-semibold text-action">
           Create one in Settings
         </Link>
         .
@@ -84,7 +84,7 @@ export default async function CoordinatorDashboard(props: PageProps) {
               {byStatus.map(({ s, n }) => (
                 <div key={s}>
                   <div className="mb-1 flex justify-between text-xs">
-                    <Link href={studentsLink({ status: s })} className="text-ink hover:text-brand">
+                    <Link href={studentsLink({ status: s })} className="text-ink hover:text-action">
                       {STATUS_LABEL[s]}
                     </Link>
                     <span className="text-muted-light">{n}</span>
@@ -101,7 +101,7 @@ export default async function CoordinatorDashboard(props: PageProps) {
                 <ul className="divide-y divide-border text-sm">
                   {perCompany.map((c) => (
                     <li key={c.id} className="flex items-center justify-between gap-3 py-1.5">
-                      <Link href={studentsLink({ company: "with", q: c.name })} className="min-w-0 truncate text-ink hover:text-brand">
+                      <Link href={studentsLink({ company: "with", q: c.name })} className="min-w-0 truncate text-ink hover:text-action">
                         {c.name}
                       </Link>
                       <span className="shrink-0 text-xs tabular-nums text-muted-light">
@@ -136,7 +136,7 @@ export default async function CoordinatorDashboard(props: PageProps) {
             <ul className="divide-y divide-border text-sm">
               {unplaced.map((r) => (
                 <li key={r.id} className="flex items-center justify-between py-2">
-                  <Link href={`/coordinator/students/${r.id}`} className="font-medium text-ink hover:text-brand">
+                  <Link href={`/coordinator/students/${r.id}`} className="font-medium text-ink hover:text-action">
                     {r.student.full_name}
                   </Link>
                   <span className="flex items-center gap-2 text-xs text-muted">
@@ -155,7 +155,7 @@ export default async function CoordinatorDashboard(props: PageProps) {
               {unfinished.map((r) => (
                 <tr key={r.id}>
                   <Td>
-                    <Link href={`/coordinator/students/${r.id}`} className="font-medium text-ink hover:text-brand">
+                    <Link href={`/coordinator/students/${r.id}`} className="font-medium text-ink hover:text-action">
                       {r.student.full_name}
                     </Link>
                   </Td>

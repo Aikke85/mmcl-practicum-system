@@ -44,7 +44,7 @@ export default async function CoordinatorEndorsementsPage(props: PageProps) {
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <p className="text-sm font-semibold text-ink">
-                        <Link href={`/coordinator/students/${r.id}`} className="hover:text-brand">
+                        <Link href={`/coordinator/students/${r.id}`} className="hover:text-action">
                           {r.student.full_name}
                         </Link>{" "}
                         <span className="font-normal text-muted">({r.program?.code})</span> → {e.company_name}
@@ -103,7 +103,7 @@ export default async function CoordinatorEndorsementsPage(props: PageProps) {
                     {e.status === "issued" ? <Pill tone={tone}>Waiting for the company</Pill> : <StatusText tone={tone}>{label}</StatusText>}
                   </Td>
                   <Td>
-                    <Link href={`/endorsement/${e.id}`} target="_blank" className="inline-flex min-h-6 items-center text-xs font-semibold text-brand">
+                    <Link href={`/endorsement/${e.id}`} target="_blank" className="inline-flex min-h-6 items-center text-xs font-semibold text-action">
                       View letter
                     </Link>
                   </Td>
@@ -158,7 +158,7 @@ export default async function CoordinatorEndorsementsPage(props: PageProps) {
       {closed.length > 0 && (
         <details className="group rounded-[8px] border border-border bg-white px-5 py-4">
           <summary className="cursor-pointer list-none text-sm font-semibold text-ink">
-            <span className="mr-2 inline-block text-brand transition-transform group-open:rotate-90">›</span>
+            <span className="mr-2 inline-block text-action transition-transform group-open:rotate-90">›</span>
             Requests not issued ({closed.length}): withdrawn by the student or not approved
           </summary>
           <ul className="mt-3 divide-y divide-border text-sm">

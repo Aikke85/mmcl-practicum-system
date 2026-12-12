@@ -24,7 +24,7 @@ export function HoursProgress({ hours, required, pending }: { hours: number; req
         </span>
         <span className="text-muted-light">{pct === null ? "Required hours not set" : `${pct}%`}</span>
       </div>
-      <Bar value={pct ?? 0} tone={pct !== null && pct >= 100 ? "green" : "red"} />
+      <Bar value={pct ?? 0} tone={pct !== null && pct >= 100 ? "green" : "blue"} />
       {pending !== undefined && pending > 0 && (
         <p className="mt-1 text-[11px] text-muted">{pending.toFixed(1)} more hours logged and waiting for the company supervisor</p>
       )}
@@ -66,7 +66,7 @@ export function StepTracker({
             <details key={phase} open={phase === current} className="group py-3 first:pt-0 last:pb-0">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-2">
                 <span className="text-sm font-medium text-ink">
-                  <span className="mr-2 inline-block text-brand transition-transform group-open:rotate-90">›</span>
+                  <span className="mr-2 inline-block text-action transition-transform group-open:rotate-90">›</span>
                   {PHASE_LABEL[phase]} <span className="font-normal text-muted-light">({doneCount}/{list.length})</span>
                 </span>
                 <Pill tone={tone}>{label}</Pill>
@@ -145,7 +145,7 @@ function StepList({
             {s.scan && (
               // A div, not a p: it holds a <form>, which a <p> may not contain.
               <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px]">
-                <a href={`/api/files/${s.scan.id}`} target="_blank" rel="noreferrer" aria-label={`View scan: ${s.title}`} className="inline-flex min-h-6 items-center gap-1 font-semibold text-brand hover:underline">
+                <a href={`/api/files/${s.scan.id}`} target="_blank" rel="noreferrer" aria-label={`View scan: ${s.title}`} className="inline-flex min-h-6 items-center gap-1 font-semibold text-action hover:underline">
                   <Paperclip size={11} aria-hidden="true" />
                   View scan
                 </a>
@@ -155,7 +155,7 @@ function StepList({
                     <input type="hidden" name="step_id" value={s.id} />
                     <ConfirmSubmit
                       confirm={`Remove the scan from "${s.title}"? The file will be deleted; the step stays ticked.`}
-                      className="min-h-6 text-muted underline hover:text-brand"
+                      className="min-h-6 text-muted underline hover:text-action"
                       aria-label={`Remove scan: ${s.title}`}
                     >
                       Remove
@@ -166,12 +166,12 @@ function StepList({
             )}
             {!s.scan && s.manual && scanActions && placementId && (
               <details className="mt-0.5 text-[11px]">
-                <summary className="min-h-6 cursor-pointer text-muted hover:text-brand">Attach scan (optional)</summary>
+                <summary className="min-h-6 cursor-pointer text-muted hover:text-action">Attach scan (optional)</summary>
                 <form action={scanActions.attach} className="mt-1 flex flex-col gap-1">
                   <input type="hidden" name="placement_id" value={placementId} />
                   <input type="hidden" name="step_id" value={s.id} />
                   <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required aria-label={`Scan for ${s.title}`} className="text-[11px]" />
-                  <button className="self-start rounded border border-border bg-white px-2 py-1 font-semibold text-ink hover:border-brand">Attach</button>
+                  <button className="self-start rounded border border-border bg-white px-2 py-1 font-semibold text-ink hover:border-action">Attach</button>
                 </form>
               </details>
             )}

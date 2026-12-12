@@ -16,8 +16,8 @@ const dayName = formatDay;
 
 /** One plain status per journal, from the supervisor's and the adviser's reviews. */
 function journalStatus(j: Journal): { label: string; tone: Tone; note: string | null; fix: boolean } {
-  if (j.status === "returned") return { label: "Returned by adviser", tone: "red", note: j.adviser_remarks, fix: true };
-  if (j.rep_status === "rejected") return { label: "Rejected by supervisor", tone: "red", note: j.rep_reason, fix: true };
+  if (j.status === "returned") return { label: "Returned by adviser", tone: "amber", note: j.adviser_remarks, fix: true };
+  if (j.rep_status === "rejected") return { label: "Rejected by supervisor", tone: "amber", note: j.rep_reason, fix: true };
   if (j.status === "acknowledged") return { label: "Approved", tone: "green", note: j.adviser_remarks, fix: false };
   if (j.rep_status === "approved") return { label: "Waiting for adviser", tone: "amber", note: null, fix: false };
   return { label: "Waiting for supervisor", tone: "amber", note: null, fix: false };
@@ -30,9 +30,9 @@ function JournalText({ text }: { text: string }) {
     <details className="group mt-1 text-sm text-muted">
       <summary className="cursor-pointer list-none">
         <span className="group-open:hidden">
-          {text.slice(0, 180).trimEnd()}… <span className="font-semibold text-brand">Read more</span>
+          {text.slice(0, 180).trimEnd()}… <span className="font-semibold text-action">Read more</span>
         </span>
-        <span className="hidden font-semibold text-brand group-open:inline">Show less</span>
+        <span className="hidden font-semibold text-action group-open:inline">Show less</span>
       </summary>
       <p className="mt-1 whitespace-pre-wrap">{text}</p>
     </details>
@@ -68,7 +68,7 @@ export default async function TimeAndJournalPage(props: PageProps) {
           {bundle.pendingHours > 0 && <span className="text-warn">. {fmtHours(bundle.pendingHours)} waiting for your supervisor</span>}
         </p>
         <div className="mt-2 h-2 overflow-hidden rounded bg-track" role="img" aria-label={pct === null ? "Required hours not set" : `${pct} percent of required hours`}>
-          <div className="h-full bg-brand" style={{ width: `${pct ?? 0}%` }} />
+          <div className="h-full bg-action" style={{ width: `${pct ?? 0}%` }} />
         </div>
       </div>
 
@@ -125,7 +125,7 @@ export default async function TimeAndJournalPage(props: PageProps) {
                           {r.status === "rejected" && (
                             <span className="text-xs">
                               <StatusText tone="red">Rejected{r.review_reason ? `: ${r.review_reason}` : ""}</StatusText>{" "}
-                              <Link href={`/student/reports?edit=${r.date}#log-day`} className="font-semibold text-brand underline">
+                              <Link href={`/student/reports?edit=${r.date}#log-day`} className="font-semibold text-action underline">
                                 Fix
                               </Link>
                             </span>
@@ -166,13 +166,13 @@ export default async function TimeAndJournalPage(props: PageProps) {
                     <span>
                       <StatusText tone={s.tone}>{s.label}</StatusText>
                       {s.fix && (
-                        <Link href={`/student/reports?journal=${j.week_date}#journal`} className="ml-3 text-xs font-semibold text-brand underline">
+                        <Link href={`/student/reports?journal=${j.week_date}#journal`} className="ml-3 text-xs font-semibold text-action underline">
                           Fix
                         </Link>
                       )}
                     </span>
                   </div>
-                  {s.note && <p className={`mt-1 text-sm ${s.fix ? "text-brand" : "text-ink"}`}>{s.fix ? s.note : `Adviser: ${s.note}`}</p>}
+                  {s.note && <p className={`mt-1 text-sm ${s.fix ? "text-warn" : "text-ink"}`}>{s.fix ? s.note : `Adviser: ${s.note}`}</p>}
                   <JournalText text={j.content} />
                 </li>
               );

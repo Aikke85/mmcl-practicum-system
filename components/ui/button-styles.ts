@@ -1,6 +1,7 @@
 // Button classes, kept in a plain module so server components can use them on links too.
 export const BUTTON = {
-  primary: "bg-brand text-white hover:bg-brand-hover",
+  // Blue for actions; red only for danger, errors and exits (aike 2026-12-13).
+  primary: "bg-action text-white hover:bg-action-hover",
   secondary: "border border-border bg-white text-navy hover:border-navy",
   danger: "border border-brand/30 bg-brand-soft text-brand hover:opacity-90",
   success: "bg-success text-white hover:opacity-90",

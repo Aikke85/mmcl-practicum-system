@@ -1,10 +1,11 @@
-type Tone = "red" | "green" | "amber" | "navy";
+type Tone = "red" | "green" | "amber" | "navy" | "blue";
 
 const TONE_BG: Record<Tone, string> = {
   red: "bg-brand",
   green: "bg-success",
   amber: "bg-warn",
   navy: "bg-navy",
+  blue: "bg-action",
 };
 
 export function Bar({

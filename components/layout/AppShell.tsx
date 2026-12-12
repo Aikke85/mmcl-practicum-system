@@ -142,11 +142,11 @@ export function AppShell({
       {Boolean(unread) &&
         (items[0]?.quietBadge ? (
           // The menu doesn't repeat the count, so the bell carries the number.
-          <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-white ring-2 ring-white" aria-hidden="true">
+          <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-action px-1 text-[10px] font-bold text-white ring-2 ring-white" aria-hidden="true">
             {unread}
           </span>
         ) : (
-          <span className="absolute right-3 top-2.5 h-2 w-2 rounded-full bg-brand ring-2 ring-white" />
+          <span className="absolute right-3 top-2.5 h-2 w-2 rounded-full bg-action ring-2 ring-white" />
         ))}
     </Link>
   );
@@ -170,7 +170,7 @@ export function AppShell({
         <div className={`min-w-0 flex-1 md:ml-6 lg:ml-[90px] ${parent ? "" : "pl-1"} md:pl-0`}>
           {/* Desktop: the way back from a detail page (phones have the arrow on the left). */}
           {parent && (
-            <Link href={parent.href} className="hidden items-center gap-1 text-xs font-semibold text-muted hover:text-brand md:inline-flex">
+            <Link href={parent.href} className="hidden items-center gap-1 text-xs font-semibold text-muted hover:text-action md:inline-flex">
               <ArrowLeft size={14} aria-hidden="true" /> Back to {parent.label}
             </Link>
           )}
@@ -194,14 +194,14 @@ export function AppShell({
                     aria-current={isActive(it.href) ? "page" : undefined}
                     className={`relative flex min-h-10 items-center justify-center gap-3 rounded-md py-2 text-sm lg:justify-start lg:px-3.5 ${
                       isActive(it.href)
-                        ? "bg-white font-bold text-navy before:absolute before:-left-3 before:inset-y-1.5 before:w-1 before:rounded-r before:bg-brand"
+                        ? "bg-white font-bold text-navy before:absolute before:-left-3 before:inset-y-1.5 before:w-1 before:rounded-r before:bg-action"
                         : "font-medium text-[#C9D3E6] hover:bg-white/10 hover:text-white"
                     }`}
                   >
                     <it.icon size={17} className="shrink-0" />
                     <span className="hidden truncate lg:inline">{it.label}</span>
                     {Boolean(it.badge) && !it.quietBadge && (
-                      <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-white ring-2 ring-navy lg:static lg:ml-auto lg:ring-0">
+                      <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-action px-1 text-[10px] font-bold text-white ring-2 ring-navy lg:static lg:ml-auto lg:ring-0">
                         {it.badge}
                       </span>
                     )}
@@ -213,7 +213,7 @@ export function AppShell({
         </nav>
         <div className="shrink-0 border-t border-white/10 px-3 py-4 lg:px-5" title={`${name} · ${sub}`}>
           <div className="flex items-center justify-center gap-3 lg:justify-start">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-action text-xs font-bold text-white">
               {initials}
             </div>
             <div className="hidden min-w-0 lg:block">
@@ -293,7 +293,7 @@ export function AppShell({
                         <it.icon size={16} className="shrink-0" />
                         <span className="truncate">{it.label}</span>
                         {Boolean(it.badge) && !it.quietBadge && (
-                          <span className="ml-auto flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-white">{it.badge}</span>
+                          <span className="ml-auto flex h-4 min-w-4 items-center justify-center rounded-full bg-action px-1 text-[10px] font-bold text-white">{it.badge}</span>
                         )}
                       </Link>
                     ))}

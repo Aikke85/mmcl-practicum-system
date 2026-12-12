@@ -16,6 +16,14 @@ const config: Config = {
           deep: "#001C43",
         },
         "navy-soft": "#E8EDF5",
+        // Actions (buttons, links, selected states): a lighter step of the navy, analogous on the colour
+        // wheel (aike 2026-12-13). White on it 6.6:1, on surface 5.9:1. Red (brand) is kept for the
+        // logo, errors, rejections and Cancel/Delete/Withdraw/Log out.
+        action: {
+          DEFAULT: "#1F5BB0",
+          hover: "#184A91",
+          soft: "#E6F1FB",
+        },
         brand: {
           DEFAULT: "#D0141B",
           hover: "#B3111A",

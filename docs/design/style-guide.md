@@ -13,7 +13,8 @@ If a rule and a page disagree, fix the page or change the rule here. Don't leave
 | Token | Value | Use |
 |---|---|---|
 | `navy` / `navy-deep` | `#00204E` / `#001C43` | Menu, the "needs you now" block, focus rings. School colour. [Owner] |
-| `brand` | `#D0141B` | The one main button per form, links, errors. MCL red, darkened from `#ED1C24` so it passes contrast. [WCAG 1.4.3] |
+| `action` | `#1F5BB0` | The one main button per form, links, selected states (aike 2026-12-13: red reads as harsh). A lighter step of the navy; white on it 6.6:1. |
+| `brand` | `#D0141B` | The logo, errors, rejections, danger buttons and Log out only. MCL red, darkened from `#ED1C24` so it passes contrast. [WCAG 1.4.3] |
 | `ink` | `#171B24` | Body text and headings. |
 | `muted` / `muted-light` | `#5B6472` / `#5F6673` | Help text and secondary details. 5.1–6.0:1 on every background. [WCAG 1.4.3] |
 | `surface` / `track` | `#F1F3F7` / `#EFF0F3` | Page background / progress tracks. |
@@ -43,17 +44,17 @@ A status is a coloured word (`StatusText`, `ReviewWord`), in sentence case. [GOV
 | Finished, nothing to do | Approved, Acknowledged, Completed, Submitted, Accepted by company | green |
 | Waiting for **this** user | Needs your review, To submit, Waiting for the company | amber (a pill is allowed here) |
 | Waiting for someone else | Waiting for the company supervisor, Waiting for review | grey |
-| Sent back, must be fixed | Returned, Rejected (with the reason underneath), Not approved | red |
+| Sent back, must be fixed | For revision (student), Returned, Rejected (with the reason underneath), Not approved | amber for the student, red on staff pages |
 | Not possible yet | Cannot start yet, Available after … | grey, no link |
 | A step someone else ticks (an office, the Dean) | Not yet done | grey |
 
-Student documents (Requirements task list and the Home checklist) use exactly: **Completed**, **To submit**, **Waiting for review**, **Returned**, **Cannot start yet**.
+Student documents (Requirements task list and the Home checklist) use exactly: **To submit**, **For review**, **For revision** (the reviewer's remark underneath), **Completed**, and **Cannot start yet** / **Not started** for a later phase (aike, 2026-12-13).
 
 Pills (`Pill`) are reserved for a state that needs action from the person looking at the page. [Owner, rubric P3]
 
 ## 4. Buttons and links
 
-- **One main action per form**, red (`primary`). Approve is green (`success`), reject or return is red outline (`danger`), others are `secondary`.
+- **One main action per form**, blue (`primary`). Approve is green (`success`), reject or return is red outline (`danger`), others are `secondary`.
 - **Size:** at least 44 × 44 px on phones for main buttons (`min-h-11`). Small text buttons such as "Undo" or "View letter" are at least 24 px tall (`min-h-6`). [WCAG 2.5.8 sets the 24 px minimum; 44 px follows Apple's and Google's touch-target guidance]
 - **While sending:** the button says "Saving…" and is disabled, so a double click can't submit twice (`SubmitButton`). Saves take 1.8–3.7 s; see `docs/status/system-review/baseline-2026-11-17.md`. [NN/g response-time limits: 1–10 s needs visible feedback]
 - **Ask first** (`confirm`) for anything others act on or that can't be undone in the app: issuing or declining a letter, the final grade, P/F/C, performance evaluation, deactivation, broadcasts, making a term current. [WCAG 3.3.4]

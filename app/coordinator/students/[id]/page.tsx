@@ -243,7 +243,7 @@ export default async function CoordinatorStudentPage(props: PageProps & { params
                 <ul className="mt-1 list-disc pl-5 text-muted">
                   {missingDocs.map((s) => (
                     <li key={s.id}>
-                      <a href={`#req-${s.id}`} className="hover:text-brand hover:underline">
+                      <a href={`#req-${s.id}`} className="hover:text-action hover:underline">
                         {s.title}
                       </a>
                     </li>
@@ -333,7 +333,7 @@ export default async function CoordinatorStudentPage(props: PageProps & { params
                 ))}
               </ul>
             )}
-            <Link href="/coordinator/endorsements" className="mt-2 inline-block text-xs font-semibold text-brand">
+            <Link href="/coordinator/endorsements" className="mt-2 inline-block text-xs font-semibold text-action">
               Go to endorsement requests
             </Link>
           </FormSheet>

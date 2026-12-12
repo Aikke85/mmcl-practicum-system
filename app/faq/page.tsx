@@ -92,7 +92,7 @@ export default async function FaqPage() {
             {s.items.map(([q, a]) => (
               <details key={q} className="group py-3">
                 <summary className="cursor-pointer list-none text-sm font-medium text-ink">
-                  <span className="mr-2 inline-block text-brand transition-transform group-open:rotate-90">›</span>
+                  <span className="mr-2 inline-block text-action transition-transform group-open:rotate-90">›</span>
                   {q}
                 </summary>
                 <p className="mt-2 pl-5 text-sm text-muted">{a}</p>

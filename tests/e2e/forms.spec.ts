@@ -78,7 +78,7 @@ test("student documents: a task list, and uploading without a file is refused ne
   await expect(page.locator("main")).toContainText(/You have completed \d+ of \d+ documents/);
   // No pill-style tags and no uppercase statuses (GOV.UK task list research)
   const statuses = await page.locator("main li summary > span:last-child, main li > span:last-child").allInnerTexts();
-  for (const s of statuses) expect(s, `status "${s}"`).toMatch(/^(Completed|Waiting for review|Returned|Cannot start yet|To submit)$/);
+  for (const s of statuses) expect(s, `status "${s}"`).toMatch(/^(Completed|For review|For revision|Cannot start yet|To submit)$/);
   // Open a row that can be uploaded, if there is one, and send it empty
   const form = page.locator("form[id^=upload-]").first();
   if (await page.locator("form[id^=upload-]").count()) {

@@ -364,7 +364,7 @@ export default async function SettingsPage(props: PageProps) {
                     <p className="text-xs font-medium text-ink">Blank form</p>
                     {s.template_name ? (
                       <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
-                        <a href={`/api/templates/${s.id}`} className="font-semibold text-brand hover:underline">
+                        <a href={`/api/templates/${s.id}`} className="font-semibold text-action hover:underline">
                           {s.template_name}
                         </a>
                         <form action={removeStageTemplate}>
@@ -411,7 +411,7 @@ export default async function SettingsPage(props: PageProps) {
               {adviserForms.map((f) => (
                 <li key={f.id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5 text-sm">
                   <div className="min-w-0">
-                    <a href={`/api/adviser-forms/${f.id}`} className="font-semibold text-brand hover:underline">
+                    <a href={`/api/adviser-forms/${f.id}`} className="font-semibold text-action hover:underline">
                       {f.name}
                     </a>
                     <p className="text-[11px] text-muted-light">

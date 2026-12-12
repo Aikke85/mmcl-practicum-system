@@ -19,15 +19,15 @@ type Status = { label: string; className: string };
 
 function status(latest: Submission | null, lockedBy: Phase | undefined): Status {
   if (latest?.status === "approved") return { label: "Completed", className: "text-ink" };
-  if (latest?.status === "pending") return { label: "Waiting for review", className: "text-muted" };
-  if (latest?.status === "rejected") return { label: "Returned", className: "font-semibold text-brand" };
+  if (latest?.status === "pending") return { label: "For review", className: "text-muted" };
+  if (latest?.status === "rejected") return { label: "For revision", className: "font-semibold text-warn" };
   if (lockedBy) return { label: "Cannot start yet", className: "text-muted" };
   return { label: "To submit", className: "font-semibold text-navy" };
 }
 
 function FileLink({ s, label }: { s: Submission; label?: string }) {
   return (
-    <a href={`/api/files/${s.id}`} target="_blank" className="inline-flex min-h-6 items-center gap-1 text-sm font-semibold text-brand hover:underline">
+    <a href={`/api/files/${s.id}`} target="_blank" className="inline-flex min-h-6 items-center gap-1 text-sm font-semibold text-action hover:underline">
       <FileText size={14} aria-hidden="true" /> {label ?? "View file"}
     </a>
   );
@@ -72,12 +72,12 @@ function Task({ item, lockedBy, upload }: { item: RequirementState; lockedBy: Ph
         <div className="space-y-2 px-4 pb-4 pl-10">
           {r.description && <p className="text-sm text-muted">{r.description}</p>}
           {r.physical_original && <p className="text-sm text-muted">Keep the signed original and upload a scanned copy.</p>}
-          {latest?.status === "rejected" && latest.review_remarks && <p className="text-sm font-semibold text-brand">Coordinator: {latest.review_remarks}</p>}
+          {latest?.status === "rejected" && latest.review_remarks && <p className="text-sm font-semibold text-warn">Coordinator: {latest.review_remarks}</p>}
           {latest?.status === "pending" && <p className="text-sm text-muted">Your coordinator will review it. You can upload a new version if it is returned.</p>}
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             {latest?.file_path && <FileLink s={latest} label={`View ${latest.status === "rejected" ? "returned " : ""}file`} />}
             {r.template_name && (
-              <a href={`/api/templates/${r.id}`} className="inline-flex min-h-6 items-center gap-1 text-sm font-semibold text-brand hover:underline">
+              <a href={`/api/templates/${r.id}`} className="inline-flex min-h-6 items-center gap-1 text-sm font-semibold text-action hover:underline">
                 <Download size={14} aria-hidden="true" /> Download blank form
               </a>
             )}
@@ -114,10 +114,10 @@ export function StudentRequirements({ items, locks, upload }: { items: Requireme
       </p>
       {returned.length > 0 && (
         <section aria-labelledby="req-returned">
-          <h3 id="req-returned" className="mb-2 text-sm font-bold text-brand">
-            Returned to you ({returned.length})
+          <h3 id="req-returned" className="mb-2 text-sm font-bold text-warn">
+            For revision ({returned.length})
           </h3>
-          <ul className="divide-y divide-border rounded-[8px] border border-brand/40 bg-white">
+          <ul className="divide-y divide-border rounded-[8px] border border-warn/40 bg-white">
             {returned.map((i) => (
               <Task key={i.requirement.id} item={i} lockedBy={locks.get(i.requirement.phase)} upload={upload} />
             ))}

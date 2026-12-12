@@ -47,7 +47,7 @@ export default async function RequirementsQueuePage(props: PageProps) {
                     <span className="ml-2 text-xs font-normal text-muted-light">{req ? PHASE_LABEL[req.phase] : ""}</span>
                   </p>
                   <p className="text-xs text-muted">
-                    <Link href={`/coordinator/students/${r.id}`} className="font-medium text-ink hover:text-brand">
+                    <Link href={`/coordinator/students/${r.id}`} className="font-medium text-ink hover:text-action">
                       {r.student.full_name}
                     </Link>{" "}
                     · {r.program?.code} · submitted {formatDateTime(s.created_at)}

@@ -61,7 +61,7 @@ export function CompanyForm({ company, back }: { company?: Company; back: string
               </span>
             )}
           </p>
-          <Link href="/coordinator/moa" className="text-xs font-semibold text-brand hover:underline">
+          <Link href="/coordinator/moa" className="text-xs font-semibold text-action hover:underline">
             {company?.moa_id ? "Edit or renew on the MOA page" : "Go to the MOA page"}
           </Link>
         </div>

@@ -54,7 +54,7 @@ export default async function StudentEndorsementsPage(props: PageProps) {
                 {(hasLetter || e.status === "requested") && (
                   <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
                     {hasLetter && (
-                      <Link href={`/endorsement/${e.id}`} target="_blank" className="text-sm font-semibold text-brand hover:underline">
+                      <Link href={`/endorsement/${e.id}`} target="_blank" className="text-sm font-semibold text-action hover:underline">
                         View letter
                       </Link>
                     )}
@@ -99,7 +99,7 @@ export default async function StudentEndorsementsPage(props: PageProps) {
           </p>
           {history}
           <details className="group">
-            <summary className="cursor-pointer list-none text-sm font-semibold text-brand hover:underline">
+            <summary className="cursor-pointer list-none text-sm font-semibold text-action hover:underline">
               <span className="mr-1 inline-block transition-transform group-open:rotate-90">›</span>Request another endorsement
             </summary>
             <div className="mt-3">{form}</div>

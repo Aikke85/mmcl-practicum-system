@@ -68,7 +68,7 @@ export default async function AssessmentPage(props: PageProps) {
     <>
       <Flash searchParams={searchParams} />
       {latest.state === "tampered" && (
-        <p className="border-l-4 border-brand bg-white px-4 py-3 text-sm text-ink">Your last result couldn&apos;t be read, so it isn&apos;t used. Please take the assessment again.</p>
+        <p className="border-l-4 border-warn bg-white px-4 py-3 text-sm text-ink">Your last result couldn&apos;t be read, so it isn&apos;t used. Please take the assessment again.</p>
       )}
 
       {latest.state === "ok" ? (

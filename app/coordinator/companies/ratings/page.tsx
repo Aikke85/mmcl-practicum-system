@@ -157,7 +157,7 @@ export default async function CompanyRatingsPage(props: PageProps) {
           {ratings.length === 1 ? "y" : "ies"}.
           <span className="print:hidden">
             {" "}
-            Edit companies on the <Link href="/coordinator/companies" className="font-semibold text-brand hover:underline">Companies</Link> page.
+            Edit companies on the <Link href="/coordinator/companies" className="font-semibold text-action hover:underline">Companies</Link> page.
           </span>
         </p>
       </Card>

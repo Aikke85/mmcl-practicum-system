@@ -40,7 +40,7 @@ export default async function StudentDashboard(props: PageProps) {
     const fromStatus = used.slice(Math.max(0, used.findIndex((p) => PHASES.indexOf(p) >= PHASES.indexOf(statusFloor))));
     current = fromStatus.find((p) => bundle.steps.some((s) => s.phase === p && !s.done)) ?? fromStatus.at(-1) ?? used.at(-1);
   }
-  const doc = new Map(bundle.requirements.filter((r) => r.latest).map((r) => [r.requirement.id, r.latest!.status]));
+  const doc = new Map(bundle.requirements.filter((r) => r.latest).map((r) => [r.requirement.id, { status: r.latest!.status, remarks: r.latest!.review_remarks }]));
   const locks = stepLocks(bundle.steps, waterfall);
   const uploadsOpen = bundle.requirements.some((r) => r.latest?.status !== "approved" && r.latest?.status !== "pending" && !locks.has(r.requirement.phase));
 

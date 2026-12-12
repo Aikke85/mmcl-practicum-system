@@ -41,7 +41,7 @@ export function CompanyTable({ stats, back }: { stats: CompanyStats[]; back: str
           <Td>
             <Pill tone={MOA_TONE[s.company.moa_status]}>{MOA_LABEL[s.company.moa_status]}</Pill>
             {s.company.moa_expires_on && (
-              <p className={`mt-1 text-[11px] ${soon(s.company.moa_expires_on) ? "text-brand" : "text-muted-light"}`}>
+              <p className={`mt-1 text-[11px] ${soon(s.company.moa_expires_on) ? "text-warn" : "text-muted-light"}`}>
                 {s.company.moa_status === "expired" ? "Expired" : "Expires"} {formatDate(s.company.moa_expires_on)}
               </p>
             )}
@@ -54,7 +54,7 @@ export function CompanyTable({ stats, back }: { stats: CompanyStats[]; back: str
           </Td>
           <Td>
             <details>
-              <summary className="cursor-pointer text-xs font-semibold text-brand">Details / edit</summary>
+              <summary className="cursor-pointer text-xs font-semibold text-action">Details / edit</summary>
               <div className="mt-3 w-full rounded-xl border border-border bg-white p-4 text-left sm:w-[min(80vw,900px)]">
                 {s.comments.length > 0 && (
                   <div className="mb-4">

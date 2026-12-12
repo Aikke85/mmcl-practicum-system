@@ -98,11 +98,11 @@ export function ReturnedStrip({ items }: { items: RequirementState[] }) {
   return (
     <div className="space-y-2">
       {items.map((r) => (
-        <div key={r.requirement.id} className="flex flex-wrap items-center justify-between gap-2 border-l-4 border-brand bg-white px-4 py-3 text-sm">
+        <div key={r.requirement.id} className="flex flex-wrap items-center justify-between gap-2 border-l-4 border-warn bg-white px-4 py-3 text-sm">
           <p className="min-w-0 text-ink">
-            <strong>Returned: {r.requirement.title}.</strong> {r.latest?.review_remarks ?? "Check it with your coordinator."}
+            <strong>For revision: {r.requirement.title}.</strong> {r.latest?.review_remarks ?? "Check it with your coordinator."}
           </p>
-          <Link href="/student/requirements" className="font-semibold text-brand hover:underline">
+          <Link href="/student/requirements" className="font-semibold text-action hover:underline">
             Re-upload
           </Link>
         </div>
@@ -111,14 +111,14 @@ export function ReturnedStrip({ items }: { items: RequirementState[] }) {
   );
 }
 
-/** Document status per checklist item id, from the latest submission. */
-export type DocStatus = Map<string, "pending" | "approved" | "rejected">;
+/** Document status (and the reviewer's remark) per checklist item id, from the latest submission. */
+export type DocStatus = Map<string, { status: "pending" | "approved" | "rejected"; remarks: string | null }>;
 
 /** One short status per step (aike, 2026-11-16): text colour only, no pill. */
 function StepStatus({ s, doc, locked }: { s: StepState; doc: DocStatus; locked: boolean }) {
   // Waterfall (aike 2026-12-12): a later phase has not started, even if a record already ticks a step.
   if (locked) return <span className="text-muted">Not started</span>;
-  const latest = doc.get(s.id);
+  const latest = doc.get(s.id)?.status;
   if (s.done) {
     return (
       <span className="font-semibold text-success" title={s.doneAt ? `Approved ${formatDate(s.doneAt)}` : undefined}>
@@ -127,7 +127,7 @@ function StepStatus({ s, doc, locked }: { s: StepState; doc: DocStatus; locked: 
         {s.scan && (
           <>
             {" · "}
-            <a href={`/api/files/${s.scan.id}`} target="_blank" rel="noreferrer" aria-label={`View scan: ${s.title}`} className="text-brand hover:underline">
+            <a href={`/api/files/${s.scan.id}`} target="_blank" rel="noreferrer" aria-label={`View scan: ${s.title}`} className="text-action hover:underline">
               View scan
             </a>
           </>
@@ -136,9 +136,10 @@ function StepStatus({ s, doc, locked }: { s: StepState; doc: DocStatus; locked: 
     );
   }
   // Same words as the Requirements task list and docs/design/style-guide.md (section 3).
+  // Four states (aike 2026-12-13): To submit, For review, For revision (remark under the title), Completed.
   if (s.requires_file) {
-    if (latest === "rejected") return <Link href="/student/requirements" className="font-semibold text-brand hover:underline">Returned</Link>;
-    if (latest === "pending") return <span className="text-muted">Waiting for review</span>;
+    if (latest === "rejected") return <Link href="/student/requirements" className="font-semibold text-warn hover:underline">For revision</Link>;
+    if (latest === "pending") return <span className="text-muted">For review</span>;
     return <Link href="/student/requirements" className="font-semibold text-navy hover:underline">To submit</Link>;
   }
   // A step someone else ticks (an office, the Dean, the coordinator) or that follows the records.
@@ -209,6 +210,11 @@ export function PracticumSteps({ steps, current, doc, showAll, locks }: { steps:
                   <span className={`min-w-0 flex-1 text-sm ${s.done ? "text-muted" : "font-semibold text-ink"}`}>
                     {s.title}
                     {s.phase !== p && <span className="block text-xs font-normal text-muted">Still open from {PHASE_LABEL[s.phase]}</span>}
+                    {!s.done && doc.get(s.id)?.status === "rejected" && (
+                      <span className="mt-1 block text-xs font-normal text-ink">
+                        Coordinator&apos;s remark: {doc.get(s.id)?.remarks ?? "Check it with your coordinator."}
+                      </span>
+                    )}
                   </span>
                   <span className="shrink-0 text-right text-xs">
                     <StepStatus s={s} doc={doc} locked={locks.has(s.phase)} />
@@ -219,7 +225,7 @@ export function PracticumSteps({ steps, current, doc, showAll, locks }: { steps:
           </div>
         );
       })}
-      <Link href={showAll ? "/student" : "/student?steps=all"} className="text-sm font-semibold text-brand hover:underline">
+      <Link href={showAll ? "/student" : "/student?steps=all"} className="text-sm font-semibold text-action hover:underline">
         {showAll ? "Show only the current phase" : `Show all ${steps.length} steps`}
       </Link>
     </>
@@ -270,7 +276,7 @@ export function SchoolUpdates({ items, unread }: { items: Update[]; unread: numb
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className={`text-sm text-ink ${u.unread ? "font-semibold" : ""}`}>
-                    {u.unread && <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-brand align-middle" aria-hidden="true" />}
+                    {u.unread && <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-action align-middle" aria-hidden="true" />}
                     {u.unread && <span className="sr-only">Unread: </span>}
                     {title}
                   </p>

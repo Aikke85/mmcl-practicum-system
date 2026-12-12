@@ -129,12 +129,12 @@ export default async function MoaPage(props: PageProps) {
                   <Td>{formatDate(m.date_signed)}</Td>
                   <Td>
                     {formatDate(m.expiry_date)}
-                    {status === "active" && d !== null && <p className={`text-[11px] ${d <= SOON_DAYS ? "text-brand" : "text-muted-light"}`}>{d} days left</p>}
+                    {status === "active" && d !== null && <p className={`text-[11px] ${d <= SOON_DAYS ? "text-warn" : "text-muted-light"}`}>{d} days left</p>}
                   </Td>
                   <Td className="max-w-[200px] break-words text-xs">{m.document_url ?? "—"}</Td>
                   <Td>
                     <details>
-                      <summary className="cursor-pointer text-xs font-semibold text-brand">Edit / renew</summary>
+                      <summary className="cursor-pointer text-xs font-semibold text-action">Edit / renew</summary>
                       <div className="mt-3 w-full rounded-xl border border-border bg-white p-4 text-left sm:w-[min(80vw,820px)]">
                         {m.notes && <p className="mb-3 text-xs text-muted">Notes: {m.notes}</p>}
                         <MoaForm moa={m} companies={companies} />

@@ -146,7 +146,7 @@ export default async function CoordinatorPostingsPage(props: PageProps) {
                   <Td>
                     {editable && (
                       <details>
-                        <summary className="cursor-pointer text-xs font-semibold text-brand">Edit</summary>
+                        <summary className="cursor-pointer text-xs font-semibold text-action">Edit</summary>
                         <div className="mt-3 w-full rounded-xl border border-border bg-white p-4 text-left sm:w-[min(80vw,900px)]">
                           <PostingForm posting={p} companies={companies} programs={programs} me={me} />
                         </div>

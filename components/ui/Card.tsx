@@ -57,7 +57,7 @@ export function StatCard({
   return (
     <Link
       href={href}
-      className={`${box} block transition-colors hover:border-brand hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy`}
+      className={`${box} block transition-colors hover:border-action hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy`}
     >
       {body}
     </Link>

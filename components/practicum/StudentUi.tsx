@@ -13,7 +13,7 @@ const TEXT: Record<Tone, string> = {
   red: "font-semibold text-brand",
   green: "font-semibold text-success",
   amber: "font-semibold text-warn",
-  blue: "font-semibold text-info",
+  blue: "font-semibold text-action",
   navy: "font-semibold text-navy",
 };
 

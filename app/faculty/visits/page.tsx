@@ -45,7 +45,7 @@ export default async function FacultyVisitsPage() {
             .map((r) => (
               <li key={r.id}>
                 Not yet visited:{" "}
-                <Link href={`/faculty/students/${r.id}`} className="font-medium text-brand">
+                <Link href={`/faculty/students/${r.id}`} className="font-medium text-action">
                   {r.student.full_name}
                 </Link>{" "}
                 at {r.company!.name}
@@ -63,7 +63,7 @@ export default async function FacultyVisitsPage() {
               return (
                 <tr key={v.id}>
                   <Td>{formatDate(v.visit_date)}</Td>
-                  <Td>{r ? <Link href={`/faculty/students/${r.id}`} className="text-brand">{r.student.full_name}</Link> : "Earlier term"}</Td>
+                  <Td>{r ? <Link href={`/faculty/students/${r.id}`} className="text-action">{r.student.full_name}</Link> : "Earlier term"}</Td>
                   <Td>{r?.company?.name ?? "—"}</Td>
                   <Td>{v.mode ? VISIT_MODE_LABEL[v.mode] : "—"}</Td>
                   <Td>{ENDORSE_NEXT_BATCH[v.endorse_next_batch][0]}</Td>

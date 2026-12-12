@@ -80,7 +80,7 @@ export default async function CompaniesPage(props: PageProps) {
   const requestLink = (companyId: string, fit: Alignment) => (
     <Link
       href={`/student/endorsements?company=${companyId}${fit.match !== null && assessment.state === "ok" ? "&source=sba_recommended" : ""}`}
-      className="shrink-0 text-sm font-semibold text-brand hover:underline"
+      className="shrink-0 text-sm font-semibold text-action hover:underline"
     >
       Ask for a letter
     </Link>
@@ -126,7 +126,7 @@ export default async function CompaniesPage(props: PageProps) {
       {placedAt && (
         <p className="border-l-4 border-success bg-white px-4 py-3 text-sm text-ink">
           You&apos;re placed at <strong>{placedAt}</strong>. This list is here if your placement changes.{" "}
-          <Link href="/student/endorsements" className="font-semibold text-brand hover:underline">
+          <Link href="/student/endorsements" className="font-semibold text-action hover:underline">
             Your endorsements
           </Link>
         </p>
@@ -134,7 +134,7 @@ export default async function CompaniesPage(props: PageProps) {
       {assessment.state !== "ok" && !placedAt && (
         <p className="border-l-4 border-warn bg-white px-4 py-3 text-sm text-ink">
           {assessment.state === "tampered" ? "Your assessment couldn't be read, so your fit isn't shown. " : "Take the skill assessment to see which companies fit you best. "}
-          <Link href="/student/assessment" className="font-semibold text-brand hover:underline">
+          <Link href="/student/assessment" className="font-semibold text-action hover:underline">
             Go to the assessment
           </Link>
         </p>
@@ -146,7 +146,7 @@ export default async function CompaniesPage(props: PageProps) {
         <Input aria-label="Search companies" name="q" defaultValue={q} placeholder="Search by city, area, company, title or skill" className="min-w-0 flex-1 sm:max-w-md" />
         <Button variant="secondary">Search</Button>
         {q && (
-          <Link href="/student/companies" className="text-sm font-semibold text-brand hover:underline">
+          <Link href="/student/companies" className="text-sm font-semibold text-action hover:underline">
             Clear search
           </Link>
         )}

@@ -48,7 +48,7 @@ export default async function MessagesPage(props: PageProps) {
                   <Link
                     href={`/messages?with=${c.id}`}
                     className={`flex items-center justify-between rounded-lg px-3 py-2 text-sm ${
-                      c.id === other?.id ? "bg-brand-soft text-brand" : "hover:bg-surface"
+                      c.id === other?.id ? "bg-action-soft text-action" : "hover:bg-surface"
                     }`}
                   >
                     <span className="min-w-0">
@@ -56,7 +56,7 @@ export default async function MessagesPage(props: PageProps) {
                       <span className="block truncate text-[11px] text-muted-light">{ROLE_LABEL[c.role]}</span>
                     </span>
                     {unreadFrom.get(c.id) ? (
-                      <span className="ml-2 rounded-full bg-brand px-1.5 text-[10px] font-bold text-white">{unreadFrom.get(c.id)}</span>
+                      <span className="ml-2 rounded-full bg-action px-1.5 text-[10px] font-bold text-white">{unreadFrom.get(c.id)}</span>
                     ) : null}
                   </Link>
                 </li>
