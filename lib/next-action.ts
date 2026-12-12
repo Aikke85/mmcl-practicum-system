@@ -8,7 +8,7 @@ import type { Phase } from "@/lib/types";
 export type NextAction = { heading: string; why: string };
 
 type StepLike = { phase: Phase; title: string; responsible: string | null; auto_key: string | null; done: boolean };
-type RequirementLike = { requirement: { title: string }; latest: { status: string } | null };
+type RequirementLike = { requirement: { title: string; phase?: Phase }; latest: { status: string } | null };
 export type NextActionInput = {
   placement: { final_grade: string | null; required_hours: number | null };
   /** The company the student is placed with; null before placement. */
@@ -17,21 +17,28 @@ export type NextActionInput = {
   steps: StepLike[];
 };
 
-/** The one thing the student should do next, from returned documents, open requirements and steps. */
-export function nextAction(b: NextActionInput, current: Phase | undefined, returned: RequirementLike[]): NextAction {
+/**
+ * The one thing the student should do next, from returned documents, open requirements and steps.
+ * With the waterfall on (aike 2026-12-12) only the current phase's documents count, so the line
+ * matches the phase the student is in.
+ */
+export function nextAction(b: NextActionInput, current: Phase | undefined, returned: RequirementLike[], onlyCurrent = false): NextAction {
   if (returned.length === 1) {
     return { heading: `Re-upload your ${returned[0].requirement.title}`, why: "Your coordinator returned it. Fix what the remarks say and upload it again." };
   }
   if (returned.length > 1) {
     return { heading: `Re-upload ${returned.length} returned documents`, why: "Your coordinator returned them. Fix what the remarks say and upload them again." };
   }
-  const open = b.requirements.filter((r) => r.latest?.status !== "approved");
+  const open = b.requirements.filter((r) => r.latest?.status !== "approved" && (!onlyCurrent || r.requirement.phase === current));
+  if (onlyCurrent && open.length === 1 && !open[0].latest) {
+    return { heading: `Upload your ${open[0].requirement.title}`, why: "Your coordinator reviews it once you upload it." };
+  }
   if (open.length) {
     const waiting = open.filter((r) => r.latest?.status === "pending").length;
     return {
       heading: `Get your ${open.length} remaining requirement${open.length === 1 ? "" : "s"} approved`,
       // Before placement the final grade is far off, so it is not mentioned (finding F14).
-      why: `${b.placement.final_grade ? "Upload the rest so your practicum record is complete." : b.company ? "Your final grade unlocks once every requirement is approved." : "Upload each one; your coordinator reviews it."}${waiting ? ` ${waiting} ${waiting === 1 ? "is" : "are"} already waiting for review.` : ""}`,
+      why: `${onlyCurrent && current && current !== "evaluation" ? "The next phase opens once these are approved." : b.placement.final_grade ? "Upload the rest so your practicum record is complete." : b.company ? "Your final grade unlocks once every requirement is approved." : "Upload each one; your coordinator reviews it."}${waiting ? ` ${waiting} ${waiting === 1 ? "is" : "are"} already waiting for review.` : ""}`,
     };
   }
   // The current stage's open step first, then an open step left in any other stage

@@ -7,7 +7,8 @@ import { requireRole } from "@/lib/auth";
 import { audit, notify } from "@/lib/audit";
 import { encryptBytes, sealOptional, sealText } from "@/lib/crypto";
 import { check, done, fail, formatDate, num, optional, str } from "@/lib/flash";
-import { ensureCurrentPlacement, loadPlacementBundle, phaseLocks, staffUserIdsFor } from "@/lib/practicum";
+import { ensureCurrentPlacement, loadPlacementBundle, staffUserIdsFor } from "@/lib/practicum";
+import { stepLocks } from "@/lib/phases";
 import { PHASE_LABEL } from "@/lib/constants";
 import { getAssessmentForProgram, recommend } from "@/lib/recommend";
 import { listCompanies } from "@/lib/db";
@@ -209,8 +210,9 @@ export async function uploadSubmission(_prev: FormState, form: FormData): Promis
 
   // Same check as the hidden upload form, enforced here too.
   const bundle = await loadPlacementBundle(placement.id);
-  const blocking = bundle && phaseLocks(bundle.requirements, bundle.program?.phase_lock ?? false).get(stage.phase);
-  if (blocking) return formError(form, `This document opens after your ${PHASE_LABEL[blocking]} documents are approved.`);
+  // Waterfall (aike 2026-12-12): every step of the earlier phases, not only their documents.
+  const blocking = bundle && stepLocks(bundle.steps, bundle.program?.phase_lock ?? false).get(stage.phase);
+  if (blocking) return formError(form, `This document opens after you finish ${PHASE_LABEL[blocking]}.`);
 
   const { data: last } = await db()
     .from("student_stage_submission")

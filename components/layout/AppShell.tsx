@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { NotificationBell, type BellItem } from "@/components/layout/NotificationBell";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -30,6 +31,7 @@ export function AppShell({
   title,
   name,
   sub,
+  bellItems,
   children,
 }: {
   items: NavItem[];
@@ -37,6 +39,8 @@ export function AppShell({
   title: string;
   name: string;
   sub: string;
+  /** Student only: the unread notices for the bell's pop-up. Other roles' bells link to their home. */
+  bellItems?: BellItem[];
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -126,7 +130,9 @@ export function AppShell({
     return acc;
   }, []);
 
-  const bell = (
+  const bell = bellItems ? (
+    <NotificationBell unread={unread} items={bellItems} allHref={`${homeHref}/updates`} />
+  ) : (
     <Link
       href={`${homeHref}#notifications`}
       aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}

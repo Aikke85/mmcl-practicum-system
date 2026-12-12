@@ -14,7 +14,6 @@ import {
   mapVisit,
   profilesByEntity,
 } from "@/lib/db";
-import { PHASES } from "@/lib/constants";
 import { requirementStates, stagesForProgram, type RequirementState } from "@/lib/requirements";
 import { finishedStudentIds, studentsNeedingPlacement } from "@/lib/term-placements";
 import type {
@@ -22,7 +21,6 @@ import type {
   Endorsement,
   Evaluation,
   Journal,
-  Phase,
   Placement,
   Profile,
   Program,
@@ -280,22 +278,7 @@ export const AUTO_KEYS: { key: string; label: string }[] = [
   { key: "grade_encoded", label: "The final grade is encoded" },
 ];
 
-/**
- * For each phase whose uploads are locked, the earlier phase that still has
- * unapproved documents. Only applies when the program turns phase locking on;
- * the lock is a project setting, not a confirmed institutional rule.
- */
-export function phaseLocks(requirements: RequirementState[], enabled: boolean): Map<Phase, Phase> {
-  const locks = new Map<Phase, Phase>();
-  if (!enabled) return locks;
-  let blocking: Phase | null = null;
-  for (const phase of PHASES) {
-    if (blocking) locks.set(phase, blocking);
-    else if (requirements.some((r) => r.requirement.phase === phase && r.latest?.status !== "approved")) blocking = phase;
-  }
-  return locks;
-}
-
+// Phase locks moved to lib/phases.ts (stepLocks): the whole phase, ticks included, waits for the one before (aike 2026-12-12).
 
 export function hoursPercent(hours: number, required: number | null) {
   if (!required) return null;

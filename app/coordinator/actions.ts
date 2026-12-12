@@ -4,7 +4,8 @@ import { db, getPlacement, getProfile, getSection, listSections, listStages, pro
 import { requireRole, requireStaff } from "@/lib/auth";
 import { staffCovers, staffStudentFilter } from "@/lib/access";
 import { announce, audit, notify } from "@/lib/audit";
-import { CLUSTERS, STATUSES, STATUS_LABEL } from "@/lib/constants";
+import { CLUSTERS, PHASE_LABEL, STATUSES, STATUS_LABEL } from "@/lib/constants";
+import { blockersText, statusBlockers, stepLocks } from "@/lib/phases";
 import { back as backPath, check, done, fail, num, optional, str } from "@/lib/flash";
 import { AUTO_KEYS, ensureCurrentPlacement, ensurePlacementsForTerm, getCurrentTerm, loadPlacementBundle, missingRequirements } from "@/lib/practicum";
 import { emailProblem, isCalendarDate, isDateTimeLocal, taken, termDatesProblem, tooLongProblem, wholeNumberProblem } from "@/lib/settings-rules";
@@ -339,6 +340,13 @@ export async function updatePlacement(form: FormData) {
     const section = await getSection(sectionId);
     if (!section || !sectionFitsPlacement(section, placement, student.program_id)) fail(back, "That section is not in this student's program and term.");
   }
+  // Waterfall (aike 2026-12-12): with the program's Phase lock on, Deployed and Completed wait
+  // until the earlier phases are finished. Checked only when the status changes.
+  if (status !== placement.status) {
+    const bundle = await loadPlacementBundle(placement.id);
+    const open = bundle && statusBlockers(bundle.steps, status, bundle.program?.phase_lock ?? false);
+    if (open) fail(back, `${STATUS_LABEL[status]} can't be set yet. ${blockersText(open, (p) => PHASE_LABEL[p])}`);
+  }
   let warning = "";
   if (adviserId && adviserId !== placement.adviser_id) {
     const [{ data: adviser }, { count }] = await Promise.all([
@@ -394,6 +402,10 @@ export async function toggleStep(form: FormData) {
     fail(back, stage.requires_file ? "This step is a document. It is done when the student's upload is approved on Requirements." : "This step updates automatically from the records.");
   }
   if (str(form, "done") === "1") {
+    // Waterfall (aike 2026-12-12): a later phase's step waits for the earlier phases.
+    const bundle = await loadPlacementBundle(placement.id);
+    const blocking = bundle && stepLocks(bundle.steps, bundle.program?.phase_lock ?? false).get(stage.phase);
+    if (blocking) fail(back, `Finish ${PHASE_LABEL[blocking]} first. This step is in ${PHASE_LABEL[stage.phase]}.`);
     // One manual tick per step. The unique (placement, step, version) index turns a
     // second tick into a clash, which means the step is already done.
     const { error } = await db()

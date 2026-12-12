@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import type { BellItem } from "@/components/layout/NotificationBell";
 import {
   BookOpen,
   Building2,
@@ -126,6 +127,7 @@ export function RoleShell({
   sub,
   unread,
   placed = false,
+  bellItems,
   children,
 }: {
   role: Role;
@@ -134,6 +136,8 @@ export function RoleShell({
   unread: number;
   /** Student only: placed with a company this term. */
   placed?: boolean;
+  /** Student only: unread notices for the bell's pop-up. */
+  bellItems?: BellItem[];
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -165,7 +169,7 @@ export function RoleShell({
     items[0];
 
   return (
-    <AppShell items={withBadges} roleTag={tag} title={current.label} name={name} sub={sub}>
+    <AppShell items={withBadges} roleTag={tag} title={pathname === "/student/updates" ? "Updates" : current.label} name={name} sub={sub} bellItems={bellItems}>
       {children}
     </AppShell>
   );

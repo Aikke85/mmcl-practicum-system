@@ -2,6 +2,7 @@ import { RoleShell } from "@/components/layout/RoleShell";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { MESSAGING_ENABLED, ROLE_LABEL } from "@/lib/constants";
 import { getCurrentTerm } from "@/lib/practicum";
+import { loadUpdates } from "@/lib/student-updates";
 import type { Profile } from "@/lib/types";
 
 export async function PortalLayout({ profile, children }: { profile: Profile; children: React.ReactNode }) {
@@ -25,8 +26,14 @@ export async function PortalLayout({ profile, children }: { profile: Profile; ch
     }
   }
 
+  // Students: the bell opens a pop-up with the unread notices (walkthrough with aike, 2026-12-12).
+  const bellItems =
+    profile.role === "student"
+      ? (await loadUpdates(profile.id, 8, true)).items.map(({ id, at, title, from, link }) => ({ id, at, title, from, link }))
+      : undefined;
+
   return (
-    <RoleShell role={profile.role} name={profile.full_name} sub={sub} unread={count ?? 0} placed={placed}>
+    <RoleShell role={profile.role} name={profile.full_name} sub={sub} unread={count ?? 0} placed={placed} bellItems={bellItems}>
       {children}
     </RoleShell>
   );

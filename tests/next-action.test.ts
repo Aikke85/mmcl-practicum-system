@@ -50,3 +50,21 @@ test("'every step is done' only when no step is open", () => {
   const b = bundle(480, [step("monitoring", "Required hours are reached", true, "hours_completed"), step("evaluation", "Presentation", true)]);
   assert.equal(nextAction(b, "evaluation", []).heading, "Every step is done");
 });
+
+// Walkthrough with aike (2026-12-12): with the waterfall on, the next step counts only the current
+// phase's documents, so "7 remaining requirements" no longer mixes in later phases.
+test("with the waterfall on, only the current phase's documents count", () => {
+  const b = {
+    placement: { final_grade: null, required_hours: 300 },
+    company: {},
+    requirements: [
+      { requirement: { title: "Resume with recent photo", phase: "pre" as const }, latest: null },
+      { requirement: { title: "Training Plan", phase: "deployment" as const }, latest: null },
+      { requirement: { title: "Liability Waiver", phase: "deployment" as const }, latest: null },
+    ],
+    steps: [],
+  };
+  assert.equal(nextAction(b, "pre", [], true).heading, "Upload your Resume with recent photo");
+  assert.equal(nextAction(b, "deployment", [], true).heading, "Get your 2 remaining requirements approved");
+  assert.equal(nextAction(b, "pre", []).heading, "Get your 3 remaining requirements approved");
+});

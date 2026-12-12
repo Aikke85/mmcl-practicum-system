@@ -74,7 +74,7 @@ test("DUR-22: the supervisor announces to all trainees, then to one; only they r
 
   // The trainee sees both
   await signIn(page, "student");
-  await page.goto("/student");
+  await page.goto("/student/updates"); // notices moved off Home into the bell and Updates (aike 2026-12-12)
   await expect(page.getByText(`${RUN} all`).first()).toBeVisible();
   await expect(page.getByText(`${RUN} one`).first()).toBeVisible();
 });

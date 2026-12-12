@@ -8,6 +8,7 @@ import { formatDate } from "@/lib/flash";
 import { TIME_ZONE } from "@/lib/time";
 import type { PlacementBundle, RequirementState, StepState } from "@/lib/practicum";
 import type { Phase } from "@/lib/types";
+import type { Update } from "@/lib/student-updates";
 
 /*
  * Student dashboard pieces (design "A", chosen by aike 2026-11-16).
@@ -29,29 +30,23 @@ export function NowBlock({
   action: NextAction;
   uploadsOpen: boolean;
 }) {
-  const stepsDone = b.steps.filter((s) => s.done).length;
+  const used = PHASES.filter((p) => b.steps.some((s) => s.phase === p));
   const required = b.placement.required_hours;
   const pct = required ? Math.min(100, Math.round((b.hours / required) * 100)) : null;
   return (
     <div className="grid overflow-hidden rounded-[8px] bg-navy text-white lg:grid-cols-[1.6fr_1fr]">
       <div className="p-6 sm:p-8">
         <p className="text-sm text-white/70">
-          {current ? PHASE_LABEL[current] : "Practicum"} · {stepsDone} of {b.steps.length} steps done
+          {/* Walkthrough (aike 2026-12-12): "9 of 24 steps done" over "7 remaining requirements" read as two numbers that don't add up. */}
+          {current ? `Phase ${used.indexOf(current) + 1} of ${used.length}: ${PHASE_LABEL[current]}` : "Practicum"}
         </p>
         <h2 className="mt-2 text-2xl font-bold leading-tight sm:text-[32px]">{action.heading}</h2>
         <p className="mt-2 max-w-xl text-sm text-white/80">{action.why}</p>
         {b.placement.final_grade && <p className="mt-3 text-sm text-white/80">Final grade: <strong className="text-white">{b.placement.final_grade}</strong></p>}
         <div className="mt-5 flex flex-wrap gap-3">
-          {uploadsOpen && (
-            <Link href="/student/requirements" className={`${BUTTON_BASE} ${BUTTON.primary}`}>
-              Upload documents
-            </Link>
-          )}
-          <Link
-            href="/student/requirements"
-            className={`${BUTTON_BASE} border border-white/60 bg-transparent text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white`}
-          >
-            See all requirements
+          {/* One button (aike 2026-12-12): both went to the same page. */}
+          <Link href="/student/requirements" className={`${BUTTON_BASE} ${BUTTON.primary}`}>
+            {uploadsOpen ? "Upload documents" : "See requirements"}
           </Link>
         </div>
       </div>
@@ -69,7 +64,7 @@ export function NowBlock({
             </div>
             <div className="mt-2 flex justify-between text-xs text-white/70">
               <span>{pct === null ? "Required hours not set yet" : `${pct}%`}</span>
-              <span>{b.pendingHours > 0 ? `${b.pendingHours} h waiting for approval` : "Nothing waiting"}</span>
+              <span>{b.pendingHours > 0 ? `${b.pendingHours} h waiting for your supervisor's approval` : "No days waiting for approval"}</span>
             </div>
           </>
         ) : (
@@ -120,7 +115,9 @@ export function ReturnedStrip({ items }: { items: RequirementState[] }) {
 export type DocStatus = Map<string, "pending" | "approved" | "rejected">;
 
 /** One short status per step (aike, 2026-11-16): text colour only, no pill. */
-function StepStatus({ s, doc }: { s: StepState; doc: DocStatus }) {
+function StepStatus({ s, doc, locked }: { s: StepState; doc: DocStatus; locked: boolean }) {
+  // Waterfall (aike 2026-12-12): a later phase has not started, even if a record already ticks a step.
+  if (locked) return <span className="text-muted">Not started</span>;
   const latest = doc.get(s.id);
   if (s.done) {
     return (
@@ -145,7 +142,8 @@ function StepStatus({ s, doc }: { s: StepState; doc: DocStatus }) {
     return <Link href="/student/requirements" className="font-semibold text-navy hover:underline">To submit</Link>;
   }
   // A step someone else ticks (an office, the Dean, the coordinator) or that follows the records.
-  return <span className="text-muted">Not yet done</span>;
+  // Same word as a document (aike 2026-12-12); not a link, since there is nothing to upload here.
+  return <span className="font-semibold text-navy">To submit</span>;
 }
 
 /**
@@ -153,7 +151,7 @@ function StepStatus({ s, doc }: { s: StepState; doc: DocStatus }) {
  * The phase follows the placement status (option 2, aike 2026-11-16); unfinished items
  * from earlier phases stay on top so nothing is lost.
  */
-export function PracticumSteps({ steps, current, doc, showAll }: { steps: StepState[]; current: Phase | undefined; doc: DocStatus; showAll: boolean }) {
+export function PracticumSteps({ steps, current, doc, showAll, locks }: { steps: StepState[]; current: Phase | undefined; doc: DocStatus; showAll: boolean; locks: Map<Phase, Phase> }) {
   if (!steps.length) return <p className="text-sm text-muted">No checklist is set up for your program yet. Your coordinator will add it.</p>;
   const phases = PHASES.filter((p) => steps.some((s) => s.phase === p));
   const shown = showAll ? phases : phases.filter((p) => p === current).length ? [current!] : [phases[0]];
@@ -166,7 +164,8 @@ export function PracticumSteps({ steps, current, doc, showAll }: { steps: StepSt
           const list = steps.filter((s) => s.phase === p);
           const done = list.filter((s) => s.done).length;
           const here = p === current;
-          const complete = done === list.length;
+          const notStarted = locks.has(p);
+          const complete = !notStarted && done === list.length;
           return (
             <li key={p} className="relative pt-5 text-center">
               {/* the line between dots */}
@@ -182,8 +181,9 @@ export function PracticumSteps({ steps, current, doc, showAll }: { steps: StepSt
                 {PHASE_LABEL[p]}
                 {here && <span className="sr-only"> (current phase)</span>}
               </span>
-              <span className="block text-[11px] text-muted">
-                {done} of {list.length}
+              <span className="block text-xs text-muted">
+                {/* Waterfall (aike 2026-12-12): no "2 of 3" for a phase the student has not reached. */}
+                {notStarted ? "Not started" : complete && !here ? "Done" : `${done} of ${list.length}`}
               </span>
             </li>
           );
@@ -211,7 +211,7 @@ export function PracticumSteps({ steps, current, doc, showAll }: { steps: StepSt
                     {s.phase !== p && <span className="block text-xs font-normal text-muted">Still open from {PHASE_LABEL[s.phase]}</span>}
                   </span>
                   <span className="shrink-0 text-right text-xs">
-                    <StepStatus s={s} doc={doc} />
+                    <StepStatus s={s} doc={doc} locked={locks.has(s.phase)} />
                   </span>
                 </li>
               ))}
@@ -226,7 +226,6 @@ export function PracticumSteps({ steps, current, doc, showAll }: { steps: StepSt
   );
 }
 
-export type Update = { id: string; at: string; title: string; body: string | null; from: string | null; link: string | null; unread: boolean };
 
 function dayParts(iso: string) {
   const d = new Date(iso);
@@ -235,15 +234,15 @@ function dayParts(iso: string) {
   return { day, month };
 }
 
-/** "From your school": notifications and announcements in one dated list. */
-export function SchoolUpdates({ items, unread, showAll }: { items: Update[]; unread: number; showAll: boolean }) {
+/** Every notice and announcement in one dated list (/student/updates, the bell's "See all updates"). */
+export function SchoolUpdates({ items, unread }: { items: Update[]; unread: number }) {
   return (
     <>
       <div className="mb-3 flex items-center justify-between gap-2">
         <p className="text-sm text-muted">{unread ? `${unread} unread` : "All caught up"}</p>
         {unread > 0 && (
           <form action={markNotificationsRead}>
-            <input type="hidden" name="back" value="/student" />
+            <input type="hidden" name="back" value="/student/updates" />
             <Button variant="secondary" pendingText="Marking…" className="min-h-11 sm:!min-h-9 !px-3 !py-1 text-xs">
               Mark all read
             </Button>
@@ -284,9 +283,6 @@ export function SchoolUpdates({ items, unread, showAll }: { items: Update[]; unr
           })}
         </ul>
       )}
-      <Link href={showAll ? "/student" : "/student?updates=all"} className="mt-3 inline-block text-sm font-semibold text-brand hover:underline">
-        {showAll ? "Show fewer" : "See all updates"}
-      </Link>
     </>
   );
 }

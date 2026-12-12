@@ -52,7 +52,7 @@ function Task({ item, lockedBy, upload }: { item: RequirementState; lockedBy: Ph
       <li className="flex items-start justify-between gap-4 px-4 py-3.5">
         <span className="min-w-0">
           {title}
-          <span className="mt-0.5 block text-xs text-muted">Opens after your {PHASE_LABEL[lockedBy]} documents are approved.</span>
+          <span className="mt-0.5 block text-xs text-muted">Opens after you finish {PHASE_LABEL[lockedBy]}.</span>
         </span>
         <span className={`shrink-0 text-sm ${s.className}`}>{s.label}</span>
       </li>

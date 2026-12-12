@@ -141,18 +141,94 @@ test("student requests an endorsement; coordinator issues the letter; student re
   expect((await db.from("placement").select("hte_id").eq("placement_id", ids.placement).single()).data!.hte_id).toBe(ids.company);
 });
 
-test("coordinator deploys the student; supervisor confirms the acceptance", async () => {
+// Waterfall (aike 2026-12-12): Deployed waits until every pre-practicum step is done. Required hours are
+// 8 so the one approved 8-hour day below finishes Monitoring and the evaluation documents can open.
+test("coordinator can't deploy before pre-practicum is done; saves the placement; supervisor confirms the acceptance", async () => {
   const c = await as("coordinator");
   await go(c, `/coordinator/students/${ids.placement}`);
   const { data: ramon } = await db.from("faculty_adviser").select("adviser_id").eq("user_id", "520db524-b038-4fd8-8097-0b67e919ae8c").single();
-  const form = formWith(c, "required_hours");
-  await fill(form, { status: "deployed", company_id: ids.company, adviser_id: ramon!.adviser_id, supervisor_id: ids.rep, start_date: "2026-09-01", end_date: "2026-12-18", required_hours: "200" });
+  const before = (await db.from("placement").select("status").eq("placement_id", ids.placement).single()).data!.status as string;
+  const values = { company_id: ids.company, adviser_id: ramon!.adviser_id, supervisor_id: ids.rep, start_date: "2026-09-01", end_date: "2026-12-18", required_hours: "8" };
+  let form = formWith(c, "required_hours");
+  await fill(form, { ...values, status: "deployed" });
+  const refused = await submit(c, form.getByRole("button", { name: "Save placement" }));
+  expect(refused.error).toContain("Finish Pre-practicum first");
+  expect((await db.from("placement").select("status").eq("placement_id", ids.placement).single()).data!.status).toBe(before);
+
+  await go(c, `/coordinator/students/${ids.placement}`);
+  form = formWith(c, "required_hours");
+  await fill(form, { ...values, status: before });
   await expectSaved(await submit(c, form.getByRole("button", { name: "Save placement" })));
 
   const h = await as(UAT.supervisorEmail);
   await go(h, "/hte");
   await expectSaved(await submit(h, rowForm(h, "placement_id", ids.placement).locator("button")));
   expect((await db.from("placement").select("acceptance_confirmed_at").eq("placement_id", ids.placement).single()).data!.acceptance_confirmed_at).toBeTruthy();
+});
+
+/** The BSIT document steps in phase order (the UAT student is BSIT). */
+async function docStages() {
+  const { data: prog } = await db.from("program").select("program_id").eq("code", "BSIT").single();
+  const order = ["pre", "deployment", "monitoring", "evaluation"];
+  return (await db.from("pre_deployment_stage").select("stage_id,stage_name,phase,program_id").eq("active", true).eq("requires_file", true)).data!
+    .filter((x) => !x.program_id || x.program_id === prog!.program_id)
+    .sort((a, b) => order.indexOf(a.phase) - order.indexOf(b.phase));
+}
+async function upload(stageId: string, v: number) {
+  const s = await as(UAT.studentEmail);
+  await go(s, "/student/requirements");
+  // Task list: each document is a row that opens; a "Cannot start yet" row has no form at all.
+  const row = s.locator(`#doc-${stageId}`);
+  if (!(await row.count())) return null;
+  if ((await row.locator("details").first().getAttribute("open")) === null) await row.locator("summary").first().click();
+  const form = rowForm(s, "requirement_id", stageId);
+  if (!(await form.count())) return null;
+  await form.locator("input[type=file]").setInputFiles(makePdf(FILES, `${stageId.slice(0, 8)}-v${v}.pdf`, `UAT-TEST v${v}`));
+  return submit(s, form.locator("button[type=submit]"));
+}
+async function review(stageId: string, decision: "approved" | "rejected", remarks?: string) {
+  const c = await as("coordinator");
+  const sub = (await db.from("student_stage_submission").select("submission_id").eq("placement_id", ids.placement).eq("stage_id", stageId).eq("status", "pending").single()).data!;
+  await go(c, "/coordinator/requirements");
+  const form = rowForm(c, "submission_id", sub.submission_id);
+  if (remarks) await form.locator("[name=remarks]").fill(remarks);
+  return submit(c, form.locator(`button[name=decision][value=${decision}]`));
+}
+/** The coordinator ticks the office steps of one phase (the steps that are neither a document nor automatic). */
+async function tickPhase(phase: string) {
+  const c = await as("coordinator");
+  const { data: prog } = await db.from("program").select("program_id").eq("code", "BSIT").single();
+  const ticks = (await db.from("pre_deployment_stage").select("stage_name,program_id").eq("active", true).eq("phase", phase).eq("requires_file", false).is("auto_key", null)).data!
+    .filter((x) => !x.program_id || x.program_id === prog!.program_id);
+  for (const t of ticks) {
+    await go(c, `/coordinator/students/${ids.placement}`);
+    const button = c.locator(`button[aria-label="Mark as done: ${t.stage_name}"]`);
+    if (await button.count()) await expectSaved(await submit(c, button));
+  }
+}
+
+test("pre-practicum: documents (a return with a remark, v2), office ticks, then the coordinator deploys", async () => {
+  test.setTimeout(180_000);
+  const s = await as(UAT.studentEmail);
+  const stages = await docStages();
+  expect(await upload(stages.find((x) => x.phase === "deployment")!.stage_id, 1), "deployment upload hidden before pre-practicum is done").toBeNull();
+
+  const pre = stages.filter((x) => x.phase === "pre");
+  for (const st of pre) await expectSaved((await upload(st.stage_id, 1))!);
+  await expectSaved(await review(pre[1].stage_id, "rejected", "UAT-TEST: photo is missing"));
+  await expectSaved(await review(pre[0].stage_id, "approved"));
+  await go(s, "/student/requirements");
+  await expect(s.locator("main")).toContainText("photo is missing");
+  await expectSaved((await upload(pre[1].stage_id, 2))!);
+  await expectSaved(await review(pre[1].stage_id, "approved"));
+  await tickPhase("pre");
+
+  const c = await as("coordinator");
+  await go(c, `/coordinator/students/${ids.placement}`);
+  const form = formWith(c, "required_hours");
+  await fill(form, { status: "deployed" });
+  await expectSaved(await submit(c, form.getByRole("button", { name: "Save placement" })));
+  expect((await db.from("placement").select("status").eq("placement_id", ids.placement).single()).data!.status).toBe("deployed");
 });
 
 test("student logs two days and a journal; a future day is not saved", async () => {
@@ -220,55 +296,24 @@ test("adviser acknowledges the journal, logs a visit with proof, gives P", async
   await expectSaved(await submit(p, evalForm.locator("button[type=submit]")));
 });
 
-test("documents: phase lock, return with a remark, v2, then all approved; grade locked until then (C2)", async () => {
-  test.setTimeout(240_000); // ~20 uploads and reviews: 1.8 to 2.0 min on a production build, over the 120 s default
-  const s = await as(UAT.studentEmail);
+test("documents: deployment, then evaluation once Monitoring is done; grade locked until all approved (C2)", async () => {
+  test.setTimeout(240_000); // uploads and reviews: about 2 min on a production build, over the 120 s default
+  const stages = (await docStages()).filter((x) => x.phase !== "pre");
   const c = await as("coordinator");
-  const { data: prog } = await db.from("program").select("program_id").eq("code", "BSIT").single();
-  const order = ["pre", "deployment", "monitoring", "evaluation"];
-  const stages = (await db.from("pre_deployment_stage").select("stage_id,stage_name,phase,program_id").eq("active", true).eq("requires_file", true)).data!
-    .filter((x) => !x.program_id || x.program_id === prog!.program_id)
-    .sort((a, b) => order.indexOf(a.phase) - order.indexOf(b.phase));
-
-  const upload = async (stageId: string, v: number) => {
-    await go(s, "/student/requirements");
-    // Task list: each document is a row that opens; a "Cannot start yet" row has no form at all.
-    const row = s.locator(`#doc-${stageId}`);
-    if (!(await row.count())) return null;
-    if ((await row.locator("details").first().getAttribute("open")) === null) await row.locator("summary").first().click();
-    const form = rowForm(s, "requirement_id", stageId);
-    if (!(await form.count())) return null;
-    await form.locator("input[type=file]").setInputFiles(makePdf(FILES, `${stageId.slice(0, 8)}-v${v}.pdf`, `UAT-TEST v${v}`));
-    return submit(s, form.locator("button[type=submit]"));
-  };
-  const review = async (stageId: string, decision: "approved" | "rejected", remarks?: string) => {
-    const sub = (await db.from("student_stage_submission").select("submission_id").eq("placement_id", ids.placement).eq("stage_id", stageId).eq("status", "pending").single()).data!;
-    await go(c, "/coordinator/requirements");
-    const form = rowForm(c, "submission_id", sub.submission_id);
-    if (remarks) await form.locator("[name=remarks]").fill(remarks);
-    return submit(c, form.locator(`button[name=decision][value=${decision}]`));
-  };
-
-  expect(await upload(stages.find((x) => x.phase === "deployment")!.stage_id, 1), "deployment upload hidden before pre-practicum is approved").toBeNull();
-
-  const pre = stages.filter((x) => x.phase === "pre");
-  for (const st of pre) await expectSaved((await upload(st.stage_id, 1))!);
-  await expectSaved(await review(pre[1].stage_id, "rejected", "UAT-TEST: photo is missing"));
-  await expectSaved(await review(pre[0].stage_id, "approved"));
-  await go(s, "/student/requirements");
-  await expect(s.locator("main")).toContainText("photo is missing");
-  await expectSaved((await upload(pre[1].stage_id, 2))!);
-  await expectSaved(await review(pre[1].stage_id, "approved"));
-
   await go(c, `/coordinator/students/${ids.placement}`);
   await expect(formWith(c, "presentation_score").locator("[name=final_grade]")).toBeDisabled();
 
-  for (const st of stages.filter((x) => x.phase !== "pre")) {
+  for (const st of stages.filter((x) => x.phase === "deployment")) {
+    await expectSaved((await upload(st.stage_id, 1))!);
+    await expectSaved(await review(st.stage_id, "approved"));
+  }
+  await tickPhase("deployment");
+  for (const st of stages.filter((x) => x.phase !== "deployment")) {
     await expectSaved((await upload(st.stage_id, 1))!);
     await expectSaved(await review(st.stage_id, "approved"));
   }
   const approved = new Set((await db.from("student_stage_submission").select("stage_id").eq("placement_id", ids.placement).eq("status", "approved")).data!.map((x) => x.stage_id));
-  expect(stages.every((x) => approved.has(x.stage_id))).toBe(true);
+  expect((await docStages()).every((x) => approved.has(x.stage_id))).toBe(true);
 });
 
 test("ratings both ways, then the coordinator encodes the grade and the student sees it", async () => {
