@@ -23,11 +23,7 @@ Roadmap package 10, **Defense walkthrough** (PLT-4), ⚠️. Now: the live **Stu
 4. ⏸ **aike:** F12 live timing, F13 texts; BSIT and BSCS have no required hours in Settings; the 7 missing blank forms; the OSPGE and supervisor observations from 2026-12-11.
 
 ## 4. Decisions not yet in CLAUDE.md (each needs aike's OK to move there)
-- (aike, 2026-12-12) Phases run in order: a student finishes every step of a phase before the next opens. From experience, not a school document, so it stays behind the per-program Phase lock.
-- (aike, 2026-12-13) Blue #1F5BB0 for actions; red only for danger, errors and exits; amber for what a student must fix.
-- (aike, 2026-12-09) In tests Claude signs in to demo accounts itself and announces each sign-in. On the live site aike signs in; Claude never types the password.
-- (aike, 2026-12-08/09) One question at a time. Tests may notify demo users only with aike's OK, cleaned up right after.
-- Older, still open: route `loading.tsx` removed when it freezes actions; server limits match `maxLength`; add `demo-data` and `cleanup-test-data` to CLAUDE.md section 10.
+- None. All moved on aike's OK (2026-12-13): the decisions to CLAUDE.md section 16, the `demo-data` and `cleanup-test-data` scripts to section 10.
 
 ## 5. Traps
 - **The demo password is in the chat log** (2026-12-10). Never put it into anything a tool runs or prints.

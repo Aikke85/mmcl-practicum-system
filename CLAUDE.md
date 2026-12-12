@@ -108,7 +108,8 @@ Branch and push rules (owner, 2026-11-24):
 Approval of one task is not approval of a later one. Part of `docs/` is committed, but newer files there may still be untracked (check `git status docs`); untracked files have no Git history, so treat them as irreplaceable.
 
 ## 10. Validation
-Scripts (`package.json`): `dev`, `build`, `start`, `lint`, `test`, `e2e`, plus data scripts `seed`, `seed:demo`, `uat-data`, `backup` and `setup:keys` (never run `setup:keys`: it regenerates the encryption keys).
+Scripts (`package.json`): `dev`, `build`, `start`, `lint`, `test`, `e2e`, plus data scripts `seed`, `seed:demo`, `uat-data`, `backup`, `demo-data`, `cleanup-test-data` and `setup:keys` (never run `setup:keys`: it regenerates the encryption keys).
+- `demo-data` (defense demo data, PLT-3) and `cleanup-test-data` (test leftovers on the live database) are dry runs by default; `-- --apply` changes data and refuses without today's `npm run backup`; `demo-data -- --remove` deletes exactly what `--apply` added. Run `--apply` or `--remove` only on aike's OK: the live site uses the same database.
 - Never claim a check passed unless you ran it in this session and saw it pass.
 - After meaningful changes, run `npm run build` (includes the type check). `npx tsc --noEmit` is acceptable as a faster type check.
 - `npm run lint` runs ESLint 9 with `eslint.config.mjs` (Next.js core-web-vitals and TypeScript rules).
@@ -156,3 +157,12 @@ When something goes wrong (a bug that slipped through, a wrong assumption, a wor
 2. Add an entry to `docs/lessons-learned.md`: date, what happened, the cause, the fix, and the rule that prevents it next time. Say whether the cause is verified or a suspicion.
 3. If the rule should guide every session, propose adding it to this file (state the exact line) and add it once the owner agrees.
 Read `docs/lessons-learned.md` before work in an area it lists. Record real incidents only, not hypothetical risks.
+
+## 16. Owner decisions (moved from the handoff on aike's OK, 2026-12-13)
+- **One question at a time** (2026-12-08/09): when something needs aike's answer, ask one question, wait, then ask the next.
+- **Sign-ins** (2026-12-09): in tests Claude signs in to demo accounts itself and announces each sign-in. On the live site aike signs in; Claude never types the password.
+- **Notices in tests** (2026-12-08/09): a test may send notifications to demo users only with aike's OK, and they are deleted right after the test.
+- **Phases run in order** (2026-12-12): a student finishes every step of a phase before the next phase opens. This comes from aike's experience, not a school document, so it stays behind each program's Phase lock setting (`lib/phases.ts`), never a hard rule (section 6).
+- **Colours** (2026-12-13): MCL blue `#1F5BB0` (Tailwind `action`) for buttons and links in every role. Red only for the logo, errors, rejections, danger buttons and Log out; amber for what a student must fix.
+- **No freezing loading boundaries** (2026-12-09): do not add a route `loading.tsx` to a portal where it freezes same-page action refreshes (lessons-learned 2026-12-09).
+- **Server limits match the form** (2026-12-11): every text field's server-side length limit equals its `maxLength` in the form, so the server never refuses what the form let through.
