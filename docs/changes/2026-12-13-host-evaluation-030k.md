@@ -23,6 +23,6 @@ These show which form versions circulate now (matrix C-2 can be updated with the
 - Local build as Gian: both parts, 22 statements with NA, two comment boxes, no overflow. No rating was sent, so saving was not tried in the browser.
 
 ## Open
-- The Practicum Report title says "with HTE Evaluation Form OVPAA-030K" although 030K is now online (aike to decide).
+- (Done, aike 2026-12-13) The checklist item "Practicum Report (with HTE Evaluation Form OVPAA-030K)" is renamed "Practicum Report" in the database, since 030K is filled in online. The seed says so in its description.
 - Blank forms (030B, 030C, 030D, new intent form) are not uploaded yet; uploading writes to the live database.
 - Rate your company is narrow with an empty right side, like Requirements was.

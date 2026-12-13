@@ -131,7 +131,7 @@ async function seedReference() {
       step(null, "monitoring", 20, "Adviser visit (at least one)", "Practicum Adviser", "visit_logged", irr("p.3"), IRR_STATUS),
       step(null, "monitoring", 30, "Required hours completed", "Student", "hours_completed", "Project default", "Hour targets are set per program"),
       step(null, "evaluation", 10, "Performance evaluation by the HTE supervisor", "Practicum Supervisor", "performance_evaluated", irr("p.4"), IRR_STATUS),
-      doc(null, "evaluation", 20, "REPORT", "Practicum Report (with HTE Evaluation Form OVPAA-030K)", "Practicum Adviser", { description: "Due one week after the end of training." }),
+      doc(null, "evaluation", 20, "REPORT", "Practicum Report", "Practicum Adviser", { description: "Due one week after the end of training. The HTE evaluation (OVPAA-030K) is filled in online under Rate your company." }),
       step(null, "evaluation", 30, "Validation interview / oral presentation", "Student, Adviser, Coordinator", "presentation_scored", irr("p.4"), IRR_STATUS),
       step(null, "evaluation", 40, "Adviser evaluation (P / F / C)", "Practicum Adviser", "adviser_evaluated", irr("p.4"), IRR_STATUS),
       step(null, "evaluation", 50, "Final grade encoded", "Practicum Coordinator", "grade_encoded", irr("p.4"), IRR_STATUS),
