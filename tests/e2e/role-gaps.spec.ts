@@ -95,11 +95,27 @@ test("PRE-10: typing a city in the Companies search shows only companies there",
   await page.getByLabel("Search companies").fill(city.toUpperCase()); // case doesn't matter
   await page.getByRole("button", { name: "Filter" }).click();
   await expect(page).toHaveURL(/[?&]q=/);
-  await expect(list.getByText(a!.name as string, { exact: true })).toBeVisible();
-  await expect(list.getByText(b!.name as string, { exact: true })).toHaveCount(0);
+  // Once searched, the box lists postings, then matching companies with nothing posted (aike, 2026-12-13).
+  const found = page.getByRole("region", { name: "Internship postings" });
+  await expect(found).toContainText(a!.name as string);
+  await expect(found).not.toContainText(b!.name as string);
 
-  await page.getByRole("link", { name: "Clear search" }).click();
+  await page.getByRole("link", { name: "Clear all" }).click();
   await expect(list.getByText(b!.name as string, { exact: true })).toBeVisible();
+});
+
+test("PRE-5: Companies with openings swaps the list for postings; Clear all brings the companies back", async ({ page }) => {
+  await signIn(page, "student");
+  await page.goto("/student/companies");
+  await expect(page.getByRole("region", { name: "Partner companies" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Internship postings" })).toHaveCount(0); // no second postings list below
+  await page.getByRole("link", { name: "Companies with openings" }).click();
+  await expect(page).toHaveURL(/[?&]openings=1/);
+  await expect(page.getByRole("region", { name: "Internship postings" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Partner companies" })).toHaveCount(0);
+  await expect(page.getByText(/no opening/i)).toHaveCount(0); // silent about companies with nothing posted
+  await page.getByRole("link", { name: "Clear all" }).click();
+  await expect(page.getByRole("region", { name: "Partner companies" })).toBeVisible();
 });
 
 test("DUR-20: the admin uploads an adviser form; the adviser downloads it from Forms; students can't", async ({ page }) => {
