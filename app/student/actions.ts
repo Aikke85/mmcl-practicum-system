@@ -40,7 +40,8 @@ export async function saveProfile(form: FormData) {
   const me = await requireRole("student");
   // Student walk S2: the browser limits these fields; the server now does too, with a plain message.
   const limits: [string, string, number][] = [["phone", "Phone number", 40], ["guardian", "Parent or guardian", 300]];
-  for (const [key, label, max] of limits) if (str(form, key).length > max) fail("/student/profile", `${label} must be ${max} characters or fewer.`);
+  // A refused save goes back to the boxes, not the saved view (aike, 2026-12-13).
+  for (const [key, label, max] of limits) if (str(form, key).length > max) fail("/student/profile?edit=1", `${label} must be ${max} characters or fewer.`);
   const saved = await db()
     .from("student")
     .update({
