@@ -45,13 +45,13 @@ export default async function Form030KPage(props: { params: Promise<{ id: string
         <p className="text-sm text-muted">Your answers from Rate your company, on form OVPAA-030K. Print it, or choose Save as PDF.</p>
         <PrintButton label="Print or save as PDF" />
       </div>
-      <article className="mx-auto max-w-[800px] bg-white px-10 py-10 text-[13px] leading-snug text-ink shadow-sm print:px-0 print:py-0 print:shadow-none">
-        <header className="flex items-start justify-between gap-4 border-b border-ink pb-3">
+      <article className="mx-auto max-w-[800px] bg-white px-4 py-6 sm:px-10 sm:py-10 text-[13px] leading-snug text-ink shadow-sm print:px-0 print:py-0 print:shadow-none">
+        <header className="flex flex-col gap-2 border-b border-ink pb-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
           <div className="flex items-center gap-3">
             <img src="/images/mcl-logo.png" alt="Mapúa Malayan Colleges Laguna" className="h-12 w-auto" />
             <p className="text-base font-bold">Student Evaluation on Practicum Host Company and Training</p>
           </div>
-          <dl className="shrink-0 text-right text-[11px]">
+          <dl className="shrink-0 text-[11px] sm:text-right">
             <div>
               <dt className="inline font-semibold">FORM: </dt>
               <dd className="inline">OVPAA 030K</dd>
