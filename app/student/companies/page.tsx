@@ -4,7 +4,7 @@ import { PracticumMap } from "@/components/practicum/PracticumMap";
 import { EmptyLine, PageSection, Sheet, StatusText } from "@/components/practicum/StudentUi";
 import { requireRole } from "@/lib/auth";
 import { CLUSTER_LABEL, OJT_TYPE_LABEL, levelWord } from "@/lib/constants";
-import { alignment, compareFit, getLatestAssessment, recommend, type Alignment } from "@/lib/recommend";
+import { alignment, compareFit, getLatestAssessment, recommend, topMatches, type Alignment } from "@/lib/recommend";
 import { ensureCurrentPlacement } from "@/lib/practicum";
 import { formatDate, type PageProps } from "@/lib/flash";
 import { getCompany, listCompanies, listPostings } from "@/lib/db";
@@ -17,26 +17,30 @@ export const dynamic = "force-dynamic";
 const label = (k: string) => CLUSTER_LABEL[k] ?? k;
 
 /**
- * The skill match in plain words instead of a percentage (UX pass 2026-11-16).
- * Ranking still comes from lib/alignment.ts; only the wording changed.
+ * The skill match in plain words (UX pass 2026-11-16). Only the top three companies carry a label,
+ * "Top match 1-3", the same as the Skill assessment page; every other one shows only the reason
+ * (aike, 2026-12-13: a "Good fit" on almost every company told the student nothing).
  */
-function FitLine({ fit, requirements }: { fit: Alignment; requirements: Record<string, number> }) {
+function FitLine({ fit, requirements, rank }: { fit: Alignment; requirements: Record<string, number>; rank?: number }) {
   if (fit.match === null) return <p className="mt-1 text-xs text-muted">This company hasn&apos;t listed the skills it needs.</p>;
-  if (fit.meetsAll) {
-    return (
-      <p className="mt-1 text-xs">
-        <StatusText tone="green">Good fit.</StatusText>{" "}
-        <span className="text-muted">You meet what they ask in {Object.keys(requirements).map(label).join(", ")}.</span>
-      </p>
-    );
-  }
   return (
     <p className="mt-1 text-xs">
-      <StatusText tone="amber">Partial fit.</StatusText>{" "}
-      <span className="text-muted">
-        Below their level in{" "}
-        {fit.gaps.map((g) => `${label(g.cluster)} (you're ${levelWord(g.actual)}, they ask ${levelWord(g.required)})`).join("; ")}.
-      </span>
+      {rank && (
+        <>
+          <StatusText tone="green">Top match {rank}.</StatusText>{" "}
+        </>
+      )}
+      {fit.meetsAll ? (
+        <span className="text-muted">You meet what they ask in {Object.keys(requirements).map(label).join(", ")}.</span>
+      ) : (
+        <>
+          <StatusText tone="amber">Below their level</StatusText>
+          <span className="text-muted">
+            {" "}
+            in {fit.gaps.map((g) => `${label(g.cluster)} (you're ${levelWord(g.actual)}, they ask ${levelWord(g.required)})`).join("; ")}.
+          </span>
+        </>
+      )}
     </p>
   );
 }
@@ -48,6 +52,8 @@ export default async function CompaniesPage(props: PageProps) {
   const placedAt = placement?.company_id ? (await getCompany(placement.company_id))?.name ?? null : null;
   const scores = assessment.state === "ok" ? assessment.result.scores : {};
   const allRecs = recommend(scores, companies);
+  // Ranked over every company, so a search doesn't change who is top 1 to 3.
+  const rankOf = new Map(topMatches(allRecs).map((r, i) => [r.company.id, i + 1]));
 
   // One search for the whole page (PRE-5; by city or address PRE-10): it narrows the company list,
   // the postings and the map together. Skill and work setup filter the postings only.
@@ -105,7 +111,7 @@ export default async function CompaniesPage(props: PageProps) {
                   {c.slots ? `. ${c.slots} slots.` : ""}
                 </p>
                 {c.description && <p className="mt-1 text-sm text-ink">{c.description}</p>}
-                {assessment.state === "ok" && <FitLine fit={fit} requirements={c.competency_requirements ?? {}} />}
+                {assessment.state === "ok" && <FitLine fit={fit} requirements={c.competency_requirements ?? {}} rank={rankOf.get(c.id)} />}
                 {assessment.state !== "ok" && Object.keys(c.competency_requirements ?? {}).length > 0 && (
                   <p className="mt-1 text-xs text-muted">
                     Looks for: {Object.entries(c.competency_requirements).map(([k, v]) => `${label(k)} (${levelWord(v)})`).join(", ")}

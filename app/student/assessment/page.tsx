@@ -4,7 +4,7 @@ import { EmptyLine, FormSheet, PageSection, Sheet, StatusText } from "@/componen
 import { requireRole } from "@/lib/auth";
 import { CLUSTER_LABEL, LEVELS, levelWord } from "@/lib/constants";
 import { formatDate, type PageProps } from "@/lib/flash";
-import { getAssessmentForProgram, getLatestAssessment, listRetakes, recommend } from "@/lib/recommend";
+import { getAssessmentForProgram, getLatestAssessment, listRetakes, recommend, topMatches as pickTop } from "@/lib/recommend";
 import { canTakeAssessment } from "@/lib/assessment-rules";
 import { getProgram, listCompanies } from "@/lib/db";
 import { submitAssessment } from "@/app/student/actions";
@@ -31,7 +31,7 @@ export default async function AssessmentPage(props: PageProps) {
   // Where the result goes (aike, 2026-12-13: "how come I don't see any companies recommended?"):
   // the three best matches, the same ranking as the Companies page.
   const scores = latest.state === "ok" ? latest.result.scores : {};
-  const topMatches = latest.state === "ok" ? recommend(scores, await listCompanies()).filter((r) => r.match !== null).slice(0, 3) : [];
+  const topMatches = latest.state === "ok" ? pickTop(recommend(scores, await listCompanies())) : [];
 
   const form =
     items.length === 0 ? (
@@ -118,7 +118,7 @@ export default async function AssessmentPage(props: PageProps) {
                       <div className="min-w-0">
                         <p className="text-base font-semibold text-ink">{company.name}</p>
                         <p className="mt-0.5 text-sm">
-                          <StatusText tone={meetsAll ? "green" : "amber"}>{meetsAll ? "Good fit" : "Partial fit"}</StatusText>
+                          <StatusText tone="green">Top match {rank + 1}</StatusText>
                           {company.city && <span className="text-muted"> · {company.city}</span>}
                         </p>
                         <p className="mt-1 text-sm text-muted">

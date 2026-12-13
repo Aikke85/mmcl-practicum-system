@@ -48,6 +48,14 @@ export async function getLatestAssessment(studentId: string | null): Promise<Lat
   }
 }
 
+/**
+ * The top three of a ranked list (aike, 2026-12-13): the only companies labelled, as "Top match 1-3",
+ * on both the Skill assessment and the Companies pages. Companies that list no skills are left out.
+ */
+export function topMatches(recs: Recommendation[]): Recommendation[] {
+  return recs.filter((r) => r.match !== null).slice(0, 3);
+}
+
 export type AssessmentRetake = { id: string; reason: string; openedBy: string; openedAt: string; usedAt: string | null };
 
 /** Reopens by the coordinator (ASM-5), newest first; the open one, if any, has usedAt null. */
