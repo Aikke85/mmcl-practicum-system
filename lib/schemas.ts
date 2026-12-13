@@ -40,7 +40,7 @@ export const endorsementSchema = z
   .object({
     company_id: z.preprocess(blankToUndefined, z.string().uuid("Choose a company").optional()),
     company_name: z.preprocess(blankToUndefined, z.string().max(200, "The company name must be 200 characters or fewer").optional()),
-    company_address: z.preprocess(blankToUndefined, z.string().max(300).optional()),
+    company_address: z.preprocess(blankToUndefined, z.string().max(300, "The location must be 300 characters or fewer").optional()),
     recipient_name: z.string({ required_error: "Enter who the letter is addressed to" }).min(1, "Enter who the letter is addressed to").max(150, "The name must be 150 characters or fewer"),
     recipient_position: z.preprocess(blankToUndefined, z.string().max(150).optional()),
     source: z.string().optional(),
@@ -49,7 +49,8 @@ export const endorsementSchema = z
   .superRefine((v, ctx) => {
     if (!v.company_id && v.choice !== "__other") ctx.addIssue({ code: "custom", path: ["choice"], message: "Choose a company" });
     if (v.choice === "__other" && !v.company_name) ctx.addIssue({ code: "custom", path: ["company_name"], message: "Enter the company name" });
-    if (v.choice === "__other" && !v.company_address) ctx.addIssue({ code: "custom", path: ["company_address"], message: "Enter the company address" });
+    // Every request carries the company's location (aike, 2026-12-13); a partner's is filled in for the student.
+    if (!v.company_address) ctx.addIssue({ code: "custom", path: ["company_address"], message: "Enter the company's location" });
   });
 
 /** Company supervisor: approve or reject one day or one journal. A rejection needs a reason (C1). */

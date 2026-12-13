@@ -14,7 +14,7 @@ export default async function StudentEndorsementsPage(props: PageProps) {
   const searchParams = await props.searchParams;
   const { bundle } = await getStudentBundle();
   if (!bundle) return <Empty>No practicum term is open yet.</Empty>;
-  const companies = (await listCompanies()).filter((c) => c.moa_status === "active").map((c) => ({ id: c.id, name: c.name, contact_person: c.contact_person, contact_position: c.contact_position }));
+  const companies = (await listCompanies()).filter((c) => c.moa_status === "active").map((c) => ({ id: c.id, name: c.name, location: [c.address, c.city].filter(Boolean).join(", "), contact_person: c.contact_person, contact_position: c.contact_position }));
   const preselect = searchParams?.company ?? "";
   const limit = bundle.program?.max_preferred_hte ?? 3;
   const open = bundle.endorsements.filter((e) => e.status === "requested" || e.status === "issued").length;

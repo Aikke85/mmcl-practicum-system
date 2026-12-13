@@ -39,6 +39,7 @@ test("PRE-6: the student proposes a new company, and the coordinator sees the re
   await page.locator("#endorsement-form button[type=submit]").click();
   await expect(page.locator("#endorsement-form-choice-error")).toContainText(/Choose a company/);
   await expect(page.locator("#endorsement-form-recipient_name-error")).toContainText(/Enter who the letter is addressed to/);
+  await expect(page.locator("#endorsement-form-company_address-error")).toContainText(/Enter the company's location/); // always asked (aike, 2026-12-13)
 
   const propose = async (name: string) => {
     await page.goto("/student/endorsements");

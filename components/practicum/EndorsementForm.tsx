@@ -9,8 +9,9 @@ const OTHER = "__other";
 const ID = "endorsement-form";
 
 /**
- * Student endorsement request. "Company name" and "address" only appear for a company that is
- * not on the partner list, so the form never asks for something it doesn't need.
+ * Student endorsement request. "Company name" only appears for a company that is not on the partner
+ * list. The company's location is always asked (aike, 2026-12-13: coordinators ask for it), filled in
+ * from a partner company's address and still editable.
  * The server (requestEndorsement) checks everything; problems show next to the field and what was
  * typed is kept (GOV.UK validation pattern).
  */
@@ -22,7 +23,7 @@ export function EndorsementForm({
   disabled,
 }: {
   action: (state: FormState, form: FormData) => Promise<FormState>;
-  companies: { id: string; name: string; contact_person: string | null; contact_position: string | null }[];
+  companies: { id: string; name: string; location: string; contact_person: string | null; contact_position: string | null }[];
   preselect: string;
   source: string;
   disabled: boolean;
@@ -37,7 +38,7 @@ export function EndorsementForm({
   function fillAddressee(select: HTMLSelectElement, next: string) {
     const prev = contactOf(choice);
     const now = contactOf(next);
-    for (const [name, key] of [["recipient_name", "contact_person"], ["recipient_position", "contact_position"]] as const) {
+    for (const [name, key] of [["recipient_name", "contact_person"], ["recipient_position", "contact_position"], ["company_address", "location"]] as const) {
       const input = select.form?.elements.namedItem(name);
       if (!(input instanceof HTMLInputElement)) continue;
       if (!input.value || input.value === (prev?.[key] ?? "")) input.value = now?.[key] ?? "";
@@ -84,11 +85,13 @@ export function EndorsementForm({
             <Field label="Company name" error={<FieldError formId={ID} name="company_name" state={state} />}>
               <Input maxLength={200} defaultValue={v?.company_name} {...fieldProps(ID, "company_name", state)} />
             </Field>
-            <Field label="Company address" error={<FieldError formId={ID} name="company_address" state={state} />}>
-              <Input maxLength={300} defaultValue={v?.company_address} {...fieldProps(ID, "company_address", state)} />
-            </Field>
           </>
         )}
+        <div className={other ? "" : "md:col-span-2"}>
+          <Field label="Company location" error={<FieldError formId={ID} name="company_address" state={state} />}>
+            <Input maxLength={300} placeholder="Street, city" defaultValue={v?.company_address ?? (contactOf(choice)?.location || undefined)} {...fieldProps(ID, "company_address", state)} />
+          </Field>
+        </div>
         <Field label="Address the letter to" error={<FieldError formId={ID} name="recipient_name" state={state} />}>
           <Input maxLength={150} placeholder="Full name" defaultValue={v?.recipient_name ?? contactOf(choice)?.contact_person ?? undefined} {...fieldProps(ID, "recipient_name", state)} />
         </Field>

@@ -105,10 +105,11 @@ export async function requestEndorsement(_prev: FormState, form: FormData): Prom
   const checked = validate(endorsementSchema, form);
   if (checked.state) return checked.state;
 
-  // A listed company comes as company_id; "Other company" as a typed name and address.
+  // A listed company comes as company_id; "Other company" as a typed name. The location is typed or
+  // filled in from the partner company's address, and the student may correct it (aike, 2026-12-13).
   let companyId = checked.data.choice === "__other" ? null : (checked.data.company_id ?? null);
   const typedName = checked.data.choice === "__other" ? (checked.data.company_name ?? "") : "";
-  let companyAddress = checked.data.choice === "__other" ? (checked.data.company_address ?? null) : null;
+  let companyAddress = checked.data.company_address ?? null;
   const recipient = checked.data.recipient_name;
 
   // PRE-14 (aike, 2026-12-13): a placed student asks only after the coordinator opens it again.
