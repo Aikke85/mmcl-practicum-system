@@ -18,6 +18,7 @@ export function RatingForm({
   allowNA,
   sectionComments,
   legend,
+  id,
 }: {
   criteria: Criterion[];
   existing: Evaluation | null;
@@ -30,6 +31,8 @@ export function RatingForm({
   sectionComments?: boolean;
   /** What the numbers mean, shown above the statements. */
   legend?: string;
+  /** The form's id, for a count beside it (AnsweredCount). */
+  id?: string;
 }) {
   const groups = criterionSections(criteria);
   // The paper OVPAA-030K runs 5 to 1, then NA; the other forms keep 1 to 5.
@@ -43,7 +46,7 @@ export function RatingForm({
   );
 
   return (
-    <form action={action} className="space-y-3">
+    <form id={id} action={action} className="space-y-3">
       <KeepDraft id="rating" />
       {Object.entries(hidden ?? {}).map(([k, v]) => (
         <input key={k} type="hidden" name={k} value={v} />
