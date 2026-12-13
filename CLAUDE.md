@@ -163,6 +163,6 @@ Read `docs/lessons-learned.md` before work in an area it lists. Record real inci
 - **Sign-ins** (2026-12-09): in tests Claude signs in to demo accounts itself and announces each sign-in. On the live site aike signs in; Claude never types the password.
 - **Notices in tests** (2026-12-08/09): a test may send notifications to demo users only with aike's OK, and they are deleted right after the test.
 - **Phases run in order** (2026-12-12): a student finishes every step of a phase before the next phase opens. This comes from aike's experience, not a school document, so it stays behind each program's Phase lock setting (`lib/phases.ts`), never a hard rule (section 6).
-- **Colours** (2026-12-13): MCL blue `#1F5BB0` (Tailwind `action`) for buttons and links in every role. Red only for the logo, errors, rejections, danger buttons and Log out; amber for what a student must fix.
+- **Colours** (2026-12-13): MCL blue `#1F5BB0` (Tailwind `action`) for buttons and links in every role. Red only for the logo, errors, rejections, danger buttons, Cancel (it stops a change; aike 2026-12-13) and Log out; amber for what a student must fix.
 - **No freezing loading boundaries** (2026-12-09): do not add a route `loading.tsx` to a portal where it freezes same-page action refreshes (lessons-learned 2026-12-09).
 - **Server limits match the form** (2026-12-11): every text field's server-side length limit equals its `maxLength` in the form, so the server never refuses what the form let through.

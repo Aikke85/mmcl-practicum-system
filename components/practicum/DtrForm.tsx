@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { Button, Field, Input } from "@/components/ui/Form";
 import { ErrorSummary, FieldError, fieldProps } from "@/components/ui/ErrorSummary";
 import { EMPTY_FORM, type FormState } from "@/lib/form-state";
+import { BUTTON, BUTTON_BASE } from "@/components/ui/button-styles";
 
 const ID = "dtr";
 
@@ -58,7 +59,8 @@ export function DtrForm({
           {hoursMode ? "Use time in and out" : "Enter hours instead"}
         </button>
         {editing && (
-          <Link href="/student/reports" className="text-xs font-medium text-muted underline">
+          // Cancel stops the change: red, like every Cancel (aike, 2026-12-13).
+          <Link href="/student/reports" className={`${BUTTON_BASE} ${BUTTON.danger}`}>
             Cancel
           </Link>
         )}

@@ -76,7 +76,8 @@ export default async function StudentProfilePage(props: PageProps) {
               <div className="mt-auto flex flex-wrap gap-3">
                 <Button>Save</Button>
                 {(phone || guardian) && (
-                  <Link href="/student/profile" className={`${BUTTON_BASE} ${BUTTON.secondary}`}>
+                  // Cancel stops the change: red (aike, 2026-12-13).
+                  <Link href="/student/profile" className={`${BUTTON_BASE} ${BUTTON.danger}`}>
                     Cancel
                   </Link>
                 )}
