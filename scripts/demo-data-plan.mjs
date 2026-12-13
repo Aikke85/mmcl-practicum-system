@@ -92,8 +92,11 @@ const PEOPLE = [
   ["Yvonne", "Dela Paz", "BMMA", null, "past", "sanpedro", null],
 ];
 
-const START = { during: ["2026-08-17", "2026-08-24", "2026-09-07"], finished: ["2026-06-15", "2026-06-22"], past: ["2026-04-13"] };
-const END = { during: "2027-01-15", finished: "2026-10-09", past: "2026-07-24" };
+// Deployed students started in October, so by mid-December they are part-way (below 480 h) with a January end.
+// Finished and past students train until they reach DEMO_PACE_HOURS; their end date is that day (2026-12-13, aike).
+const START = { during: ["2026-10-05", "2026-10-12", "2026-10-19"], finished: ["2026-06-29", "2026-07-06"], past: ["2026-04-13"] };
+const END = { during: "2027-01-15" };
+const DEMO_PACE_HOURS = 480;
 const JOURNAL_LINES = [
   "Joined the team's planning meeting and set up my workstation and accounts.",
   "Worked on assigned tickets with my mentor and documented what I learned.",
@@ -111,9 +114,22 @@ function weekdays(from, to) {
   return out;
 }
 
-function timeRecords(i, stage, start, end, today, detail) {
-  const last = end < today ? end : addDays(today, -1);
-  const days = weekdays(start, last);
+/** Weekdays from `start` until the hours reach `target` (the late-day rule below is the same). */
+function daysToTarget(i, start, target) {
+  const days = [];
+  let total = 0;
+  for (let d = start, n = 0; total < target; d = addDays(d, 1)) {
+    const day = new Date(`${d}T00:00:00Z`).getUTCDay();
+    if (day < 1 || day > 5) continue;
+    days.push(d);
+    total += dtrHours((n + i) % 9 === 4 ? "08:30" : "08:00", "17:00");
+    n++;
+  }
+  return days;
+}
+
+export function timeRecords(i, stage, start, end, today, detail) {
+  const days = stage === "finished" || stage === "past" ? daysToTarget(i, start, DEMO_PACE_HOURS) : weekdays(start, end < today ? end : addDays(today, -1));
   // The rejected day is the last one already reviewed, so it shows near the top of the student's list (finding F10).
   const rejectedIndex = days.findLastIndex((date) => date < addDays(today, -7));
   return days.map((date, n) => {
@@ -131,17 +147,52 @@ function timeRecords(i, stage, start, end, today, detail) {
   });
 }
 
-function journals(i, stage, dtr, detail) {
-  const weeks = [...new Set(dtr.map((d) => mondayOf(d.date)))];
+// A week's journal is sent on its Friday, the supervisor approves it the next Monday and the adviser reviews it
+// two weeks after the week began. A review that would fall today or later is still waiting (2026-12-13).
+const JOURNAL_SENT = 4;
+const SUPERVISOR_REVIEW = 7;
+const ADVISER_REVIEW = 14;
+
+export function journals(i, stage, dtr, detail, today) {
+  const weeks = [...new Set(dtr.map((d) => mondayOf(d.date)))].filter((w) => addDays(w, JOURNAL_SENT) < today);
   return weeks.map((week_date, n) => {
-    const lastWeek = n === weeks.length - 1;
     const content = `Week ${n + 1}: ${JOURNAL_LINES[(n + i) % JOURNAL_LINES.length]}`;
+    const submitted_at = `${addDays(week_date, JOURNAL_SENT)}T17:00:00+08:00`;
+    const repDay = addDays(week_date, SUPERVISOR_REVIEW);
+    const adviserDay = addDays(week_date, ADVISER_REVIEW);
+    if (repDay >= today) return { week_date, content, status: "submitted", adviser_remarks: null, rep_status: "pending", submitted_at, rep_reviewed_at: null, reviewed_at: null };
+    const rep_reviewed_at = `${repDay}T10:00:00+08:00`;
+    if (adviserDay >= today) return { week_date, content, status: "submitted", adviser_remarks: null, rep_status: "approved", submitted_at, rep_reviewed_at, reviewed_at: null };
+    const reviewed_at = `${adviserDay}T15:00:00+08:00`;
     if (stage === "during" && detail === "returned_journal" && n === 3) {
-      return { week_date, content, status: "returned", adviser_remarks: "Please describe what you did each day, not only the topics.", rep_status: "approved" };
+      return { week_date, content, status: "returned", adviser_remarks: "Please describe what you did each day, not only the topics.", rep_status: "approved", submitted_at, rep_reviewed_at, reviewed_at };
     }
-    if (stage === "during" && lastWeek) return { week_date, content, status: "submitted", adviser_remarks: null, rep_status: "pending" };
-    return { week_date, content, status: "acknowledged", adviser_remarks: n % 4 === 0 ? "Good progress. Keep it up." : null, rep_status: "approved" };
+    return { week_date, content, status: "acknowledged", adviser_remarks: n % 4 === 0 ? "Good progress. Keep it up." : null, rep_status: "approved", submitted_at, rep_reviewed_at, reviewed_at };
   });
+}
+
+/** Every dated step of one student's practicum, in order (2026-12-13: the demo reads as one story). */
+export function timelineOf(stage, start, end, detail) {
+  if (!start) {
+    // Not placed yet: qualified in October, pre steps in early November, letters on 2026-11-16.
+    return { qualified: "2026-10-26", steps: { pre: "2026-11-02" }, requested: "2026-11-12", answered: detail === "not_accepted" ? "2026-11-27" : null };
+  }
+  const day = (base, n) => addDays(base, n);
+  return {
+    qualified: day(start, -70),
+    assessment: day(start, -63),
+    steps: { pre: day(start, -56), deployment: day(start, -6), monitoring: day(start, 14), evaluation: end ? day(end, 4) : null },
+    requested: day(start, -24),
+    issued: day(start, -21),
+    answered: day(start, -14),
+    acceptance: day(start, -10),
+    adviserAssigned: day(start, -7),
+    hostEval: end ? day(end, 2) : null,
+    performance: end ? day(end, 3) : null,
+    presentation: end ? day(end, 7) : null,
+    adviserEval: end ? day(end, 9) : null,
+    grade: end ? day(end, 12) : null,
+  };
 }
 
 const pick = (list, n) => list[n % list.length];
@@ -215,8 +266,9 @@ export function buildDemoPlan(today) {
     const company = companyKey ? companyName[companyKey] : null;
     const placed = stage !== "pre";
     const start = placed ? START[stage][i % START[stage].length] : null;
-    const end = placed ? END[stage] : null;
-    const dtr = placed ? timeRecords(i, stage, start, end, today, detail) : [];
+    const dtr = placed ? timeRecords(i, stage, start, END[stage] ?? "9999-12-31", today, detail) : [];
+    const end = placed ? END[stage] ?? dtr.at(-1).date : null;
+    const timeline = timelineOf(stage, start, stage === "during" ? null : end, detail);
     const companyVisits = placed && first !== LIVE_VISIT_STUDENT ? visits(i, stage, start, today, detail, visitSlot[companyKey] ?? 0) : [];
     if (placed) visitSlot[companyKey] = (visitSlot[companyKey] ?? 0) + companyVisits.length;
     const finished = stage === "finished" || stage === "past";
@@ -230,8 +282,9 @@ export function buildDemoPlan(today) {
         company,
         status,
         // No reference number here: demo-data.mjs gives each issued letter the app's next END-<year>-NNNN (finding F11).
-        issued_at: status === "requested" ? null : `${placed ? addDays(start, -21) : "2026-11-16"}T09:00:00+08:00`,
-        answered_at: status === "not_accepted" ? "2026-11-27T10:00:00+08:00" : null,
+        requested_at: `${timeline.requested}T14:00:00+08:00`,
+        issued_at: status === "requested" ? null : `${placed ? timeline.issued : "2026-11-16"}T09:00:00+08:00`,
+        answered_at: timeline.answered ? `${timeline.answered}T10:00:00+08:00` : null,
         remarks: status === "not_accepted" ? "The company's slots for this term are already filled." : null,
       };
     }
@@ -245,6 +298,7 @@ export function buildDemoPlan(today) {
       stage,
       term: stage === "past" ? "past" : "current",
       phases,
+      timeline,
       placement: {
         status: { pre: detail === "issued" || detail === "not_accepted" ? "endorsed" : "pending", during: "deployed", finished: "completed", past: "completed" }[stage],
         qualified: detail !== "not_qualified",
@@ -261,7 +315,7 @@ export function buildDemoPlan(today) {
       },
       endorsement,
       dtr,
-      journals: placed ? journals(i, stage, dtr, detail) : [],
+      journals: placed ? journals(i, stage, dtr, detail, today) : [],
       visits: placed ? companyVisits : [],
       assessment: stage === "during" && ["BSIT", "BSCS"].includes(program) && i % 2 === 0
         ? { software: 3 + (i % 3) * 0.5, data: 2.5 + (i % 2), network: 2.5, business: 3, communication: 3.5, project: 3 }

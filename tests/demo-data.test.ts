@@ -144,6 +144,42 @@ test("Gabriel's rejected day is his last reviewed day, near the top of his list 
   assert.equal(rejected[0].date, "2026-11-30");
 });
 
+type Timeline = Record<string, string | null | undefined> & { steps: Record<string, string | null | undefined> };
+type Student = { email: string; stage: string; timeline: Timeline; placement: { start_date: string | null; end_date: string | null }; dtr: { date: string; hours: number }[]; journals: { submitted_at: string; rep_reviewed_at: string | null; reviewed_at: string | null }[] };
+
+test("every placed student's steps run in order, before today (2026-12-13)", () => {
+  for (const s of plan.students as unknown as Student[]) {
+    if (!s.placement.start_date) continue;
+    const t = s.timeline;
+    const before = [t.qualified, t.assessment, t.steps.pre, t.requested, t.issued, t.answered, t.acceptance, t.adviserAssigned, s.placement.start_date];
+    for (let n = 1; n < before.length; n++) assert.ok(before[n - 1]! < before[n]!, `${s.email}: step ${n - 1} (${before[n - 1]}) not before step ${n} (${before[n]})`);
+    assert.ok(t.steps.deployment! < s.placement.start_date && t.steps.deployment! > t.adviserAssigned!, `${s.email} deployment steps`);
+    if (s.stage === "during") continue;
+    const after = [s.placement.end_date, t.hostEval, t.performance, t.presentation, t.adviserEval, t.grade, TODAY];
+    for (let n = 1; n < after.length; n++) assert.ok(after[n - 1]! < after[n]!, `${s.email}: ${after[n - 1]} not before ${after[n]}`);
+  }
+});
+
+test("deployed students are part-way; finished ones reached 480 h", () => {
+  const hours = (s: Student) => s.dtr.reduce((n, d) => n + d.hours, 0);
+  for (const s of byStage("during") as unknown as Student[]) assert.ok(hours(s) > 200 && hours(s) < 480, `${s.email}: ${hours(s)}`);
+  for (const s of [...byStage("finished"), ...byStage("past")] as unknown as Student[]) {
+    assert.ok(hours(s) >= 480, `${s.email}: ${hours(s)}`);
+    assert.equal(s.placement.end_date, s.dtr.at(-1)!.date);
+  }
+});
+
+test("journals are sent, then reviewed by the supervisor, then the adviser, never today or later", () => {
+  for (const s of plan.students as unknown as Student[]) {
+    for (const j of s.journals) {
+      const times = [j.submitted_at, j.rep_reviewed_at, j.reviewed_at].filter(Boolean) as string[];
+      for (let n = 1; n < times.length; n++) assert.ok(times[n - 1] < times[n], s.email);
+      for (const t of times) assert.ok(t.slice(0, 10) < TODAY, `${s.email} ${t}`);
+      if (j.reviewed_at) assert.ok(j.rep_reviewed_at, s.email);
+    }
+  }
+});
+
 test("same input, same plan", () => {
   assert.deepEqual(buildDemoPlan(TODAY), plan);
 });
