@@ -88,12 +88,13 @@ export default async function TimeAndJournalPage(props: PageProps) {
         >
           <FormSheet>
             <JournalForm
+              key={fixing?.id ?? "new"}
               action={submitJournal}
               today={today}
               weekDefault={mondayOf(today)}
               fixing={fixing ? { id: fixing.id, week_date: fixing.week_date, content: fixing.content } : null}
               placed={placed}
-              sent={bundle.journals.map((j) => ({ week: j.week_date, sentOn: formatDate(j.submitted_at), final: j.status === "acknowledged" && j.rep_status !== "rejected" }))}
+              sent={bundle.journals.map((j) => ({ week: j.week_date, sentOn: formatDate(j.submitted_at), final: j.status === "acknowledged" && j.rep_status !== "rejected", content: j.content }))}
             />
           </FormSheet>
         </PageSection>
