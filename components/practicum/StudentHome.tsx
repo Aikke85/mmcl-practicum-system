@@ -114,10 +114,31 @@ export function ReturnedStrip({ items }: { items: RequirementState[] }) {
 /** Document status (and the reviewer's remark) per checklist item id, from the latest submission. */
 export type DocStatus = Map<string, { status: "pending" | "approved" | "rejected"; remarks: string | null }>;
 
+/**
+ * Where the student does a step themself; null when someone else completes it (an office, the Dean,
+ * the coordinator, the adviser, the supervisor), so there is nothing for the student to press.
+ */
+function stepHref(s: StepState): string | null {
+  if (s.requires_file || s.auto_key?.startsWith("requirement:") || s.auto_key?.startsWith("phase_requirements:")) return "/student/requirements";
+  switch (s.auto_key) {
+    case "hours_completed":
+    case "weekly_reports":
+      return "/student/reports";
+    case "host_evaluated":
+      return "/student/evaluation";
+    case "endorsement_issued":
+    case "acceptance_confirmed":
+      return "/student/endorsements";
+    default:
+      return null;
+  }
+}
+
 /** One short status per step (aike, 2026-11-16): text colour only, no pill. */
 function StepStatus({ s, doc, locked }: { s: StepState; doc: DocStatus; locked: boolean }) {
-  // Waterfall (aike 2026-12-12): a later phase has not started, even if a record already ticks a step.
-  if (locked) return <span className="text-muted">Not started</span>;
+  // Waterfall (aike 2026-12-12/13): a phase that has not opened yet keeps the four words, in grey
+  // and without a link; the line above its list says when it opens.
+  if (locked) return <span className="text-muted">To submit</span>;
   const latest = doc.get(s.id)?.status;
   if (s.done) {
     return (
@@ -140,11 +161,17 @@ function StepStatus({ s, doc, locked }: { s: StepState; doc: DocStatus; locked: 
   if (s.requires_file) {
     if (latest === "rejected") return <Link href="/student/requirements" className="font-semibold text-warn hover:underline">For revision</Link>;
     if (latest === "pending") return <span className="text-muted">For review</span>;
-    return <Link href="/student/requirements" className="font-semibold text-navy hover:underline">To submit</Link>;
   }
-  // A step someone else ticks (an office, the Dean, the coordinator) or that follows the records.
-  // Same word as a document (aike 2026-12-12); not a link, since there is nothing to upload here.
-  return <span className="font-semibold text-navy">To submit</span>;
+  // Blue and a link when the student can do it now; grey when someone else completes it (aike, 2026-12-13).
+  const href = stepHref(s);
+  if (href) {
+    return (
+      <Link href={href} className="font-semibold text-action hover:underline">
+        To submit
+      </Link>
+    );
+  }
+  return <span className="text-muted" title="Someone else completes this step">To submit</span>;
 }
 
 /**
@@ -183,9 +210,11 @@ export function PracticumSteps({ steps, current, doc, showAll, locks }: { steps:
                 {here && <span className="sr-only"> (current phase)</span>}
               </span>
               <span className="block text-xs text-muted">
-                {/* Waterfall (aike 2026-12-12): no "2 of 3" for a phase the student has not reached. */}
-                {notStarted ? "Not started" : complete && !here ? "Done" : `${done} of ${list.length}`}
+                {/* Waterfall (aike 2026-12-13): one word, "Upcoming", for every phase not open yet. */}
+                {notStarted ? "Upcoming" : complete ? "Done" : here ? "Ongoing" : `${done} of ${list.length} done`}
               </span>
+              {/* The current phase also shows how far along it is (aike, 2026-12-13). */}
+              {here && !notStarted && !complete && <span className="block text-xs text-muted">{done} of {list.length} done</span>}
             </li>
           );
         })}
@@ -201,6 +230,7 @@ export function PracticumSteps({ steps, current, doc, showAll, locks }: { steps:
         return (
           <div key={p} className="mb-4">
             {showAll && <h3 className="mb-2 text-sm font-semibold text-ink">{PHASE_LABEL[p]}</h3>}
+            {locks.has(p) && <p className="mb-2 text-xs text-muted">Upcoming: opens when {PHASE_LABEL[locks.get(p)!]} is done.</p>}
             <ul className="divide-y divide-border rounded-[8px] border border-border bg-white">
               {ordered.map((s) => (
                 <li key={s.id} className={`flex items-start gap-3 px-4 py-3 ${s.id === firstOpen ? "bg-navy-soft" : ""}`} aria-current={s.id === firstOpen ? "step" : undefined}>

@@ -48,7 +48,7 @@ A status is a coloured word (`StatusText`, `ReviewWord`), in sentence case. [GOV
 | Not possible yet | Cannot start yet, Available after … | grey, no link |
 | A step someone else ticks (an office, the Dean) | Not yet done | grey |
 
-Student documents (Requirements task list and the Home checklist) use exactly: **To submit**, **For review**, **For revision** (the reviewer's remark underneath), **Completed**, and **Cannot start yet** / **Not started** for a later phase (aike, 2026-12-13).
+Student documents (Requirements task list and the Home checklist) use exactly: **To submit**, **For review**, **For revision** (the reviewer's remark underneath), **Completed** (aike, 2026-12-13). **To submit** is blue and a link when the student can do the step now, and grey with no link when the phase has not opened yet or someone else completes the step; the phase line says "Done", "Ongoing" (with "2 of 3 done" under it) or "Upcoming"; a phase that has not opened says "Upcoming" on the phase line and "Upcoming: opens when <phase> is done." above its list (aike, 2026-12-13).
 
 Pills (`Pill`) are reserved for a state that needs action from the person looking at the page. [Owner, rubric P3]
 
