@@ -86,7 +86,12 @@ export default async function CompaniesPage(props: PageProps) {
   const shown = new Set(searchCompanies(companies, open, q).map((c) => c.id));
   const recs = allRecs.filter((r) => shown.has(r.company.id));
   // A pin's company name opens that company's row in the list, keeping the search.
-  const pins = plainPins(companies.filter((c) => shown.has(c.id)), open).map((pin) => ({
+  // With a skill or setup filter on, the map shows only companies with a matching posting, so it agrees
+  // with the postings list (aike, walkthrough function 6: "no posting" with pins on the map confused).
+  const filtering = !!(tag || type);
+  const matchingIds = new Set(postings.map((r) => r.company.id));
+  const mapCompanies = companies.filter((c) => shown.has(c.id) && (!filtering || matchingIds.has(c.id)));
+  const pins = plainPins(mapCompanies, filtering ? postings.map((r) => r.posting) : open).map((pin) => ({
     ...pin,
     href: `/student/companies?${new URLSearchParams({ ...(q ? { q } : {}), open: pin.companyId })}#company-${pin.companyId}`,
   }));
@@ -200,7 +205,7 @@ export default async function CompaniesPage(props: PageProps) {
                             <li key={p.id}>
                               <span className="font-semibold">{p.title}</span>
                               <span className="block text-xs text-muted">
-                                {[p.ojt_type ? OJT_TYPE_LABEL[p.ojt_type] : "Setup not given", p.slots ? `${p.slots} slots` : null, p.closes_on ? `closes ${formatDate(p.closes_on)}` : null]
+                                {[p.ojt_type ? OJT_TYPE_LABEL[p.ojt_type] : "Setup not given", p.slots ? `${p.slots} slots` : null, p.allowance ? `allowance: ${p.allowance}` : null, p.closes_on ? `closes ${formatDate(p.closes_on)}` : null]
                                   .filter(Boolean)
                                   .join(", ")}
                               </span>
@@ -293,7 +298,7 @@ export default async function CompaniesPage(props: PageProps) {
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold text-ink">{p.title}</p>
                       <p className="text-xs text-muted">
-                        {[c.name, p.ojt_type ? OJT_TYPE_LABEL[p.ojt_type] : null, p.slots ? `${p.slots} slots` : null, p.closes_on ? `closes ${formatDate(p.closes_on)}` : null]
+                        {[c.name, p.ojt_type ? OJT_TYPE_LABEL[p.ojt_type] : null, p.slots ? `${p.slots} slots` : null, p.allowance ? `allowance: ${p.allowance}` : null, p.closes_on ? `closes ${formatDate(p.closes_on)}` : null]
                           .filter(Boolean)
                           .join(", ")}
                       </p>
@@ -309,9 +314,18 @@ export default async function CompaniesPage(props: PageProps) {
         )}
       </PageSection>
 
-      <PageSection id="map" title="Where they are">
+      <PageSection id="map" title="Where they are" help={filtering ? "Only companies with a posting that matches your filter." : undefined}>
         <div className="overflow-hidden rounded-[8px] border border-border bg-white p-3">
-          <PracticumMap views={[{ key: "plain", label: "Map", pins: pins }]} emptyText={q ? `No partner company on the map matches "${q}".` : "No partner company has a location yet."} />
+          <PracticumMap
+            views={[{ key: "plain", label: "Map", pins: pins }]}
+            emptyText={
+              filtering
+                ? "No company on the map has a posting that matches your filter."
+                : q
+                  ? `No partner company on the map matches "${q}".`
+                  : "No partner company has a location yet."
+            }
+          />
         </div>
       </PageSection>
     </>

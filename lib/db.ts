@@ -538,6 +538,7 @@ export function mapPosting(r: Row): Posting {
     program_id: r.program_id ?? null,
     ojt_type: r.ojt_type ?? null,
     slots: r.slots ?? null,
+    allowance: r.allowance ?? null,
     status: (r.status ?? "open") as Posting["status"],
     closes_on: r.closes_on ?? null,
     created_at: r.created_at,

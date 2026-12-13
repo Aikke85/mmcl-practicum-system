@@ -139,7 +139,7 @@ export async function savePosting(form: FormData) {
   const hteId = str(form, "hte_id");
   const title = str(form, "title");
   if (!hteId || !title) fail(back, "Company and title are required.");
-  const longField = tooLongProblem([["Title", title, 150], ["Description", optional(form, "description"), 3000], ["Skill tags", optional(form, "skill_tags"), 600]]);
+  const longField = tooLongProblem([["Title", title, 150], ["Description", optional(form, "description"), 3000], ["Skill tags", optional(form, "skill_tags"), 600], ["Allowance", optional(form, "allowance"), 200]]);
   if (longField) fail(back, longField);
   const closesOn = optional(form, "closes_on");
   if (closesOn && !isCalendarDate(closesOn)) fail(back, "Enter a real closing date, like 2026-12-31.");
@@ -186,6 +186,7 @@ export async function savePosting(form: FormData) {
     program_id: programId,
     ojt_type: ojtType,
     slots,
+    allowance: optional(form, "allowance"),
     status,
     closes_on: optional(form, "closes_on"),
     updated_at: new Date().toISOString(),

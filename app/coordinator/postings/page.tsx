@@ -66,6 +66,9 @@ function PostingForm({ posting, companies, programs, me }: { posting?: Posting; 
         <Field label="Slots">
           <Input type="number" name="slots" min={0} defaultValue={posting?.slots ?? ""} />
         </Field>
+        <Field label="Allowance" hint={'Optional, as the company states it, e.g. "₱500 a day" or "None".'}>
+          <Input name="allowance" defaultValue={posting?.allowance ?? ""} maxLength={200} />
+        </Field>
         <div className="grid grid-cols-2 gap-2">
           <Field label="Status">
             <Select name="status" defaultValue={posting?.status ?? "open"}>
@@ -134,6 +137,7 @@ export default async function CoordinatorPostingsPage(props: PageProps) {
                     <p className="text-[11px] text-muted-light">
                       {p.ojt_type ? OJT_TYPE_LABEL[p.ojt_type] : "OJT type not set"}
                       {p.closes_on ? ` · closes ${formatDate(p.closes_on)}` : ""}
+                      {p.allowance ? ` · allowance: ${p.allowance}` : ""}
                     </p>
                     <SkillTags tags={p.skill_tags} />
                   </Td>

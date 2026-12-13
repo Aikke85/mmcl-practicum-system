@@ -259,6 +259,8 @@ export type Posting = {
   program_id: string | null;
   ojt_type: "on-site" | "remote" | "hybrid" | null;
   slots: number | null;
+  /** PRE-12: what the company gives, in the OSPGE's words; null = not stated. */
+  allowance: string | null;
   status: "open" | "closed";
   closes_on: string | null;
   created_at: string;
