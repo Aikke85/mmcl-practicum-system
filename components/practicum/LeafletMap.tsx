@@ -78,7 +78,15 @@ function PinPopup({ pin, adviserNames, assign }: { pin: MapPin; adviserNames: Ma
   const offer = assign ? assignableAdvisers(pin, assign.advisers) : [];
   return (
     <div className="min-w-[200px] space-y-1 text-xs">
-      <p className="text-sm font-semibold text-ink">{pin.name}</p>
+      <p className="text-sm font-semibold text-ink">
+        {pin.href ? (
+          <a href={pin.href} className="text-action underline">
+            {pin.name}
+          </a>
+        ) : (
+          pin.name
+        )}
+      </p>
       {(pin.address || pin.city) && <p className="text-muted">{[pin.address, pin.city].filter(Boolean).join(", ")}</p>}
       {pin.industry && <p className="text-muted">{pin.industry}</p>}
       <p className="text-muted">

@@ -34,6 +34,8 @@ export type MapPin = {
   colors: string[];
   /** Adviser view only. */
   visit: "visited" | "partly" | "not_visited" | null;
+  /** Student view: the company's name links to its row in the list, opened (walkthrough function 6). */
+  href?: string;
 };
 
 export type LegendRow = { adviserId: string | null; name: string; color: string; count: number };

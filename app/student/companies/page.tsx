@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { ChevronDown } from "lucide-react";
 import { Button, Flash, Input, Select } from "@/components/ui/Form";
 import { PracticumMap } from "@/components/practicum/PracticumMap";
 import { EmptyLine, PageSection, Sheet, StatusText } from "@/components/practicum/StudentUi";
 import { requireRole } from "@/lib/auth";
-import { CLUSTER_LABEL, OJT_TYPE_LABEL, levelWord } from "@/lib/constants";
+import { CLUSTER_LABEL, MOA_LABEL, OJT_TYPE_LABEL, levelWord } from "@/lib/constants";
 import { alignment, compareFit, getLatestAssessment, recommend, topMatches, type Alignment } from "@/lib/recommend";
 import { ensureCurrentPlacement } from "@/lib/practicum";
 import { formatDate, type PageProps } from "@/lib/flash";
@@ -22,9 +23,10 @@ const label = (k: string) => CLUSTER_LABEL[k] ?? k;
  * (aike, 2026-12-13: a "Good fit" on almost every company told the student nothing).
  */
 function FitLine({ fit, requirements, rank }: { fit: Alignment; requirements: Record<string, number>; rank?: number }) {
-  if (fit.match === null) return <p className="mt-1 text-xs text-muted">This company hasn&apos;t listed the skills it needs.</p>;
+  // <div>, not <p>: the line also sits inside a <summary> (expandable company rows).
+  if (fit.match === null) return <div className="mt-1 text-xs text-muted">This company hasn&apos;t listed the skills it needs.</div>;
   return (
-    <p className="mt-1 text-xs">
+    <div className="mt-1 text-xs">
       {rank && (
         <>
           <StatusText tone="green">Top match {rank}.</StatusText>{" "}
@@ -41,7 +43,7 @@ function FitLine({ fit, requirements, rank }: { fit: Alignment; requirements: Re
           </span>
         </>
       )}
-    </p>
+    </div>
   );
 }
 
@@ -58,6 +60,7 @@ export default async function CompaniesPage(props: PageProps) {
   // One search for the whole page (PRE-5; by city or address PRE-10): it narrows the company list,
   // the postings and the map together. Skill and work setup filter the postings only.
   const q = (searchParams?.q ?? "").trim();
+  const openId = searchParams?.open ?? "";
   const tag = searchParams?.tag ?? "";
   const type = searchParams?.type ?? "";
   const companyById = new Map(companies.filter((c) => c.moa_status === "active").map((c) => [c.id, c]));
@@ -82,6 +85,11 @@ export default async function CompaniesPage(props: PageProps) {
     .sort((a, b) => compareFit(a.fit, b.fit) || a.posting.title.localeCompare(b.posting.title));
   const shown = new Set(searchCompanies(companies, open, q).map((c) => c.id));
   const recs = allRecs.filter((r) => shown.has(r.company.id));
+  // A pin's company name opens that company's row in the list, keeping the search.
+  const pins = plainPins(companies.filter((c) => shown.has(c.id)), open).map((pin) => ({
+    ...pin,
+    href: `/student/companies?${new URLSearchParams({ ...(q ? { q } : {}), open: pin.companyId })}#company-${pin.companyId}`,
+  }));
 
   const requestLink = (companyId: string, fit: Alignment) => (
     <Link
@@ -102,25 +110,112 @@ export default async function CompaniesPage(props: PageProps) {
         <EmptyLine>{q && allRecs.length ? `No partner company matches "${q}".` : "No partner companies are listed yet."}</EmptyLine>
       ) : (
         <Sheet>
-          {recs.map(({ company: c, ...fit }) => (
-            <li key={c.id} className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 px-4 py-4">
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-ink">{c.name}</p>
-                <p className="text-xs text-muted">
-                  {[c.industry, c.city].filter(Boolean).join(", ")}
-                  {c.slots ? `. ${c.slots} slots.` : ""}
-                </p>
-                {c.description && <p className="mt-1 text-sm text-ink">{c.description}</p>}
-                {assessment.state === "ok" && <FitLine fit={fit} requirements={c.competency_requirements ?? {}} rank={rankOf.get(c.id)} />}
-                {assessment.state !== "ok" && Object.keys(c.competency_requirements ?? {}).length > 0 && (
-                  <p className="mt-1 text-xs text-muted">
-                    Looks for: {Object.entries(c.competency_requirements).map(([k, v]) => `${label(k)} (${levelWord(v)})`).join(", ")}
-                  </p>
-                )}
-              </div>
-              {!placedAt && requestLink(c.id, fit)}
-            </li>
-          ))}
+          {recs.map(({ company: c, ...fit }) => {
+            const asks = Object.entries(c.competency_requirements ?? {});
+            const itsPostings = open.filter((p) => p.company_id === c.id);
+            return (
+              <li key={c.id} className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 px-4 py-4">
+                {/* Expands in place for the details (aike, walkthrough function 6); a map pin's name opens it with ?open=. */}
+                <details id={`company-${c.id}`} open={openId === c.id} className="group min-w-0 flex-1 scroll-mt-4">
+                  <summary className="flex cursor-pointer list-none items-start gap-2 [&::-webkit-details-marker]:hidden">
+                    <div className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold text-ink">{c.name}</span>
+                      <span className="block text-xs text-muted">
+                        {[c.industry, c.city].filter(Boolean).join(", ")}
+                        {c.slots ? `. ${c.slots} slots.` : ""}
+                      </span>
+                      {assessment.state === "ok" && <FitLine fit={fit} requirements={c.competency_requirements ?? {}} rank={rankOf.get(c.id)} />}
+                    </div>
+                    <span className="mt-0.5 flex shrink-0 items-center gap-1 text-xs font-semibold text-action">
+                      <span className="group-open:hidden">Details</span>
+                      <span className="hidden group-open:inline">Hide</span>
+                      <ChevronDown size={14} aria-hidden className="transition-transform group-open:rotate-180" />
+                    </span>
+                  </summary>
+                  <dl className="mt-3 grid gap-x-4 gap-y-2 border-t border-border pt-3 text-sm sm:grid-cols-[10rem_1fr]">
+                    {(c.address || c.city) && (
+                      <>
+                        <dt className="text-xs font-semibold text-muted">Address</dt>
+                        <dd className="text-ink">{[c.address, c.city].filter(Boolean).join(", ")}</dd>
+                      </>
+                    )}
+                    {c.description && (
+                      <>
+                        <dt className="text-xs font-semibold text-muted">About</dt>
+                        <dd className="whitespace-pre-wrap text-ink">{c.description}</dd>
+                      </>
+                    )}
+                    {(c.contact_person || c.contact_email || c.contact_number) && (
+                      <>
+                        <dt className="text-xs font-semibold text-muted">Contact</dt>
+                        <dd className="text-ink">
+                          {c.contact_person && (
+                            <span className="block">
+                              {c.contact_person}
+                              {c.contact_position && <span className="text-muted">, {c.contact_position}</span>}
+                            </span>
+                          )}
+                          {c.contact_email && (
+                            <a href={`mailto:${c.contact_email}`} className="block text-action hover:underline">
+                              {c.contact_email}
+                            </a>
+                          )}
+                          {c.contact_number && <span className="block">{c.contact_number}</span>}
+                        </dd>
+                      </>
+                    )}
+                    <dt className="text-xs font-semibold text-muted">Agreement</dt>
+                    <dd className="text-ink">
+                      {MOA_LABEL[c.moa_status]}
+                      {c.moa_expires_on ? `, until ${formatDate(c.moa_expires_on)}` : ""}
+                    </dd>
+                    {asks.length > 0 && (
+                      <>
+                        <dt className="text-xs font-semibold text-muted">Skills they ask</dt>
+                        <dd className="text-ink">
+                          <ul className="space-y-0.5">
+                            {asks.map(([k, v]) => (
+                              <li key={k}>
+                                {label(k)}: {levelWord(v)}
+                                {assessment.state === "ok" && <span className="text-muted"> (you: {levelWord(scores[k] ?? 0)})</span>}
+                              </li>
+                            ))}
+                          </ul>
+                        </dd>
+                      </>
+                    )}
+                    {c.skill_tags.length > 0 && (
+                      <>
+                        <dt className="text-xs font-semibold text-muted">Skills used</dt>
+                        <dd className="text-ink">{c.skill_tags.join(", ")}</dd>
+                      </>
+                    )}
+                    <dt className="text-xs font-semibold text-muted">Open postings</dt>
+                    <dd className="text-ink">
+                      {itsPostings.length === 0 ? (
+                        <span className="text-muted">None right now. You can still ask for a letter.</span>
+                      ) : (
+                        <ul className="space-y-2">
+                          {itsPostings.map((p) => (
+                            <li key={p.id}>
+                              <span className="font-semibold">{p.title}</span>
+                              <span className="block text-xs text-muted">
+                                {[p.ojt_type ? OJT_TYPE_LABEL[p.ojt_type] : "Setup not given", p.slots ? `${p.slots} slots` : null, p.closes_on ? `closes ${formatDate(p.closes_on)}` : null]
+                                  .filter(Boolean)
+                                  .join(", ")}
+                              </span>
+                              {p.description && <span className="mt-0.5 block whitespace-pre-wrap">{p.description}</span>}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </dd>
+                  </dl>
+                </details>
+                {!placedAt && requestLink(c.id, fit)}
+              </li>
+            );
+          })}
         </Sheet>
       )}
     </PageSection>
@@ -166,7 +261,8 @@ export default async function CompaniesPage(props: PageProps) {
         ) : (
           <>
             {/* Filters only appear when there is something to filter. */}
-            <form method="get" action="/student/companies" className="mb-3 grid gap-2 sm:grid-cols-3 sm:items-center">
+            {/* "#postings" keeps the student at the postings after Filter, not back at the top (walkthrough function 6). */}
+            <form method="get" action="/student/companies#postings" className="mb-3 grid gap-2 sm:grid-cols-3 sm:items-center">
               {q && <input type="hidden" name="q" value={q} />}
               <Select aria-label="Skill" name="tag" defaultValue={tag}>
                 <option value="">Any skill</option>
@@ -215,7 +311,7 @@ export default async function CompaniesPage(props: PageProps) {
 
       <PageSection id="map" title="Where they are">
         <div className="overflow-hidden rounded-[8px] border border-border bg-white p-3">
-          <PracticumMap views={[{ key: "plain", label: "Map", pins: plainPins(companies.filter((c) => shown.has(c.id)), open) }]} emptyText={q ? `No partner company on the map matches "${q}".` : "No partner company has a location yet."} />
+          <PracticumMap views={[{ key: "plain", label: "Map", pins: pins }]} emptyText={q ? `No partner company on the map matches "${q}".` : "No partner company has a location yet."} />
         </div>
       </PageSection>
     </>

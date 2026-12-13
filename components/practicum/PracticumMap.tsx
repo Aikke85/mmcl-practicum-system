@@ -96,7 +96,13 @@ export function PracticumMap({
           {view.pins.map((p) => (
             <li key={p.companyId} className="flex items-center gap-2 text-xs">
               <PinIcon size={12} aria-hidden className="shrink-0 text-brand" />
-              <span className="font-medium text-ink">{p.name}</span>
+              {p.href ? (
+                <a href={p.href} className="font-medium text-action hover:underline">
+                  {p.name}
+                </a>
+              ) : (
+                <span className="font-medium text-ink">{p.name}</span>
+              )}
               <span className="text-muted-light">{p.city}</span>
               {p.students.length > 0 && <span className="text-muted">· {p.students.length} student{p.students.length === 1 ? "" : "s"}</span>}
               {p.visit && <span className="text-muted">· {p.visit === "visited" ? "Visited" : p.visit === "partly" ? "Partly visited" : "Not yet visited"}</span>}

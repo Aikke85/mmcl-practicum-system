@@ -24,6 +24,14 @@ Settings itself stays admin-only: the coordinator gets a separate page.
   4. The ranking (ASM-4) then ranks **postings**, not companies. Top match 1-3 becomes the three best openings.
 - Point 2 of the design below (one level per area name per company) is **replaced** by this answer. Rework the design before coding.
 
+## aike's answer on the posting skills and the filter (2026-12-13, walkthrough function 6)
+"The coordinator is the one who will make the presets … the company should be the one who puts in information."
+- The coordinator's **areas are the presets** (for example Software Development, Database Management, Coding).
+- On a posting, the OSPGE or the host company **picks areas from those presets** and writes **what each area means for this opening**, in its own words. For example, under Coding: "can write Python, Java or CSS". The coordinator does not write these details.
+- These replace today's free skill tags on postings (`skill_tags`, typed freely by the OSPGE).
+- The student Companies page's **skill filter** lists the coordinator's areas ("Any skill area", then each area), not the free tags.
+- Built **with ASM-6**, not before. Open questions 1 to 4 above still stand (question 1 now reads: who fills these in, the OSPGE only or the company supervisor too).
+
 ## Design (draft, before aike's answer)
 1. **Areas per program, stored with the questions.** Each program gets `skill_assessment.criteria.areas = [{ key, label }]`. This needs no new table and no migration.
    - A program with no `areas` uses today's six, so nothing breaks.
