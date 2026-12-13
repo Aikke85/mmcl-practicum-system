@@ -95,3 +95,27 @@ export function consolidateRatings(input: {
     .filter((r) => r.trainees > 0)
     .sort((a, b) => a.company.name.localeCompare(b.company.name));
 }
+
+/**
+ * PRE-13 (aike, 2026-12-13): students see a partner company's average rating from past students and how
+ * many rated it, never the comments. Hidden below `min` ratings so a score can't be traced to one student.
+ */
+export const STUDENT_RATING_MIN = 3;
+export type StudentRating = { average: number; count: number };
+
+export function studentRatingSummary(
+  placements: RatingPlacement[],
+  hostRatings: { placement_id: string; average: number }[],
+  min = STUDENT_RATING_MIN,
+): Map<string, StudentRating> {
+  const companyOf = new Map(placements.map((p) => [p.id, p.company_id]));
+  const byCompany = new Map<string, number[]>();
+  for (const r of hostRatings) {
+    const company = companyOf.get(r.placement_id);
+    if (!company || !Number.isFinite(r.average) || r.average <= 0) continue;
+    byCompany.set(company, [...(byCompany.get(company) ?? []), r.average]);
+  }
+  const out = new Map<string, StudentRating>();
+  for (const [company, xs] of byCompany) if (xs.length >= min) out.set(company, { average: mean(xs)!, count: xs.length });
+  return out;
+}

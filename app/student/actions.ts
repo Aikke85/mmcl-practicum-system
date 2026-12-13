@@ -111,6 +111,11 @@ export async function requestEndorsement(_prev: FormState, form: FormData): Prom
   let companyAddress = checked.data.choice === "__other" ? (checked.data.company_address ?? null) : null;
   const recipient = checked.data.recipient_name;
 
+  // PRE-14 (aike, 2026-12-13): a placed student asks only after the coordinator opens it again.
+  if (placement.company_id && !placement.new_endorsement_allowed) {
+    return formError(form, "You're already placed. Ask your coordinator to open a new request if your placement changes.");
+  }
+
   // Check the limits before anything is written, so a refused request leaves nothing behind.
   const program = await getProgram(me.program_id);
   const limit = program?.max_preferred_hte ?? 3;

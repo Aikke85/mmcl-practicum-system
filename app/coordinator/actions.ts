@@ -1088,6 +1088,21 @@ export async function reopenAssessment(form: FormData) {
   done(back, `Reopened the skill assessment for ${student.full_name}.`);
 }
 
+/**
+ * PRE-14 (aike, 2026-12-13): a placed student's endorsement form is greyed out. The coordinator opens it
+ * again for one student (e.g. the placement fell through) and closes it when done ("allow" "1" or "0").
+ */
+export async function setNewEndorsementAllowed(form: FormData) {
+  const placementId = str(form, "placement_id");
+  const back = `/coordinator/students/${placementId}#endorsements`;
+  const { me, student } = await staffPlacement(placementId, back);
+  const allow = str(form, "allow") === "1";
+  check(await db().from("placement").update({ new_endorsement_allowed: allow, updated_at: new Date().toISOString() }).eq("placement_id", placementId), back);
+  await audit(me, "placement.new_endorsement", "placement", placementId, { allow });
+  if (allow) await notify([student.id], "You may request a new endorsement", "Your coordinator opened a new endorsement request for you.", "/student/endorsements");
+  done(back, allow ? `${student.full_name} can request a new endorsement.` : `Closed new endorsement requests for ${student.full_name}.`);
+}
+
 export async function setQualified(form: FormData) {
   const me = await requireStaff();
   const back = backPath(form, "/coordinator/students");

@@ -291,7 +291,8 @@ export function AppShell({
                         }`}
                       >
                         <it.icon size={16} className="shrink-0" />
-                        <span className="truncate">{it.label}</span>
+                        {/* Wraps instead of cutting ("Rate your comp…", student review F7, 2026-12-13). */}
+                        <span className="min-w-0 leading-snug">{it.label}</span>
                         {Boolean(it.badge) && !it.quietBadge && (
                           <span className="ml-auto flex h-4 min-w-4 items-center justify-center rounded-full bg-action px-1 text-[10px] font-bold text-white">{it.badge}</span>
                         )}

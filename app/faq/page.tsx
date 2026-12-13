@@ -12,15 +12,15 @@ const SECTIONS: { title: string; roles: Role[]; items: [string, string][] }[] = 
     items: [
       [
         "How do I log my time?",
-        "Open Weekly Reports, enter the date with your time in and time out (or the hours), and save. Your company supervisor approves or rejects each day. Approved days are locked; a rejected day can be corrected and saved again.",
+        "Open Time & Journal, enter the date with your time in and time out (or the hours), and save. Your company supervisor approves or rejects each day. Approved days are locked; a rejected day can be corrected and saved again.",
       ],
       [
         "Why was a time record or journal rejected?",
-        "The supervisor may add a reason. It appears next to the entry on Weekly Reports, and you also get a notification.",
+        "The supervisor may add a reason. It appears next to the entry on Time & Journal, and you also get a notification.",
       ],
       [
         "How many hours do I need?",
-        "Your required hours are set for your program or placement by your coordinator and are shown on your Dashboard. If it says the requirement is not set, ask your coordinator.",
+        "Your required hours are set for your program or placement by your coordinator and are shown on Home and on Time & Journal. If it says the requirement is not set, ask your coordinator.",
       ],
       [
         "How do company matches work?",
@@ -28,9 +28,9 @@ const SECTIONS: { title: string; roles: Role[]; items: [string, string][] }[] = 
       ],
       [
         "Where do I find internship postings?",
-        "On Companies, under Internship postings. You can search and filter by skill or OJT type, then request an endorsement for the company.",
+        "On Companies, under Internship postings. Search by city, company name or skill, filter by allowance and work setup, then use Ask for a letter to request an endorsement for the company.",
       ],
-      ["Where are announcements?", "On your Dashboard. Each new announcement also arrives as a notification."],
+      ["Where are announcements?", "Under the bell at the top of every page. Open it and choose See all updates for the full list."],
     ],
   },
   {

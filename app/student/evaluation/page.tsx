@@ -25,7 +25,7 @@ export default async function RateCompanyPage(props: PageProps) {
       <PageSection
         id="rate"
         title={bundle.company ? `Rate ${bundle.company.name}` : "Rate your company"}
-        help={open ? (existing ? `You rated it on ${formatDate(existing.created_at)}. Sending again replaces your rating.` : "1 is poor, 5 is excellent. Your answers help next year's students choose.") : undefined}
+        help={open ? (existing ? `You rated it on ${formatDate(existing.created_at)}. Sending again replaces your rating.` : "1 is poor, 5 is excellent. Your answers help next year's students choose: they see only the average, never your name or comments. Your coordinator, adviser and the OSPGE see your full answers.") : undefined}
         className="max-w-3xl"
       >
         {!open ? (

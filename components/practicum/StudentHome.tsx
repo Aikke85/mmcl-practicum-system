@@ -45,8 +45,8 @@ export function NowBlock({
         {b.placement.final_grade && <p className="mt-3 text-sm text-white/80">Final grade: <strong className="text-white">{b.placement.final_grade}</strong></p>}
         <div className="mt-5 flex flex-wrap gap-3">
           {/* One button (aike 2026-12-12): both went to the same page. */}
-          <Link href="/student/requirements" className={`${BUTTON_BASE} ${BUTTON.primary}`}>
-            {uploadsOpen ? "Upload documents" : "See requirements"}
+          <Link href={action.link?.href ?? "/student/requirements"} className={`${BUTTON_BASE} ${BUTTON.primary}`}>
+            {action.link?.label ?? (uploadsOpen ? "Upload documents" : "See requirements")}
           </Link>
         </div>
       </div>

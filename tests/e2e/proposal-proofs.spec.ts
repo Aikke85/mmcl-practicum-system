@@ -1,7 +1,8 @@
 // Package 8 part 2, proof from system-definition 4.7 (2026-12-07):
 // PRE-6 the student proposes a company that is not on the partner list; the request reaches the
 // coordinator's Endorsements page, and the company is recorded without an MOA for the OSPGE.
-// Uses the demo student Gian (no open requests). afterAll deletes the request, the notifications it sent
+// Uses the demo student Gian (no open requests). Gian is placed, so (PRE-14) the test opens new requests for
+// him first, as the coordinator would, and closes them again in afterAll. afterAll deletes the request, the notifications it sent
 // and the proposed company E2E-PR-* (audit_log rows stay: it refuses deletes).
 import { expect, test } from "@playwright/test";
 import { DEMO, db, signIn, submit } from "./helpers";
@@ -19,9 +20,11 @@ async function proposedCompany() {
 test.beforeAll(async () => {
   const { data } = await db.from("student_hte_preference").select("status").eq("placement_id", DEMO.gian).in("status", ["requested", "issued"]);
   expect(data, "Gian has an open endorsement request; this test needs none").toEqual([]);
+  await db.from("placement").update({ new_endorsement_allowed: true }).eq("placement_id", DEMO.gian);
 });
 
 test.afterAll(async () => {
+  await db.from("placement").update({ new_endorsement_allowed: false }).eq("placement_id", DEMO.gian);
   for (const { hte_id } of await proposedCompany()) {
     await db.from("student_hte_preference").delete().eq("hte_id", hte_id);
     await db.from("hte_company").delete().eq("hte_id", hte_id);
@@ -31,11 +34,15 @@ test.afterAll(async () => {
 
 test("PRE-6: the student proposes a new company, and the coordinator sees the request", async ({ page }) => {
   await signIn(page, "student");
+  // An empty request is refused next to the fields (moved here from forms.spec: the form needs PRE-14 opened).
+  await page.goto("/student/endorsements");
+  await page.locator("#endorsement-form button[type=submit]").click();
+  await expect(page.locator("#endorsement-form-choice-error")).toContainText(/Choose a company/);
+  await expect(page.locator("#endorsement-form-recipient_name-error")).toContainText(/Enter who the letter is addressed to/);
+
   const propose = async (name: string) => {
     await page.goto("/student/endorsements");
-    // Gian is placed, so the form is folded under "Request another endorsement".
-    const more = page.locator("summary", { hasText: "Request another endorsement" });
-    if (await more.count()) await more.click();
+    // Gian is placed; with new requests opened (PRE-14) the form shows unfolded.
     // By field name: a wrapping label's name also takes in the select's chosen option text.
     await page.locator("[name=choice]").selectOption("__other");
     await page.locator("[name=company_name]").fill(name);

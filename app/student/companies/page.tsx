@@ -11,6 +11,8 @@ import { formatDate, type PageProps } from "@/lib/flash";
 import { getCompany, listCompanies, listPostings } from "@/lib/db";
 import { plainPins } from "@/lib/map";
 import { givesAllowance, postingMatches, searchCompanies } from "@/lib/company-search";
+import { studentCompanyRatings } from "@/lib/reports";
+import { STUDENT_RATING_MIN } from "@/lib/company-ratings";
 import { ClearFieldsButton } from "@/components/practicum/ClearFieldsButton";
 import { BUTTON, BUTTON_BASE } from "@/components/ui/button-styles";
 import { todayManila } from "@/lib/time";
@@ -52,7 +54,12 @@ function FitLine({ fit, requirements, rank }: { fit: Alignment; requirements: Re
 export default async function CompaniesPage(props: PageProps) {
   const searchParams = await props.searchParams;
   const me = await requireRole("student");
-  const [companies, assessment, placement] = await Promise.all([listCompanies(), getLatestAssessment(me.student_id), ensureCurrentPlacement(me)]);
+  const [companies, assessment, placement, ratings] = await Promise.all([
+    listCompanies(),
+    getLatestAssessment(me.student_id),
+    ensureCurrentPlacement(me),
+    studentCompanyRatings(),
+  ]);
   const placedAt = placement?.company_id ? (await getCompany(placement.company_id))?.name ?? null : null;
   const scores = assessment.state === "ok" ? assessment.result.scores : {};
   const allRecs = recommend(scores, companies);
@@ -124,6 +131,7 @@ export default async function CompaniesPage(props: PageProps) {
         <Sheet className="lg:max-h-[640px] lg:overflow-y-auto">
           {recs.map(({ company: c, ...fit }) => {
             const asks = Object.entries(c.competency_requirements ?? {});
+            const rating = ratings.get(c.id);
             const itsPostings = open.filter((p) => p.company_id === c.id);
             return (
               <li key={c.id} className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 px-4 py-4">
@@ -180,6 +188,17 @@ export default async function CompaniesPage(props: PageProps) {
                     <dd className="text-ink">
                       {MOA_LABEL[c.moa_status]}
                       {c.moa_expires_on ? `, until ${formatDate(c.moa_expires_on)}` : ""}
+                    </dd>
+                    {/* PRE-13 (aike, 2026-12-13): the average only, never comments; hidden below 3 ratings. */}
+                    <dt className="text-xs font-semibold text-muted">Past students&apos; rating</dt>
+                    <dd className="text-ink">
+                      {rating ? (
+                        <>
+                          <strong>{rating.average.toFixed(1)}</strong> of 5 <span className="text-muted">from {rating.count} students</span>
+                        </>
+                      ) : (
+                        <span className="text-muted">Not enough ratings yet (shown once {STUDENT_RATING_MIN} students have rated it)</span>
+                      )}
                     </dd>
                     {asks.length > 0 && (
                       <>

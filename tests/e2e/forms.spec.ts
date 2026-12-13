@@ -62,13 +62,14 @@ test.describe("student forms", () => {
     await expect(page.locator("#journal-form-content")).toHaveValue("short");
   });
 
-  test("endorsement: no company and no recipient", async ({ page }) => {
+  // PRE-14 (aike, 2026-12-13): Gian is placed, so new requests are greyed out until the coordinator opens them.
+  // The empty-request check moved to proposal-proofs.spec, which opens them first.
+  test("endorsement: a placed student's form is greyed out", async ({ page }) => {
     await page.goto("/student/endorsements");
-    const open = page.locator("summary", { hasText: "Request another endorsement" });
-    if (await open.count()) await open.click();
-    await page.locator("#endorsement-form button[type=submit]").click();
-    await expectErrorPattern(page, "endorsement-form", "choice", /Choose a company/);
-    await expect(page.locator("#endorsement-form-recipient_name-error")).toContainText(/Enter who the letter is addressed to/);
+    await page.locator("summary", { hasText: "Request another endorsement" }).click();
+    await expect(page.getByText("new requests are closed")).toBeVisible();
+    await expect(page.locator("#endorsement-form button[type=submit]")).toBeDisabled();
+    await expect(page.locator("#endorsement-form [name=recipient_name]")).toBeDisabled();
   });
 });
 

@@ -14,18 +14,24 @@ export default async function StudentEndorsementsPage(props: PageProps) {
   const searchParams = await props.searchParams;
   const { bundle } = await getStudentBundle();
   if (!bundle) return <Empty>No practicum term is open yet.</Empty>;
-  const companies = (await listCompanies()).filter((c) => c.moa_status === "active").map((c) => ({ id: c.id, name: c.name }));
+  const companies = (await listCompanies()).filter((c) => c.moa_status === "active").map((c) => ({ id: c.id, name: c.name, contact_person: c.contact_person, contact_position: c.contact_position }));
   const preselect = searchParams?.company ?? "";
   const limit = bundle.program?.max_preferred_hte ?? 3;
   const open = bundle.endorsements.filter((e) => e.status === "requested" || e.status === "issued").length;
   const placedAt = bundle.company?.name ?? null;
+  // PRE-14 (aike, 2026-12-13): once placed, the form is greyed out until the coordinator opens it again.
+  const locked = Boolean(placedAt) && !bundle.placement.new_endorsement_allowed;
 
   const form = (
     <FormSheet>
-      <p className="mb-4 text-sm text-muted">
-        Up to {limit} open requests at a time. You have {open} open now.
-      </p>
-      <EndorsementForm action={requestEndorsement} companies={companies} preselect={preselect} source={searchParams?.source ?? "student"} disabled={open >= limit} />
+      {locked ? (
+        <p className="mb-4 text-sm text-muted">You&apos;re placed, so new requests are closed. If your placement changes, ask your coordinator to open a new request for you.</p>
+      ) : (
+        <p className="mb-4 text-sm text-muted">
+          Up to {limit} open requests at a time. You have {open} open now.
+        </p>
+      )}
+      <EndorsementForm action={requestEndorsement} companies={companies} preselect={preselect} source={searchParams?.source ?? "student"} disabled={locked || open >= limit} />
     </FormSheet>
   );
 
@@ -95,10 +101,11 @@ export default async function StudentEndorsementsPage(props: PageProps) {
         <>
           {/* Placed: the history matters most; a new request is still possible but tucked away. */}
           <p className="border-l-4 border-success bg-white px-4 py-3 text-sm text-ink">
-            You&apos;re placed at <strong>{placedAt}</strong>. You don&apos;t need another endorsement unless your placement changes.
+            You&apos;re placed at <strong>{placedAt}</strong>.{" "}
+            {locked ? "You don't need another endorsement unless your placement changes." : "Your coordinator opened a new endorsement request for you."}
           </p>
           {history}
-          <details className="group">
+          <details className="group" open={!locked}>
             <summary className="cursor-pointer list-none text-sm font-semibold text-action hover:underline">
               <span className="mr-1 inline-block transition-transform group-open:rotate-90">›</span>Request another endorsement
             </summary>

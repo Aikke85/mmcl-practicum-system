@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from "react";
 
 // 16px text on phones: iPhone browsers zoom in on any field smaller than 16px and stay zoomed.
-const FIELD = "w-full rounded-md border border-[#7A8598] bg-white px-3 py-2 text-base text-ink sm:text-sm hover:border-[#5C677A] focus:border-navy focus:outline-none focus:ring-4 focus:ring-navy/10";
+const FIELD = "w-full rounded-md border border-[#7A8598] bg-white px-3 py-2 text-base text-ink sm:text-sm hover:border-[#5C677A] focus:border-navy focus:outline-none focus:ring-4 focus:ring-navy/10 disabled:cursor-not-allowed disabled:bg-surface disabled:text-muted";
 
 /** A labelled field. `error` (a <FieldError />) sits between the label and the input, as GOV.UK places it. */
 export function Field({ label, hint, error, children }: { label: string; hint?: string; error?: ReactNode; children: ReactNode }) {

@@ -95,6 +95,8 @@ export type Placement = {
   end_date: string | null;
   required_hours: number | null;
   acceptance_confirmed_at: string | null;
+  /** PRE-14: the coordinator let this placed student request another endorsement. */
+  new_endorsement_allowed: boolean;
   /** PRE-1: when staff marked the student qualified for this term's practicum (a mark only, blocks nothing). */
   qualified_at: string | null;
   qualified_by: string | null;

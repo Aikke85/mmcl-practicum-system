@@ -1,5 +1,5 @@
 import { db, listCompanies, listCriteria, listEvaluations, mapTimeRecord, mapVisit, profilesByEntity } from "@/lib/db";
-import { consolidateRatings, type CompanyRating } from "@/lib/company-ratings";
+import { consolidateRatings, studentRatingSummary, type CompanyRating, type StudentRating } from "@/lib/company-ratings";
 import { listPlacements, type PlacementRow } from "@/lib/lists";
 import { ENDORSE_NEXT_BATCH, MOA_LABEL, OJT_TYPE_LABEL, STATUS_LABEL, VISIT_MODE_LABEL } from "@/lib/constants";
 import type { Company } from "@/lib/types";
@@ -84,6 +84,19 @@ export async function companyStats(): Promise<CompanyStats[]> {
 }
 
 /** Consolidated ratings per company for the OSPGE's MOA review (POST-8, POST-10). termId null = every term. */
+/** PRE-13: each company's average student rating over every term, for students (no comments, at least 3 ratings). */
+export async function studentCompanyRatings(): Promise<Map<string, StudentRating>> {
+  const { data: rows } = await db().from("hte_evaluation").select("placement_id, rating");
+  const ratings = (rows ?? []).map((r) => ({ placement_id: r.placement_id as string, average: Number(r.rating ?? 0) }));
+  if (!ratings.length) return new Map();
+  const { data: placementRows } = await db()
+    .from("placement")
+    .select("placement_id, hte_id")
+    .in("placement_id", Array.from(new Set(ratings.map((r) => r.placement_id))));
+  const placements = (placementRows ?? []).map((p) => ({ id: p.placement_id as string, company_id: (p.hte_id as string | null) ?? null }));
+  return studentRatingSummary(placements, ratings);
+}
+
 export async function companyRatings(termId: string | null): Promise<CompanyRating[]> {
   let q = db().from("placement").select("placement_id, hte_id");
   if (termId) q = q.eq("term_id", termId);

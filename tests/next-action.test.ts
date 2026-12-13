@@ -20,12 +20,26 @@ test("an open hours step with no required hours says the hours are not set, not 
 
 test("an open step in an earlier stage is shown when the current stage is done", () => {
   const b = bundle(480, [step("monitoring", "Required hours are reached", false, "hours_completed"), step("evaluation", "Presentation", true)]);
-  assert.equal(nextAction(b, "evaluation", []).heading, "Required hours are reached");
+  assert.equal(nextAction(b, "evaluation", []).heading, "Keep logging your hours");
+});
+
+// Student review F1 (2026-12-13): "Required hours completed" at 278 of 480 hours read as already done.
+test("an open hours step says to keep logging, with the count, and links to Time & Journal", () => {
+  const b = { ...bundle(480, [step("monitoring", "Required hours completed", false, "hours_completed")]), hours: 278 };
+  const a = nextAction(b, "monitoring", []);
+  assert.equal(a.heading, "Keep logging your hours");
+  assert.equal(a.why, "278 of 480 hours approved. This step ticks itself when you reach 480.");
+  assert.equal(a.link?.href, "/student/reports");
+});
+
+test("a manual step says the coordinator ticks it; an automatic one says it ticks itself", () => {
+  assert.equal(nextAction(bundle(480, [step("evaluation", "Presentation", false)]), "evaluation", []).why, "Your coordinator ticks it off once it's done.");
+  assert.equal(nextAction(bundle(480, [step("evaluation", "Rate the company", false, "host_evaluated")]), "evaluation", []).why, "It ticks itself once it's done.");
 });
 
 test("the current stage's open step comes first", () => {
   const b = bundle(480, [step("monitoring", "Weekly journal", false), step("evaluation", "Presentation", false)]);
-  assert.equal(nextAction(b, "evaluation", []).heading, "Presentation");
+  assert.equal(nextAction(b, "evaluation", []).heading, "Next: Presentation");
 });
 
 // F14 (2026-12-08): the first demo screen told a pre-practicum student with no company about the final grade.

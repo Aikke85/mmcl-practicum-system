@@ -1,7 +1,8 @@
 // Consolidated company ratings (POST-8, POST-10, docs/system-definition.md 4.3). Synthetic data only. Run with: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-const { consolidateRatings, criterionAverages, latestRecommendations } = await import("../lib/company-ratings.ts");
+const summary = await import("../lib/company-ratings.ts");
+const { consolidateRatings, criterionAverages, latestRecommendations } = summary;
 
 function company(id: string, name: string) {
   return {
@@ -151,4 +152,25 @@ test("consolidateRatings reports no average when nothing was submitted", () => {
   assert.equal(r.performance.average, null);
   assert.deepEqual(r.host.criteria, []);
   assert.deepEqual(r.recommend.latest, []);
+});
+
+test("PRE-13: students see a company's average only from 3 ratings up, per company", () => {
+  const { studentRatingSummary } = summary;
+  const placements = [
+    { id: "p1", company_id: "c1" },
+    { id: "p2", company_id: "c1" },
+    { id: "p3", company_id: "c1" },
+    { id: "p4", company_id: "c2" },
+    { id: "p5", company_id: "c2" },
+  ];
+  const ratings = [
+    { placement_id: "p1", average: 4 },
+    { placement_id: "p2", average: 5 },
+    { placement_id: "p3", average: 3 },
+    { placement_id: "p4", average: 5 },
+    { placement_id: "p5", average: 1 },
+  ];
+  const out = studentRatingSummary(placements, ratings);
+  assert.deepEqual(out.get("c1"), { average: 4, count: 3 });
+  assert.equal(out.has("c2"), false, "two ratings could point to the students who gave them");
 });

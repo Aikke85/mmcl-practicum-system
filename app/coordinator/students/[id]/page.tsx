@@ -15,7 +15,7 @@ import { openForDisplay } from "@/lib/crypto";
 import { loadPlacementBundle, missingRequirements } from "@/lib/practicum";
 import { countTakes, getLatestAssessment, listRetakes } from "@/lib/recommend";
 import { formatDate, type PageProps } from "@/lib/flash";
-import { attachStepScan, encodeGrade, removeStepScan, reopenAssessment, reviewSubmission, setQualified, toggleStep, updatePlacement } from "@/app/coordinator/actions";
+import { attachStepScan, encodeGrade, removeStepScan, reopenAssessment, reviewSubmission, setNewEndorsementAllowed, setQualified, toggleStep, updatePlacement } from "@/app/coordinator/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -326,7 +326,27 @@ export default async function CoordinatorStudentPage(props: PageProps & { params
             </dl>
           </FormSheet>
           <FormSheet>
-            <h3 className="mb-2 text-sm font-bold text-ink">Endorsements</h3>
+            <h3 id="endorsements" className="mb-2 scroll-mt-24 text-sm font-bold text-ink">Endorsements</h3>
+            {/* PRE-14 (aike, 2026-12-13): a placed student's request form stays greyed out until opened here. */}
+            {p.company_id && (
+              <form action={setNewEndorsementAllowed} className="mb-3 flex flex-wrap items-center gap-3 border-b border-border pb-3 text-sm">
+                <input type="hidden" name="placement_id" value={p.id} />
+                <input type="hidden" name="allow" value={p.new_endorsement_allowed ? "0" : "1"} />
+                {p.new_endorsement_allowed ? (
+                  <>
+                    <StatusText tone="amber">The student may request a new endorsement.</StatusText>
+                    <Button variant="secondary">Close new requests</Button>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-muted">Placed, so new requests are closed.</span>
+                    <Button variant="secondary" confirm="Let this student request a new endorsement? Use it when the placement changes.">
+                      Allow a new request
+                    </Button>
+                  </>
+                )}
+              </form>
+            )}
             {b.endorsements.length === 0 ? (
               <Empty>No endorsement requests.</Empty>
             ) : (

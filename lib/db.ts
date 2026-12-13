@@ -281,6 +281,7 @@ export function mapPlacement(r: Row, grade?: Row): Placement {
     end_date: r.end_date ?? null,
     required_hours: r.required_hours ?? null,
     acceptance_confirmed_at: r.acceptance_confirmed_at ?? null,
+    new_endorsement_allowed: Boolean(r.new_endorsement_allowed),
     qualified_at: r.qualified_at ?? null,
     qualified_by: r.qualified_by ?? null,
     adviser_eval: r.adviser_eval ?? null,

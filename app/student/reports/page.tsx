@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { Empty, Flash } from "@/components/ui/Form";
 import { DtrForm } from "@/components/practicum/DtrForm";
 import { JournalForm } from "@/components/practicum/JournalForm";
@@ -92,6 +93,7 @@ export default async function TimeAndJournalPage(props: PageProps) {
               weekDefault={mondayOf(today)}
               fixing={fixing ? { id: fixing.id, week_date: fixing.week_date, content: fixing.content } : null}
               placed={placed}
+              sent={bundle.journals.map((j) => ({ week: j.week_date, sentOn: formatDate(j.submitted_at), final: j.status === "acknowledged" && j.rep_status !== "rejected" }))}
             />
           </FormSheet>
         </PageSection>
@@ -102,17 +104,23 @@ export default async function TimeAndJournalPage(props: PageProps) {
           <EmptyLine>No days logged yet. Log your first day above.</EmptyLine>
         ) : (
           <div className="space-y-4">
-            {Array.from(weeks.entries()).map(([week, rows]) => {
+            {Array.from(weeks.entries()).map(([week, rows], i) => {
               const approved = rows.filter((r) => r.status === "approved").reduce((s, r) => s + r.hours, 0);
               const waiting = rows.filter((r) => r.status === "pending").reduce((s, r) => s + r.hours, 0);
+              // Student review F3 (2026-12-13): every week was open, so "Your journals" sat 40 rows down.
+              // The newest week and any week that needs attention stay open; the rest fold to one line.
+              const attention = rows.some((r) => r.status !== "approved");
               return (
-                <div key={week}>
-                  <h3 className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2 text-sm font-semibold text-ink">
-                    Week of {formatDate(week)}
+                <details key={week} className="group" open={i === 0 || attention}>
+                  <summary className="mb-1.5 flex min-h-9 cursor-pointer list-none flex-wrap items-baseline justify-between gap-2 text-sm font-semibold text-ink hover:text-action">
+                    <span className="inline-flex items-baseline gap-1.5">
+                      <ChevronRight size={14} aria-hidden="true" className="shrink-0 self-center text-muted transition-transform group-open:rotate-90" />
+                      Week of {formatDate(week)}
+                    </span>
                     <span className="text-xs font-normal text-muted">
                       {fmtHours(approved)} approved{waiting ? `, ${fmtHours(waiting)} waiting` : ""}
                     </span>
-                  </h3>
+                  </summary>
                   <Sheet>
                     {rows.map((r) => (
                       <li key={r.id} className="flex flex-wrap items-start gap-x-4 gap-y-1 px-4 py-2.5 text-sm">
@@ -145,7 +153,7 @@ export default async function TimeAndJournalPage(props: PageProps) {
                       </li>
                     ))}
                   </Sheet>
-                </div>
+                </details>
               );
             })}
           </div>
