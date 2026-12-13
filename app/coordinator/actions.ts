@@ -935,8 +935,11 @@ export async function saveCriterion(form: FormData) {
   const id = optional(form, "id");
   const kind = str(form, "kind");
   if (kind !== "performance" && kind !== "host") fail(back, "Choose the evaluation type.");
-  const row = { kind, label: str(form, "label"), sort: num(form, "sort") ?? 0, source: optional(form, "source"), active: str(form, "active") !== "0" };
+  const row = { kind, section: optional(form, "section"), label: str(form, "label"), sort: num(form, "sort") ?? 0, source: optional(form, "source"), active: str(form, "active") !== "0" };
   if (!row.label) fail(back, "Criterion text is required.");
+  // Server limits match the form (CLAUDE.md 16).
+  if ((row.section ?? "").length > 120) fail(back, "The section must be 120 characters or fewer.");
+  if (row.label.length > 300) fail(back, "The criterion must be 300 characters or fewer.");
   const orderProblem = wholeNumberProblem(num(form, "sort"), "Sort order", 0, 9999); // Ad3
   if (orderProblem) fail(back, orderProblem);
   const { error } = id ? await db().from("evaluation_criterion").update(row).eq("criterion_id", id) : await db().from("evaluation_criterion").insert(row);

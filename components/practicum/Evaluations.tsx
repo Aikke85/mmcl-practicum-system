@@ -2,24 +2,35 @@ import { Pill } from "@/components/ui/Pill";
 import { Empty } from "@/components/ui/Form";
 import { formatDate, formatDateTime } from "@/lib/flash";
 import { ENDORSE_NEXT_BATCH, VISIT_MODE_LABEL } from "@/lib/constants";
+import { criterionSections } from "@/lib/company-ratings";
 import type { Criterion, Evaluation, Visit } from "@/lib/types";
 
 export function EvaluationView({ evaluation, criteria, emptyText }: { evaluation: Evaluation | undefined; criteria: Criterion[]; emptyText: string }) {
   if (!evaluation) return <Empty>{emptyText}</Empty>;
-  const label = new Map(criteria.map((c) => [c.id, c.label]));
+  // Rated statements in the settings order, under their section headings; removed ones last.
+  const rated = criteria.filter((c) => c.id in evaluation.ratings);
+  const known = new Set(rated.map((c) => c.id));
+  const removed = Object.keys(evaluation.ratings).filter((id) => !known.has(id));
+  const groups = [...criterionSections(rated), ...(removed.length ? [{ section: "Removed criteria", items: [] as Criterion[] }] : [])];
+  const show = (v: number | null | undefined) => (v === null || v === undefined ? "NA" : v);
   return (
     <div>
       <p className="mb-2 text-sm text-ink">
         Average <strong>{Number(evaluation.average).toFixed(2)}</strong> / 5 · submitted {formatDateTime(evaluation.created_at)}
       </p>
-      <ul className="space-y-1 text-xs">
-        {Object.entries(evaluation.ratings).map(([id, value]) => (
-          <li key={id} className="flex justify-between gap-3 border-b border-border py-1">
-            <span className="text-muted">{label.get(id) ?? "Removed criterion"}</span>
-            <span className="font-semibold text-ink">{value}</span>
-          </li>
-        ))}
-      </ul>
+      {groups.map((g) => (
+        <div key={g.section ?? "all"}>
+          {g.section && <p className="mt-3 text-xs font-semibold text-ink">{g.section}</p>}
+          <ul className="space-y-1 text-xs">
+            {(g.section === "Removed criteria" && !g.items.length ? removed.map((id) => ({ id, label: "Removed criterion" })) : g.items).map((c) => (
+              <li key={c.id} className="flex justify-between gap-3 border-b border-border py-1">
+                <span className="text-muted">{c.label}</span>
+                <span className="font-semibold text-ink">{show(evaluation.ratings[c.id])}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
       {evaluation.comments && <p className="mt-2 whitespace-pre-wrap text-xs text-muted">“{evaluation.comments}”</p>}
     </div>
   );

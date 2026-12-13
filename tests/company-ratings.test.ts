@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 const summary = await import("../lib/company-ratings.ts");
-const { consolidateRatings, criterionAverages, latestRecommendations } = summary;
+const { consolidateRatings, criterionAverages, criterionSections, latestRecommendations } = summary;
 
 function company(id: string, name: string) {
   return {
@@ -29,12 +29,12 @@ function company(id: string, name: string) {
 }
 
 const criteria = [
-  { id: "c2", kind: "host" as const, sort: 2, label: "Supervision", source: null, active: true },
-  { id: "c1", kind: "host" as const, sort: 1, label: "Tasks matched the plan", source: null, active: true },
+  { id: "c2", kind: "host" as const, sort: 2, label: "Supervision", source: null, active: true, section: null },
+  { id: "c1", kind: "host" as const, sort: 1, label: "Tasks matched the plan", source: null, active: true, section: null },
 ];
 
-function evaluation(id: string, placement: string, kind: "host" | "performance", ratings: Record<string, number>, comments: string | null = null) {
-  const xs = Object.values(ratings);
+function evaluation(id: string, placement: string, kind: "host" | "performance", ratings: Record<string, number | null>, comments: string | null = null) {
+  const xs = Object.values(ratings).filter((v): v is number => v !== null);
   return { id, placement_id: placement, kind, evaluator_id: "e", ratings, average: xs.reduce((a, b) => a + b, 0) / xs.length, comments, created_at: "2026-11-01T00:00:00Z" };
 }
 
@@ -69,6 +69,24 @@ test("criterionAverages averages each criterion in the settings order and names 
     { label: "Supervision", average: 4, count: 2 },
     { label: "Removed criterion", average: 1, count: 1 },
   ]);
+});
+
+// OVPAA-030K: NA is stored as null and must not count as a zero.
+test("criterionAverages leaves NA answers out of the average and the count", () => {
+  const out = criterionAverages([evaluation("h1", "p1", "host", { c1: 4, c2: null }), evaluation("h2", "p2", "host", { c1: 2, c2: 5 })], criteria);
+  assert.deepEqual(out, [
+    { label: "Tasks matched the plan", average: 3, count: 2 },
+    { label: "Supervision", average: 5, count: 1 },
+  ]);
+});
+
+test("criterionSections groups by heading in the settings order", () => {
+  const c = (id: string, sort: number, section: string | null) => ({ id, kind: "host" as const, sort, label: id, source: null, active: true, section });
+  const out = criterionSections([c("b1", 200, "Part II"), c("a1", 100, "Part I"), c("a2", 101, "Part I"), c("x", 300, " ")]);
+  assert.deepEqual(
+    out.map((g) => [g.section, g.items.map((i) => i.id)]),
+    [["Part I", ["a1", "a2"]], ["Part II", ["b1"]], [null, ["x"]]],
+  );
 });
 
 test("latestRecommendations keeps each adviser's most recent mark, sorted by name", () => {

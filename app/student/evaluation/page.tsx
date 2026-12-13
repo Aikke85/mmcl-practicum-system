@@ -25,7 +25,7 @@ export default async function RateCompanyPage(props: PageProps) {
       <PageSection
         id="rate"
         title={bundle.company ? `Rate ${bundle.company.name}` : "Rate your company"}
-        help={open ? (existing ? `You rated it on ${formatDate(existing.created_at)}. Sending again replaces your rating.` : "1 is poor, 5 is excellent. Your answers help next year's students choose: they see only the average, never your name or comments. Your coordinator, adviser and the OSPGE see your full answers.") : undefined}
+        help={open ? (existing ? `You rated it on ${formatDate(existing.created_at)}. Sending again replaces your rating.` : "This is form OVPAA-030K. Your answers help next year's students choose: they see only the average, never your name or comments. Your coordinator, adviser and the OSPGE see your full answers.") : undefined}
         className="max-w-3xl"
       >
         {!open ? (
@@ -34,7 +34,15 @@ export default async function RateCompanyPage(props: PageProps) {
           <EmptyLine>The questions aren&apos;t set up yet. Check back later.</EmptyLine>
         ) : (
           <FormSheet>
-            <RatingForm criteria={criteria} existing={existing} action={submitHostEvaluation} submitLabel={existing ? "Update my rating" : "Send my rating"} />
+            <RatingForm
+              criteria={criteria}
+              existing={existing}
+              action={submitHostEvaluation}
+              allowNA
+              sectionComments
+              legend="5 Strongly agree · 4 Agree · 3 Neutral · 2 Disagree · 1 Strongly disagree · NA Not applicable"
+              submitLabel={existing ? "Update my rating" : "Send my rating"}
+            />
           </FormSheet>
         )}
       </PageSection>

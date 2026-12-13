@@ -458,18 +458,19 @@ export default async function SettingsPage(props: PageProps) {
       {tab === "evaluation" && (
         <Card title="Evaluation criteria">
           <p className="mb-4 text-xs text-muted-light">
-            Performance criteria are rated by the company supervisor; host criteria by the student. Replace the placeholders with the items on the current forms.
+            Performance criteria are rated by the company supervisor; host criteria by the student. Replace the placeholders with the items on the current forms. Statements with the same section appear under that heading, each section with its own comment box on the student&apos;s form.
             {isAdmin ? "" : " Only an administrator can change them."}
           </p>
           <div className="space-y-2">
             {criteria.map((c) =>
               isAdmin ? (
-                <form key={c.id} action={saveCriterion} className="grid gap-2 rounded-lg border border-border p-2 md:grid-cols-[130px_1fr_70px_1fr_110px_auto]">
+                <form key={c.id} action={saveCriterion} className="grid gap-2 rounded-lg border border-border p-2 md:grid-cols-[130px_160px_1fr_70px_1fr_110px_auto]">
                   <input type="hidden" name="id" value={c.id} />
                   <Select aria-label="Criterion type" name="kind" defaultValue={c.kind}>
                     <option value="performance">Performance</option>
                     <option value="host">Host</option>
                   </Select>
+                  <Input aria-label="Section" name="section" defaultValue={c.section ?? ""} placeholder="Section (optional)" maxLength={120} />
                   <Input aria-label="Criterion" name="label" defaultValue={c.label} required maxLength={300} />
                   <Input aria-label="Sort order" type="number" name="sort" defaultValue={c.sort} />
                   <Input aria-label="Source" name="source" defaultValue={c.source ?? ""} placeholder="Source" maxLength={300} />
@@ -478,17 +479,18 @@ export default async function SettingsPage(props: PageProps) {
                 </form>
               ) : (
                 <p key={c.id} className="rounded-lg border border-border px-3 py-2 text-sm">
-                  <span className="text-muted">{c.kind}</span> · {c.label}
+                  <span className="text-muted">{c.kind}{c.section ? ` · ${c.section}` : ""}</span> · {c.label}
                 </p>
               ),
             )}
             {isAdmin && (
-              <form action={saveCriterion} className="grid gap-2 rounded-lg border border-dashed border-border p-2 md:grid-cols-[130px_1fr_70px_1fr_110px_auto]">
+              <form action={saveCriterion} className="grid gap-2 rounded-lg border border-dashed border-border p-2 md:grid-cols-[130px_160px_1fr_70px_1fr_110px_auto]">
                 <KeepDraft id="criterion-new" selects />
                 <Select aria-label="Criterion type" name="kind" defaultValue="performance">
                   <option value="performance">Performance</option>
                   <option value="host">Host</option>
                 </Select>
+                <Input aria-label="New criterion section" name="section" placeholder="Section (optional)" maxLength={120} />
                 <Input aria-label="New criterion" name="label" placeholder="New criterion" required maxLength={300} />
                 <Input aria-label="Sort order" type="number" name="sort" defaultValue={0} />
                 <Input aria-label="Source" name="source" placeholder="Source" maxLength={300} />

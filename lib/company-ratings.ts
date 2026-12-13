@@ -25,12 +25,28 @@ export type CompanyRating = {
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 const texts = (xs: (string | null | undefined)[]) => xs.map((x) => x?.trim()).filter((x): x is string => Boolean(x));
 
+/**
+ * Criteria grouped by section heading, in the settings order (first appearance of each heading).
+ * The rating form and the server action both use it, so comment box i matches section i.
+ */
+export function criterionSections(criteria: Criterion[]): { section: string | null; items: Criterion[] }[] {
+  const groups: { section: string | null; items: Criterion[] }[] = [];
+  for (const c of [...criteria].sort((a, b) => a.sort - b.sort)) {
+    const section = c.section?.trim() || null;
+    const group = groups.find((g) => g.section === section);
+    if (group) group.items.push(c);
+    else groups.push({ section, items: [c] });
+  }
+  return groups;
+}
+
 /** Per-criterion averages over the student host evaluations, in the criteria's order. */
 export function criterionAverages(evals: Evaluation[], criteria: Criterion[]): CriterionAverage[] {
   const known = new Map(criteria.map((c) => [c.id, c]));
   const values = new Map<string, number[]>();
   for (const e of evals) {
     for (const [id, v] of Object.entries(e.ratings)) {
+      if (v === null || v === undefined) continue; // NA: not applicable
       const n = Number(v);
       if (!Number.isFinite(n)) continue;
       values.set(id, [...(values.get(id) ?? []), n]);

@@ -12,6 +12,7 @@ import { stepLocks } from "@/lib/phases";
 import { PHASE_LABEL } from "@/lib/constants";
 import { getAssessmentForProgram, recommend, getLatestAssessment, listRetakes } from "@/lib/recommend";
 import { canTakeAssessment } from "@/lib/assessment-rules";
+import { criterionSections } from "@/lib/company-ratings";
 import { listCompanies } from "@/lib/db";
 import { readUpload } from "@/lib/files";
 import { addDays, dtrHours, mondayOf, todayManila } from "@/lib/time";
@@ -368,17 +369,31 @@ export async function submitHostEvaluation(form: FormData) {
   if (!placement.company_id) fail(back, "You can rate your company once you are placed.");
   if (!["deployed", "completed", "not_completed"].includes(placement.status)) fail(back, "Rating your company opens when your practicum is underway.");
   const criteria = await listCriteria("host", true);
-  const ratings: Record<string, number> = {};
+  // OVPAA-030K: 5 to 1, or NA (stored as null, left out of the average).
+  const ratings: Record<string, number | null> = {};
   for (const c of criteria) {
+    if (str(form, `c_${c.id}`) === "NA") {
+      ratings[c.id] = null;
+      continue;
+    }
     const v = num(form, `c_${c.id}`);
-    if (v === null || !Number.isInteger(v) || v < 1 || v > 5) fail(back, "Rate every item with a whole number from 1 to 5.");
+    if (v === null || !Number.isInteger(v) || v < 1 || v > 5) fail(back, "Answer every statement: 5 to 1, or NA.");
     ratings[c.id] = v;
   }
-  const values = Object.values(ratings);
-  const average = Math.round((values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0) * 100) / 100;
-  // Student walk S6: the box stops at 4,000 characters; the server now says so too.
-  if ((optional(form, "comments") ?? "").length > 4000) fail(back, "Comments must be 4,000 characters or fewer.");
-  const row = { placement_id: placement.id, evaluator_id: me.id, ratings, rating: average, comments: optional(form, "comments") };
+  const values = Object.values(ratings).filter((v): v is number => v !== null);
+  if (!values.length) fail(back, "Rate at least one statement from 5 to 1.");
+  const average = Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 100) / 100;
+  // One comment box per part of the form; `comments` keeps them joined for every display.
+  // Student walk S6: each box stops at 4,000 characters; the server says so too.
+  const sectionComments: Record<string, string> = {};
+  criterionSections(criteria).forEach((g, i) => {
+    const text = optional(form, `comments_${i}`);
+    if (text && text.length > 4000) fail(back, "Each comment must be 4,000 characters or fewer.");
+    if (text) sectionComments[g.section ?? "Comments"] = text;
+  });
+  const parts = Object.entries(sectionComments);
+  const comments = parts.length === 1 && parts[0][0] === "Comments" ? parts[0][1] : parts.map(([section, text]) => `${section}\n${text}`).join("\n\n") || null;
+  const row = { placement_id: placement.id, evaluator_id: me.id, ratings, rating: average, comments, section_comments: parts.length ? sectionComments : null };
   const { data: existing } = await db().from("hte_evaluation").select("hte_eval_id").eq("placement_id", placement.id).maybeSingle();
   const { error } = existing
     ? await db().from("hte_evaluation").update(row).eq("hte_eval_id", existing.hte_eval_id)

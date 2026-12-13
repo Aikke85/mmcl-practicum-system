@@ -484,6 +484,7 @@ export function mapHostEval(r: Row): Evaluation {
     ratings: r.ratings ?? {},
     average: Number(r.rating ?? 0),
     comments: r.comments ?? null,
+    section_comments: r.section_comments ?? null,
     created_at: r.created_at,
   };
 }
@@ -502,7 +503,7 @@ export async function listCriteria(kind?: "performance" | "host", activeOnly = f
   if (kind) q = q.eq("kind", kind);
   if (activeOnly) q = q.eq("active", true);
   const { data } = await q;
-  return (data ?? []).map((r: Row) => ({ id: r.criterion_id, kind: r.kind, sort: r.sort, label: r.label, source: r.source ?? null, active: r.active }));
+  return (data ?? []).map((r: Row) => ({ id: r.criterion_id, kind: r.kind, sort: r.sort, label: r.label, source: r.source ?? null, active: r.active, section: r.section ?? null }));
 }
 
 export async function listStages(): Promise<Stage[]> {

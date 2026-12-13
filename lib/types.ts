@@ -229,13 +229,16 @@ export type Evaluation = {
   placement_id: string;
   kind: "performance" | "host";
   evaluator_id: string;
-  ratings: Record<string, number>;
+  /** null = the rater chose NA (not applicable); it does not count toward the average. */
+  ratings: Record<string, number | null>;
   average: number;
   comments: string | null;
+  /** One comment per criterion section (host evaluation, OVPAA-030K); `comments` holds them joined. */
+  section_comments?: Record<string, string> | null;
   created_at: string;
 };
 
-export type Criterion = { id: string; kind: "performance" | "host"; sort: number; label: string; source: string | null; active: boolean };
+export type Criterion = { id: string; kind: "performance" | "host"; sort: number; label: string; source: string | null; active: boolean; section: string | null };
 export type AssessmentItem = { id: string; cluster: string; prompt: string };
 export type Assessment = { id: string; program_id: string; title: string | null; items: AssessmentItem[]; source: string | null };
 export type Notification = { id: string; user_id: string; title: string; body: string | null; link: string | null; read_at: string | null; created_at: string };

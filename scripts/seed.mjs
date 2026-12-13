@@ -155,7 +155,6 @@ async function seedReference() {
 
   if (await isEmpty("evaluation_criterion")) {
     const perf = "Placeholder until the current OVPAA-030J items are collected";
-    const host = "Placeholder until the current OVPAA-030K items are collected";
     const rows = [
       ["performance", "Quality and accuracy of work"],
       ["performance", "Productivity and timeliness"],
@@ -164,13 +163,38 @@ async function seedReference() {
       ["performance", "Communication"],
       ["performance", "Teamwork and cooperation"],
       ["performance", "Professional conduct and attendance"],
-      ["host", "The tasks matched the training plan"],
-      ["host", "The work was related to my program"],
-      ["host", "I received enough supervision and guidance"],
-      ["host", "The workplace was safe and respectful"],
-      ["host", "I had good learning opportunities"],
-      ["host", "I would recommend this company to future students"],
-    ].map(([kind, label], i) => ({ kind, label, sort: i, source: kind === "performance" ? perf : host }));
+    ].map(([kind, label], i) => ({ kind, label, sort: i, source: perf }));
+    // Host statements: the blank OVPAA-030K (Rev 00, May 13, 2016) aike supplied on 2026-12-13.
+    // Same list as supabase/migrations/20261213190000_host_evaluation_030k.sql.
+    const host = "OVPAA-030K Rev 00 (May 13, 2016), blank form supplied by aike 2026-12-13";
+    const partOne = "Part I: Evaluation on practicum host company";
+    const partTwo = "Part II: Evaluation on practicum training";
+    const skills = ["interpersonal", "technical", "analytical", "management", "customer relations"];
+    const hostRows = [
+      ...[
+        "I was given an orientation about the company rules, regulations, and enough explanation of my practicum assignment at the beginning of the training.",
+        "The employees I worked with served as resource persons, sharing ideas and materials.",
+        "The people I worked with were perceptive of my needs.",
+        "The practicum supervisor spent time observing my performance.",
+        "The practicum supervisor provided me with enough constructive criticism.",
+        "The practicum supervisor sufficiently answered my questions and clarifications.",
+        "The practicum supervisor was objective when critiquing my skills.",
+        "The demands placed upon me were realistic in this practicum experience.",
+        "I felt comfortable in my overall relationship with the people in the host company.",
+        "The practicum supervisor was fair in her/his judgment of my skills.",
+        "I benefited from the supervision provided by the practicum supervisor.",
+        "I was given sufficient opportunities for the development of my skills and abilities.",
+        "The practicum supervisor served a good professional model.",
+        "The company promotes a healthy working environment.",
+      ].map((label, i) => ({ kind: "host", section: partOne, label, sort: 100 + i, source: host })),
+      ...[
+        "The training permitted me to generate the minimum number of direct contact hours required within a specified timeframe.",
+        ...skills.map((k) => `The training provided me with experiences that encouraged and developed my ${k} skills.`),
+        "Facilities and equipment are adequate and made available for the training.",
+        "Overall, the establishment provided me with a good on-the-job training.",
+      ].map((label, i) => ({ kind: "host", section: partTwo, label, sort: 200 + i, source: host })),
+    ];
+    rows.push(...hostRows);
     await must(db("evaluation_criterion").insert(rows), "evaluation_criterion");
     console.log("evaluation_criterion: seeded");
   }
