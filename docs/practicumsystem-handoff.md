@@ -22,6 +22,7 @@ Roadmap package 10, **Defense walkthrough** (PLT-4), ⚠️. The **Student walkt
 - Checks (2026-12-13, this tree): build OK, lint 0 errors (2 old warnings), `npm test` 160/160. e2e not run.
 
 ## 3. Next, in order
+0. **Walkthrough system** (2026-12-13, PLT-4; `docs/walkthrough/`, `/walk`): aike chose to start by **proving the Student handoffs** (`docs/walkthrough/student.md`: endorsements, requirements, time record, journal, rate your company), one function at a time with `/walk student <n>`.
 1. **aike glances at the live sign-in page** (signed out): the longer title may wrap on the left card.
 2. Ask aike which role to walk next, or **ASM-6** (`docs/superpowers/plans/2026-12-13-asm6-coordinator-skill-areas.md`, 4 open questions, one at a time).
 3. Close PRE-12 and PRE-13 in a browser: OSPGE saves an allowance and Gian sees it; a company with 3+ ratings shows the average (needs demo ratings, aike's OK before `--apply`).

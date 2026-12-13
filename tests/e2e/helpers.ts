@@ -3,9 +3,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { expect, type Locator, type Page } from "@playwright/test";
+import { DEMO_PASSWORD } from "../../scripts/demo-password.mjs";
 
 /** Reads one value from .env.local without printing or exporting the file. */
-function envValue(name: string): string | undefined {
+export function envValue(name: string): string | undefined {
   if (process.env[name]) return process.env[name];
   const file = path.resolve(__dirname, "..", "..", ".env.local");
   if (!fs.existsSync(file)) return undefined;
@@ -18,8 +19,13 @@ export const db = createClient(envValue("NEXT_PUBLIC_SUPABASE_URL")!, (envValue(
   auth: { persistSession: false },
 });
 
-/** The demo accounts' password is not stored in the repo; pass it as E2E_PASSWORD. */
-export const PASSWORD = process.env.E2E_PASSWORD ?? "";
+/**
+ * The demo accounts' password. Against a local build (localhost) the tests take it from the seed file, so
+ * Claude can sign in to demo accounts itself (aike, 2026-12-13). Against any other host (the live site) it
+ * must still be passed as E2E_PASSWORD, for one run only.
+ */
+const LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(process.env.E2E_BASE_URL ?? "http://localhost:3000");
+export const PASSWORD = process.env.E2E_PASSWORD || (LOCAL ? DEMO_PASSWORD : "");
 
 export const ACCOUNTS = {
   student: "2099gstudent@live.mcl.edu.ph",

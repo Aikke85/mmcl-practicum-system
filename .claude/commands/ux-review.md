@@ -4,6 +4,8 @@ description: Review a role's pages as that user would, from the screenshot tour,
 
 Review the pages of one role the way that user would use them, not the way a tester checks them. Arguments: the role (default `student`) and, optionally, which pages. Arguments: `$ARGUMENTS`
 
+Since 2026-12-13 a role's functions are walked one at a time with `/walk` (method: `docs/walkthrough/METHOD.md`); its first look uses section 3 below. This command stays for reviewing a whole role's pages at once from the screenshot tour.
+
 Why this exists (aike, 2026-12-13): requirements were built and tested one by one, so each feature passed, but nobody used each page as a whole. On the student Companies page, the search, the list and the map were three separate tools stacked on top of each other; the title promised a filtered list that wasn't one; the map disagreed with the filters. aike found these by hand, one at a time. This review finds that layer first, so aike's time goes to the decisions only he can make.
 
 ## 1. Get the screenshots

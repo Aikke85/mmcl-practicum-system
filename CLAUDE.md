@@ -11,6 +11,7 @@ Type `/startup` at the start of every session: it runs the steps below and repor
 4. Run `git status` and `git branch --show-current` before editing; the repo is worked on from two machines (see `system-facts.md`), and other sessions may share this folder (see `docs/lessons-learned.md`).
 5. End every session with `/handoff` (`.claude/commands/handoff.md`): checks, requirement status, handoff rewrite, commit and push on the owner's OK. One roadmap package, feature or concern per session; run it when the context feels heavy, not after it degrades.
 - `/startup` is a user-level command (`~/.claude/commands/startup.md`) so it works even when a session opens outside this folder. The repo keeps the master copy in `.claude/user-commands/startup.md`; after changing it, copy it to `~/.claude/commands/` on each machine (the laptop needs the copy once).
+- Walking a role or function: `/walk <role> <function>`; the method is `docs/walkthrough/METHOD.md`.
 
 ## 1. Project purpose
 Practicum Management System: a web app for managing student practicum (internship) placements and supervision. Six roles (names follow the seniors' E-Practicum, decided by the owner 2026-11-10; role keys in code are unchanged):
@@ -166,3 +167,4 @@ Read `docs/lessons-learned.md` before work in an area it lists. Record real inci
 - **Colours** (2026-12-13): MCL blue `#1F5BB0` (Tailwind `action`) for buttons and links in every role. Red only for the logo, errors, rejections, danger buttons, Cancel (it stops a change; aike 2026-12-13) and Log out; amber for what a student must fix.
 - **No freezing loading boundaries** (2026-12-09): do not add a route `loading.tsx` to a portal where it freezes same-page action refreshes (lessons-learned 2026-12-09).
 - **Server limits match the form** (2026-12-11): every text field's server-side length limit equals its `maxLength` in the form, so the server never refuses what the form let through.
+- **Handoff tests** (2026-12-13): aike's OK when a handoff test is added (`tests/e2e/handoffs/`) covers its later runs; each run deletes the notices it sent and fails if any is left (`docs/walkthrough/PROJECT.md`, Cleanup).
