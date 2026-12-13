@@ -39,13 +39,14 @@ async function assignedUserIds(placement: Placement) {
 export async function saveProfile(form: FormData) {
   const me = await requireRole("student");
   // Student walk S2: the browser limits these fields; the server now does too, with a plain message.
-  const limits: [string, string, number][] = [["phone", "Phone number", 40], ["address", "Home address", 300], ["guardian", "Parent or guardian", 300]];
+  const limits: [string, string, number][] = [["phone", "Phone number", 40], ["guardian", "Parent or guardian", 300]];
   for (const [key, label, max] of limits) if (str(form, key).length > max) fail("/student/profile", `${label} must be ${max} characters or fewer.`);
   const saved = await db()
     .from("student")
     .update({
       phone_enc: sealOptional(str(form, "phone")),
-      address_enc: sealOptional(str(form, "address")),
+      // Home address is no longer collected: nobody used it (aike, 2026-12-13). Saving clears an old one.
+      address_enc: null,
       guardian_enc: sealOptional(str(form, "guardian")),
       // Section is set by the school (it appears on the SIP report), so students no longer edit it here.
     })

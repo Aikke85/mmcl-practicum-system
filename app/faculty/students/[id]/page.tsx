@@ -8,6 +8,7 @@ import { EvaluationView, VisitList } from "@/components/practicum/Evaluations";
 import { Section, StaffLead, type Todo } from "@/components/practicum/StaffLead";
 import { EmptyLine, FormSheet, Sheet, StatusText, type Tone } from "@/components/practicum/StudentUi";
 import { listCriteria } from "@/lib/db";
+import { openForDisplay } from "@/lib/crypto";
 import { requireRole } from "@/lib/auth";
 import { loadPlacementBundle } from "@/lib/practicum";
 import { adviserCanReview } from "@/lib/journal-review";
@@ -202,6 +203,20 @@ export default async function FacultyStudentPage(props: PageProps & { params: Pr
             <EvaluationView evaluation={b.evaluations.find((e) => e.kind === "host")} criteria={criteria} emptyText="Not submitted yet." />
           </FormSheet>
         </div>
+      </Section>
+
+      {/* For reaching the student: the coordinator and the adviser see these (aike, 2026-12-13). */}
+      <Section id="contact" title="Contact">
+        <FormSheet>
+          <dl className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-[max-content_1fr]">
+            <dt className="text-muted">Email</dt>
+            <dd className="min-w-0 break-words text-ink">{b.student.email}</dd>
+            <dt className="text-muted">Mobile</dt>
+            <dd className="min-w-0 break-words text-ink">{openForDisplay(b.student.phone_enc) || "—"}</dd>
+            <dt className="text-muted">Guardian</dt>
+            <dd className="min-w-0 break-words text-ink">{openForDisplay(b.student.guardian_enc) || "—"}</dd>
+          </dl>
+        </FormSheet>
       </Section>
 
       <Section id="progress" title="Progress" help="Read only. The coordinator ticks steps and reviews documents.">

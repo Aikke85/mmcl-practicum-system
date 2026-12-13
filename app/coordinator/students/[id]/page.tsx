@@ -313,8 +313,13 @@ export default async function CoordinatorStudentPage(props: PageProps & { params
               <Row label="Student no." value={b.student.student_no} />
               <Row label="Section" value={sectionName} />
               <Row label="Email" value={b.student.email} />
-              <Row label="Mobile" value={openForDisplay(b.student.phone_enc)} />
-              <Row label="Guardian" value={openForDisplay(b.student.guardian_enc)} />
+              {/* Contact details are for reaching the student: the coordinator and the adviser only, not the admin (aike, 2026-12-13). */}
+              {me.role === "coordinator" && (
+                <>
+                  <Row label="Mobile" value={openForDisplay(b.student.phone_enc)} />
+                  <Row label="Guardian" value={openForDisplay(b.student.guardian_enc)} />
+                </>
+              )}
             </dl>
           </FormSheet>
           <FormSheet>

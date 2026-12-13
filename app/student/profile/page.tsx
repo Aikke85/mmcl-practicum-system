@@ -22,43 +22,42 @@ export default async function StudentProfilePage(props: PageProps) {
   return (
     <>
       <Flash searchParams={searchParams} />
-      <section aria-labelledby="school-record" className="max-w-3xl">
-        <h2 id="school-record" className="mb-1 text-lg font-bold text-ink">
-          Your school record
-        </h2>
-        <p className="mb-3 text-sm text-muted">Set by the school. Ask your coordinator if something is wrong.</p>
-        <dl className="divide-y divide-border rounded-[8px] border border-border bg-white">
-          {facts.map(([k, v]) => (
-            <div key={k} className="flex flex-wrap gap-x-6 gap-y-0.5 px-4 py-3 text-sm">
-              <dt className="w-40 shrink-0 text-muted">{k}</dt>
-              <dd className="min-w-0 font-medium text-ink">{v}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+      {/* Side by side on a computer, stacked on a phone (aike, 2026-12-13: the page looked left-heavy). */}
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <section aria-labelledby="school-record">
+          <h2 id="school-record" className="mb-1 text-lg font-bold text-ink">
+            Your school record
+          </h2>
+          <p className="mb-3 text-sm text-muted">Set by the school. Ask your coordinator if something is wrong.</p>
+          <dl className="divide-y divide-border rounded-[8px] border border-border bg-white">
+            {facts.map(([k, v]) => (
+              <div key={k} className="flex flex-wrap gap-x-6 gap-y-0.5 px-4 py-3 text-sm">
+                <dt className="w-32 shrink-0 text-muted">{k}</dt>
+                <dd className="min-w-0 font-medium text-ink">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
 
-      <section aria-labelledby="contact" className="max-w-3xl">
-        <h2 id="contact" className="mb-1 text-lg font-bold text-ink">
-          Contact details
-        </h2>
-        <p className="mb-3 text-sm text-muted">Your contact details are only visible to you and practicum staff.</p>
-        <form action={saveProfile} className="grid gap-4 rounded-[8px] border border-border bg-white p-4 sm:p-5 md:grid-cols-2">
-          <Field label="Mobile number">
-            <Input name="phone" type="tel" autoComplete="tel" defaultValue={openForDisplay(me.phone_enc)} maxLength={40} />
-          </Field>
-          <Field label="Home address">
-            <Input name="address" autoComplete="street-address" defaultValue={openForDisplay(me.address_enc)} maxLength={300} />
-          </Field>
-          <div className="md:col-span-2">
+        <section aria-labelledby="contact">
+          <h2 id="contact" className="mb-1 text-lg font-bold text-ink">
+            Contact details
+          </h2>
+          <p className="mb-3 text-sm text-muted">Only you, your practicum adviser and your program&apos;s practicum coordinator can see these.</p>
+          <form action={saveProfile} className="grid gap-4 rounded-[8px] border border-border bg-white p-4 sm:p-5">
+            <Field label="Mobile number">
+              <Input name="phone" type="tel" autoComplete="tel" defaultValue={openForDisplay(me.phone_enc)} maxLength={40} />
+            </Field>
+            {/* Home address removed: nobody used it (aike, 2026-12-13). */}
             <Field label="Parent or guardian and their number" hint="Needed on the liability waiver if you are under 18.">
               <Input name="guardian" defaultValue={openForDisplay(me.guardian_enc)} maxLength={300} />
             </Field>
-          </div>
-          <div>
-            <Button>Save contact details</Button>
-          </div>
-        </form>
-      </section>
+            <div>
+              <Button>Save contact details</Button>
+            </div>
+          </form>
+        </section>
+      </div>
     </>
   );
 }
