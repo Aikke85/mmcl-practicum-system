@@ -8,7 +8,8 @@ import "./globals.css";
 const montserrat = Montserrat({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-montserrat", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "CCIS Practicum Information System",
+  // The system serves the whole school (aike, 2026-12-13: "MMCL practicum system").
+  title: "MMCL Practicum System",
   description:
     "Web-Based Practicum Information System of CCIS with Assessment-Based Industry Recommendation",
 };

@@ -156,8 +156,8 @@ export default function LoginPage() {
               </span>
             </div>
             <div>
-              <h1 className={css.name}>CCIS Practicum</h1>
-              <p className={css.college}>College of Computer and Information Science</p>
+              {/* Whole school, not one college (aike, 2026-12-13). */}
+              <h1 className={css.name}>MMCL Practicum System</h1>
             </div>
             <p className={css.school}>Mapúa Malayan Colleges Laguna</p>
           </section>

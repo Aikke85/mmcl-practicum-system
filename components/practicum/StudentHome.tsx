@@ -135,7 +135,9 @@ function stepHref(s: StepState): string | null {
 }
 
 /** One short status per step (aike, 2026-11-16): text colour only, no pill. */
-function StepStatus({ s, doc, locked }: { s: StepState; doc: DocStatus; locked: boolean }) {
+type Hours = { approved: number; required: number | null };
+
+function StepStatus({ s, doc, locked, hours }: { s: StepState; doc: DocStatus; locked: boolean; hours?: Hours }) {
   // Waterfall (aike 2026-12-12/13): a phase that has not opened yet keeps the four words, in grey
   // and without a link; the line above its list says when it opens.
   if (locked) return <span className="text-muted">To submit</span>;
@@ -162,6 +164,15 @@ function StepStatus({ s, doc, locked }: { s: StepState; doc: DocStatus; locked: 
     if (latest === "rejected") return <Link href="/student/requirements" className="font-semibold text-warn hover:underline">For revision</Link>;
     if (latest === "pending") return <span className="text-muted">For review</span>;
   }
+  // The hours step ticks itself; until then it shows progress, not "To submit" (aike, 2026-12-13).
+  if (s.auto_key === "hours_completed" && hours && hours.required !== null) {
+    const h = hours.approved % 1 ? hours.approved.toFixed(1) : hours.approved;
+    return (
+      <Link href="/student/reports" className="font-semibold text-action hover:underline">
+        Ongoing, {h} of {hours.required} h
+      </Link>
+    );
+  }
   // Blue and a link when the student can do it now; grey when someone else completes it (aike, 2026-12-13).
   const href = stepHref(s);
   if (href) {
@@ -179,7 +190,7 @@ function StepStatus({ s, doc, locked }: { s: StepState; doc: DocStatus; locked: 
  * The phase follows the placement status (option 2, aike 2026-11-16); unfinished items
  * from earlier phases stay on top so nothing is lost.
  */
-export function PracticumSteps({ steps, current, doc, showAll, locks }: { steps: StepState[]; current: Phase | undefined; doc: DocStatus; showAll: boolean; locks: Map<Phase, Phase> }) {
+export function PracticumSteps({ steps, current, doc, showAll, locks, hours }: { steps: StepState[]; current: Phase | undefined; doc: DocStatus; showAll: boolean; locks: Map<Phase, Phase>; hours?: Hours }) {
   if (!steps.length) return <p className="text-sm text-muted">No checklist is set up for your program yet. Your coordinator will add it.</p>;
   const phases = PHASES.filter((p) => steps.some((s) => s.phase === p));
   const shown = showAll ? phases : phases.filter((p) => p === current).length ? [current!] : [phases[0]];
@@ -247,7 +258,7 @@ export function PracticumSteps({ steps, current, doc, showAll, locks }: { steps:
                     )}
                   </span>
                   <span className="shrink-0 text-right text-xs">
-                    <StepStatus s={s} doc={doc} locked={locks.has(s.phase)} />
+                    <StepStatus s={s} doc={doc} locked={locks.has(s.phase)} hours={hours} />
                   </span>
                 </li>
               ))}

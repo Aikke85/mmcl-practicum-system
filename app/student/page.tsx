@@ -55,7 +55,7 @@ export default async function StudentDashboard(props: PageProps) {
         <h2 id="your-practicum" className="mb-4 text-lg font-bold text-ink">
           Your practicum
         </h2>
-        <PracticumSteps steps={bundle.steps} current={current} doc={doc} showAll={showAllSteps} locks={locks} />
+        <PracticumSteps steps={bundle.steps} current={current} doc={doc} showAll={showAllSteps} locks={locks} hours={{ approved: bundle.hours, required: bundle.placement.required_hours }} />
       </section>
     </>
   );
