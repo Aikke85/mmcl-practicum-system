@@ -9,6 +9,7 @@
 // 3. Endorsement letters renumbered END-<year>-NNNN in issue order; the counter set to the last number.
 // 4. Every notice rebuilt from the records, with the app's own titles and links, dated at the event;
 //    the last 7 days unread. Test announcements removed, repeated form sends kept once.
+// Safe to run again: it sets the same dates and rebuilds the same notices (read marks of the last 7 days reset).
 // Synthetic data only (decision A5).
 import { createClient } from "@supabase/supabase-js";
 import fs from "node:fs";
@@ -16,7 +17,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { journals, timelineOf, timeRecords } from "./demo-data-plan.mjs";
 import { demoPdf } from "./demo-pdf.mjs";
-import { encryptBytes } from "../lib/crypto.ts";
+import { encryptBytes, openText, sealText } from "../lib/crypto.ts";
 import { addDays, formatDate, todayManila } from "../lib/time.ts";
 
 const APPLY = process.argv.includes("--apply");
@@ -157,6 +158,19 @@ async function deleteWithFiles(table, placementId, fileColumn) {
       const files = later.map((r) => r.file_url).filter(Boolean);
       if (files.length) must(await sb.storage.from("documents").remove(files), "remove later files");
       must(await sb.from("student_stage_submission").delete().in("submission_id", later.map((r) => r.submission_id)), "delete later steps");
+    }
+  }
+  // His skill assessment comes before qualifying; earlier takes a week apart before that (2026-12-13).
+  const takes = must(await sb.from("assessment_result").select("result_id, result_enc, taken_at").eq("student_id", student.student_id).order("taken_at", { ascending: false }), "read Gian's assessments");
+  takes.forEach((r, k) => {
+    const takenAt = at(addDays(t.assessment, -7 * k), "08:00");
+    say(`  assessment take ${takes.length - k}: ${r.taken_at.slice(0, 10)} -> ${takenAt.slice(0, 10)}`);
+    r.next = takenAt;
+  });
+  if (APPLY) {
+    for (const r of takes) {
+      const result = JSON.parse(openText(r.result_enc));
+      must(await sb.from("assessment_result").update({ taken_at: r.next, result_enc: sealText(JSON.stringify({ ...result, takenAt: r.next })) }).eq("result_id", r.result_id), "redate assessment");
     }
   }
   await approveSteps(p.placement_id, stepsFor(student.program_id, ["pre"]), t.steps.pre, reviewer);

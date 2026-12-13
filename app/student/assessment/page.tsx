@@ -1,13 +1,19 @@
+import Link from "next/link";
 import { Button, Flash } from "@/components/ui/Form";
-import { EmptyLine, FormSheet, PageSection, Sheet } from "@/components/practicum/StudentUi";
+import { EmptyLine, FormSheet, PageSection, Sheet, StatusText } from "@/components/practicum/StudentUi";
 import { requireRole } from "@/lib/auth";
 import { CLUSTER_LABEL, LEVELS, levelWord } from "@/lib/constants";
 import { formatDate, type PageProps } from "@/lib/flash";
-import { getAssessmentForProgram, getLatestAssessment } from "@/lib/recommend";
-import { getProgram } from "@/lib/db";
+import { getAssessmentForProgram, getLatestAssessment, recommend } from "@/lib/recommend";
+import { getProgram, listCompanies } from "@/lib/db";
 import { submitAssessment } from "@/app/student/actions";
 
 export const dynamic = "force-dynamic";
+
+/** The level as a percentage of the scale: 1 (No experience) = 0%, 5 (Advanced) = 100%. */
+function levelPercent(score: number) {
+  return Math.round(((Math.min(5, Math.max(1, score)) - 1) / 4) * 100);
+}
 
 export default async function AssessmentPage(props: PageProps) {
   const searchParams = await props.searchParams;
@@ -18,6 +24,9 @@ export default async function AssessmentPage(props: PageProps) {
   const items = assessment?.items ?? [];
   const clusters = Array.from(new Set(items.map((i) => i.cluster)));
   const answers = latest.state === "ok" ? latest.result.answers : {};
+  // Where the result goes (aike, 2026-12-13: "how come I don't see any companies recommended?"):
+  // the three best matches, the same ranking as the Companies page.
+  const topMatches = latest.state === "ok" ? recommend(latest.result.scores, await listCompanies()).filter((r) => r.match !== null).slice(0, 3) : [];
 
   const form =
     items.length === 0 ? (
@@ -73,20 +82,47 @@ export default async function AssessmentPage(props: PageProps) {
 
       {latest.state === "ok" ? (
         <>
-          <PageSection id="levels" title="Your skill levels" help={`From your answers on ${formatDate(latest.result.takenAt)}. Companies are matched against these.`} className="max-w-3xl">
-            <Sheet>
-              {Object.entries(latest.result.scores).map(([cluster, score]) => (
-                <li key={cluster} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_7rem_8rem]">
-                  <span className="text-sm text-ink">{CLUSTER_LABEL[cluster] ?? cluster}</span>
-                  <span className="text-sm font-semibold text-navy">{levelWord(score).replace(/^b/, "B")}</span>
-                  <span className="col-span-2 h-1.5 overflow-hidden rounded bg-track sm:col-span-1" aria-hidden="true">
-                    <span className="block h-full bg-navy" style={{ width: `${(score / 5) * 100}%` }} />
-                  </span>
-                </li>
-              ))}
-            </Sheet>
-          </PageSection>
-          <details className="group max-w-3xl">
+          {/* Side by side on a computer, stacked on a phone (aike, 2026-12-13: left-heavy). */}
+          <div className="grid gap-6 lg:grid-cols-2">
+            <PageSection id="levels" title="Your skill levels" help={`From your answers on ${formatDate(latest.result.takenAt)}. Companies are matched against these.`} className="flex flex-col">
+              <Sheet className="flex-1">
+                {Object.entries(latest.result.scores).map(([cluster, score]) => (
+                  <li key={cluster} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-4">
+                    <span className="text-base text-ink">{CLUSTER_LABEL[cluster] ?? cluster}</span>
+                    {/* A number instead of a bar, so the student doesn't guess from its length (aike, 2026-12-13).
+                        0% = No experience, 100% = Advanced, on the 1–5 scale. */}
+                    <span className="text-base">
+                      <span className="font-semibold text-navy">{levelWord(score).replace(/^b/, "B")}</span>
+                      <span className="ml-2 font-bold text-ink">{levelPercent(score)}%</span>
+                    </span>
+                  </li>
+                ))}
+              </Sheet>
+            </PageSection>
+            <PageSection id="matches" title="Your top matches" help="Partner companies that fit these levels best. The company still decides whether to accept you." className="flex flex-col">
+              {topMatches.length === 0 ? (
+                <EmptyLine>No partner company has listed the skills it needs yet.</EmptyLine>
+              ) : (
+                <Sheet className="flex-1">
+                  {topMatches.map(({ company, meetsAll }) => (
+                    <li key={company.id} className="px-5 py-4">
+                      <p className="text-base font-semibold text-ink">{company.name}</p>
+                      <p className="mt-0.5 text-sm">
+                        <StatusText tone={meetsAll ? "green" : "amber"}>{meetsAll ? "Good fit" : "Partial fit"}</StatusText>
+                        {company.city && <span className="text-muted"> · {company.city}</span>}
+                      </p>
+                    </li>
+                  ))}
+                  <li className="px-5 py-4">
+                    <Link href="/student/companies" className="text-sm font-semibold text-action hover:underline">
+                      See every company and ask for a letter
+                    </Link>
+                  </li>
+                </Sheet>
+              )}
+            </PageSection>
+          </div>
+          <details className="group">
             <summary className="inline-flex cursor-pointer list-none items-center rounded-lg border border-border bg-white px-4 py-2.5 text-sm font-semibold text-navy hover:border-navy">
               <span className="group-open:hidden">Retake assessment</span>
               <span className="hidden group-open:inline">Hide the questions</span>
@@ -96,7 +132,7 @@ export default async function AssessmentPage(props: PageProps) {
           </details>
         </>
       ) : (
-        <PageSection id="assessment" title="Skill assessment" help="Rate yourself honestly. Your answers decide which companies are shown as a good fit." className="max-w-3xl">
+        <PageSection id="assessment" title="Skill assessment" help="Rate yourself honestly. Your answers decide which companies are shown as a good fit.">
           {form}
         </PageSection>
       )}
