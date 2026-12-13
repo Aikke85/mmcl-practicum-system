@@ -10,7 +10,8 @@ import { check, done, fail, formatDate, num, optional, str } from "@/lib/flash";
 import { ensureCurrentPlacement, loadPlacementBundle, staffUserIdsFor } from "@/lib/practicum";
 import { stepLocks } from "@/lib/phases";
 import { PHASE_LABEL } from "@/lib/constants";
-import { getAssessmentForProgram, recommend } from "@/lib/recommend";
+import { getAssessmentForProgram, recommend, getLatestAssessment, listRetakes } from "@/lib/recommend";
+import { canTakeAssessment } from "@/lib/assessment-rules";
 import { listCompanies } from "@/lib/db";
 import { readUpload } from "@/lib/files";
 import { addDays, dtrHours, mondayOf, todayManila } from "@/lib/time";
@@ -63,6 +64,10 @@ export async function submitAssessment(form: FormData) {
   const program = await getProgram(me.program_id);
   const assessment = program?.sba_eligible ? await getAssessmentForProgram(me.program_id) : null;
   if (!assessment || !assessment.items.length) fail(back, "Your program has no assessment yet.");
+  // ASM-5: one take; another only when the coordinator has reopened it.
+  const [latest, retakes] = await Promise.all([getLatestAssessment(me.student_id), listRetakes(me.student_id)]);
+  const openRetake = retakes.find((r) => !r.usedAt) ?? null;
+  if (!canTakeAssessment({ latest: latest.state, openRetake: Boolean(openRetake) })) fail(back, "You have already taken the skill assessment. Ask your coordinator if something went wrong.");
 
   const answers: Record<string, number> = {};
   const sums: Record<string, { total: number; count: number }> = {};
@@ -88,7 +93,8 @@ export async function submitAssessment(form: FormData) {
     }),
     back,
   );
-  await audit(me, "assessment.submit", "assessment_result", me.student_id, { clusters: Object.keys(scores).length });
+  if (openRetake) check(await db().from("assessment_retake").update({ used_at: new Date().toISOString() }).eq("retake_id", openRetake.id), back);
+  await audit(me, "assessment.submit", "assessment_result", me.student_id, { clusters: Object.keys(scores).length, retake: Boolean(openRetake) });
   done("/student/companies", "Assessment saved. Your company recommendations are updated.");
 }
 

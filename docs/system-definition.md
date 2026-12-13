@@ -216,6 +216,7 @@ One map on the companies' stored coordinates. Every role can **switch to the pla
 | ASM-2 | **Validated instrument** (TOPCIT-based proposed), CCIS programs first | Approved questions loaded in Settings | MS obj. 2 | ⬜ Not started (aike: after the core) | L |
 | ASM-3 | Companies have **skill requirements** (set by the OSPGE) | Saved on the company form | MS obj. 2 | ✅ | L |
 | ASM-4 | **Recommendation**: companies ranked by match with the student's results; decision support only, no AI | Student sees ranked companies with the reason | MS obj. 2 | ⚠️ Rule-based match built (`lib/alignment.ts`), depends on ASM-2 | L |
+| ASM-5 | **One take**: after the student takes the assessment it is greyed out ("You took this on …; ask your coordinator if something went wrong"). The coordinator reopens it for **one student** with a reason, only for an unforeseen problem (internet drop, misread scale, unclear instructions), never to improve a score. Every take is kept and the reason is logged | Retake greyed out after one take; the coordinator's reopen (with reason) lets the student take it once more; the earlier take stays | aike, 2026-12-13 (walkthrough, function 5: integrity, fairness to students who don't retake) | ⚠️ Built 2026-12-13 (`lib/assessment-rules.ts`, tests `ASM-5: …` in `tests/assessment-rules.test.ts`, table `assessment_retake`); the browser check is pending | L |
 
 ### 4.6 Security and platform
 
@@ -251,7 +252,7 @@ These parts of done requirements work in the code but no saved test shows them. 
 | Security and platform | 7 | 6 | 1 *(PLT-4)* | 0 |
 | **Total** | **57** | **56 (98%)** | **1** | **0** |
 
-The assessment layer (4 items) is **L** and not counted. Recount this table whenever a status changes.
+The assessment layer (5 items; ASM-5 added 2026-12-13) is **L** and not counted. Recount this table whenever a status changes.
 
 ## 6. Out of scope
 

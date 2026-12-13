@@ -13,9 +13,9 @@ import { staffCovers } from "@/lib/access";
 import { CLUSTER_LABEL, ENDORSEMENT_LABEL, MESSAGING_ENABLED, JOURNAL_STATUS, MOA_LABEL, STATUSES, STATUS_LABEL } from "@/lib/constants";
 import { openForDisplay } from "@/lib/crypto";
 import { loadPlacementBundle, missingRequirements } from "@/lib/practicum";
-import { getLatestAssessment } from "@/lib/recommend";
+import { countTakes, getLatestAssessment, listRetakes } from "@/lib/recommend";
 import { formatDate, type PageProps } from "@/lib/flash";
-import { attachStepScan, encodeGrade, removeStepScan, reviewSubmission, setQualified, toggleStep, updatePlacement } from "@/app/coordinator/actions";
+import { attachStepScan, encodeGrade, removeStepScan, reopenAssessment, reviewSubmission, setQualified, toggleStep, updatePlacement } from "@/app/coordinator/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +27,7 @@ export default async function CoordinatorStudentPage(props: PageProps & { params
 
   // The access check and the page's pick-lists don't depend on each other: run them together.
   // Nothing is shown until the check has passed.
-  const [covers, companies, advisers, supervisors, criteria, assessment, allSections] = await Promise.all([
+  const [covers, companies, advisers, supervisors, criteria, assessment, allSections, retakes, takes] = await Promise.all([
     staffCovers(me, b.placement.student_id),
     listCompanies(),
     listProfiles({ role: "faculty", activeOnly: true }),
@@ -35,7 +35,10 @@ export default async function CoordinatorStudentPage(props: PageProps & { params
     listCriteria(),
     getLatestAssessment(b.student.student_id),
     b.placement.term_id && b.student.program_id ? listSections({ termId: b.placement.term_id, programIds: [b.student.program_id] }) : Promise.resolve([]),
+    listRetakes(b.student.student_id),
+    countTakes(b.student.student_id),
   ]);
+  const openRetake = retakes.find((r) => !r.usedAt) ?? null;
   if (!covers) notFound();
   const p = b.placement;
   const sectionName = allSections.find((s) => s.id === p.section_id)?.name ?? null;
@@ -355,6 +358,31 @@ export default async function CoordinatorStudentPage(props: PageProps & { params
               </ul>
             ) : (
               <Empty>{assessment.state === "tampered" ? "The stored result failed its integrity check." : "Not taken yet."}</Empty>
+            )}
+            {/* ASM-5: one take; the coordinator reopens it for an unforeseen problem, with a reason. */}
+            {takes > 0 && (
+              <p className="mt-3 text-xs text-muted">
+                Taken {takes === 1 ? "once" : `${takes} times`}
+                {assessment.state === "ok" && `, last on ${formatDate(assessment.result.takenAt)}`}. Every take is kept.
+              </p>
+            )}
+            {retakes.length > 0 && (
+              <ul className="mt-2 space-y-1 text-xs text-muted">
+                {retakes.map((r) => (
+                  <li key={r.id}>
+                    Reopened {formatDate(r.openedAt)}: {r.reason} {r.usedAt ? `(retaken ${formatDate(r.usedAt)})` : <StatusText tone="amber">(waiting for the student)</StatusText>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {assessment.state === "ok" && !openRetake && (
+              <form action={reopenAssessment} className="mt-3 space-y-2 border-t border-border pt-3">
+                <input type="hidden" name="placement_id" value={p.id} />
+                <Field label="Reopen for a retake" hint="Only if something went wrong: the internet dropped, the scale was misread, the instructions were unclear. Not to raise a score.">
+                  <Input name="reason" required minLength={3} maxLength={300} placeholder="What went wrong" />
+                </Field>
+                <Button variant="secondary">Reopen the assessment</Button>
+              </form>
             )}
           </FormSheet>
         </div>

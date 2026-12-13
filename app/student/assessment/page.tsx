@@ -4,7 +4,8 @@ import { EmptyLine, FormSheet, PageSection, Sheet, StatusText } from "@/componen
 import { requireRole } from "@/lib/auth";
 import { CLUSTER_LABEL, LEVELS, levelWord } from "@/lib/constants";
 import { formatDate, type PageProps } from "@/lib/flash";
-import { getAssessmentForProgram, getLatestAssessment, recommend } from "@/lib/recommend";
+import { getAssessmentForProgram, getLatestAssessment, listRetakes, recommend } from "@/lib/recommend";
+import { canTakeAssessment } from "@/lib/assessment-rules";
 import { getProgram, listCompanies } from "@/lib/db";
 import { submitAssessment } from "@/app/student/actions";
 
@@ -18,15 +19,19 @@ function levelPercent(score: number) {
 export default async function AssessmentPage(props: PageProps) {
   const searchParams = await props.searchParams;
   const me = await requireRole("student");
-  const latest = await getLatestAssessment(me.student_id);
+  const [latest, retakes] = await Promise.all([getLatestAssessment(me.student_id), listRetakes(me.student_id)]);
+  // ASM-5 (aike, 2026-12-13): one take; another only when the coordinator reopens it for a problem.
+  const openRetake = retakes.find((r) => !r.usedAt) ?? null;
+  const canTake = canTakeAssessment({ latest: latest.state, openRetake: Boolean(openRetake) });
   const program = await getProgram(me.program_id);
   const assessment = program?.sba_eligible ? await getAssessmentForProgram(me.program_id) : null;
   const items = assessment?.items ?? [];
   const clusters = Array.from(new Set(items.map((i) => i.cluster)));
-  const answers = latest.state === "ok" ? latest.result.answers : {};
+  const answers: Record<string, number> = {};
   // Where the result goes (aike, 2026-12-13: "how come I don't see any companies recommended?"):
   // the three best matches, the same ranking as the Companies page.
-  const topMatches = latest.state === "ok" ? recommend(latest.result.scores, await listCompanies()).filter((r) => r.match !== null).slice(0, 3) : [];
+  const scores = latest.state === "ok" ? latest.result.scores : {};
+  const topMatches = latest.state === "ok" ? recommend(scores, await listCompanies()).filter((r) => r.match !== null).slice(0, 3) : [];
 
   const form =
     items.length === 0 ? (
@@ -104,32 +109,61 @@ export default async function AssessmentPage(props: PageProps) {
                 <EmptyLine>No partner company has listed the skills it needs yet.</EmptyLine>
               ) : (
                 <Sheet className="flex-1">
-                  {topMatches.map(({ company, meetsAll }) => (
-                    <li key={company.id} className="px-5 py-4">
-                      <p className="text-base font-semibold text-ink">{company.name}</p>
-                      <p className="mt-0.5 text-sm">
-                        <StatusText tone={meetsAll ? "green" : "amber"}>{meetsAll ? "Good fit" : "Partial fit"}</StatusText>
-                        {company.city && <span className="text-muted"> · {company.city}</span>}
-                      </p>
+                  {/* Ranked 1 to 3 with the reason (aike, 2026-12-13): what the company asks, next to the student's level. */}
+                  {topMatches.map(({ company, meetsAll }, rank) => (
+                    <li key={company.id} className="flex gap-4 px-5 py-4">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-navy text-sm font-bold text-white" aria-label={`Rank ${rank + 1}`}>
+                        {rank + 1}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-base font-semibold text-ink">{company.name}</p>
+                        <p className="mt-0.5 text-sm">
+                          <StatusText tone={meetsAll ? "green" : "amber"}>{meetsAll ? "Good fit" : "Partial fit"}</StatusText>
+                          {company.city && <span className="text-muted"> · {company.city}</span>}
+                        </p>
+                        <p className="mt-1 text-sm text-muted">
+                          {meetsAll ? "You meet what they ask: " : "They ask: "}
+                          {Object.entries(company.competency_requirements)
+                            .filter(([, need]) => Number(need) > 0)
+                            .map(([cluster, need]) => {
+                              const mine = scores[cluster] ?? 0;
+                              return `${CLUSTER_LABEL[cluster] ?? cluster} at ${levelWord(Number(need))} (you're ${mine ? levelWord(mine) : "not rated"}${mine < Number(need) ? ", below" : ""})`;
+                            })
+                            .join("; ")}
+                          .
+                        </p>
+                      </div>
                     </li>
                   ))}
                   <li className="px-5 py-4">
                     <Link href="/student/companies" className="text-sm font-semibold text-action hover:underline">
-                      See every company and ask for a letter
+                      See all partner companies
                     </Link>
                   </li>
                 </Sheet>
               )}
             </PageSection>
           </div>
-          <details className="group">
-            <summary className="inline-flex cursor-pointer list-none items-center rounded-lg border border-border bg-white px-4 py-2.5 text-sm font-semibold text-navy hover:border-navy">
-              <span className="group-open:hidden">Retake assessment</span>
-              <span className="hidden group-open:inline">Hide the questions</span>
-            </summary>
-            <p className="mb-3 mt-4 text-sm text-muted">Rate yourself honestly. Your last answers are filled in.</p>
-            {form}
-          </details>
+          {canTake ? (
+            <PageSection
+              id="retake"
+              title="Take the assessment again"
+              help={`Your coordinator reopened it on ${formatDate(openRetake?.openedAt ?? "")}: ${openRetake?.reason ?? ""}. Rate yourself honestly. This take replaces your levels and matches; your earlier take is kept.`}
+            >
+              {form}
+            </PageSection>
+          ) : (
+            // Greyed out after one take (ASM-5): a retake is only for a problem, never to raise a score.
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[8px] border border-border bg-surface px-5 py-4">
+              <span aria-disabled="true" className="inline-flex min-h-11 cursor-not-allowed items-center rounded-lg border border-border bg-white px-4 text-sm font-semibold text-muted-light">
+                Retake assessment
+              </span>
+              <p className="text-sm text-muted">
+                You took this on {formatDate(latest.result.takenAt)}. It is taken once. If something went wrong (the internet dropped, you misread the scale, the instructions were unclear), ask your
+                coordinator to reopen it.
+              </p>
+            </div>
+          )}
         </>
       ) : (
         <PageSection id="assessment" title="Skill assessment" help="Rate yourself honestly. Your answers decide which companies are shown as a good fit.">

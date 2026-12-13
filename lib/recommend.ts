@@ -48,6 +48,28 @@ export async function getLatestAssessment(studentId: string | null): Promise<Lat
   }
 }
 
+export type AssessmentRetake = { id: string; reason: string; openedBy: string; openedAt: string; usedAt: string | null };
+
+/** Reopens by the coordinator (ASM-5), newest first; the open one, if any, has usedAt null. */
+export async function listRetakes(studentId: string | null): Promise<AssessmentRetake[]> {
+  if (!studentId) return [];
+  const { data } = await db().from("assessment_retake").select("retake_id, reason, opened_by, opened_at, used_at").eq("student_id", studentId).order("opened_at", { ascending: false });
+  return ((data ?? []) as { retake_id: string; reason: string; opened_by: string; opened_at: string; used_at: string | null }[]).map((r) => ({
+    id: r.retake_id,
+    reason: r.reason,
+    openedBy: r.opened_by,
+    openedAt: r.opened_at,
+    usedAt: r.used_at,
+  }));
+}
+
+/** How many times the student has taken the assessment (every take is kept). */
+export async function countTakes(studentId: string | null): Promise<number> {
+  if (!studentId) return 0;
+  const { count } = await db().from("assessment_result").select("result_id", { count: "exact", head: true }).eq("student_id", studentId);
+  return count ?? 0;
+}
+
 export { alignment, compareFit, type Alignment } from "@/lib/alignment";
 
 export type Recommendation = { company: Company } & Alignment;

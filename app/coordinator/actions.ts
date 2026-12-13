@@ -15,6 +15,8 @@ import { readUpload } from "@/lib/files";
 import { isManualStep } from "@/lib/steps";
 import { parseQualifiedChoice } from "@/lib/pre-practicum";
 import { coordinatorMonitoring } from "@/lib/coordinator";
+import { getLatestAssessment, listRetakes } from "@/lib/recommend";
+import { retakeReasonProblem } from "@/lib/assessment-rules";
 import { decideGrade, type GradeDecision } from "@/lib/grade-rules";
 import { canDeleteSection, normalizeSectionName, parseSectionChoice, sectionFitsPlacement, sectionNameTaken, splitByProgram } from "@/lib/sections";
 import type { Placement, PlacementStatus, Profile, Role, Section } from "@/lib/types";
@@ -1064,6 +1066,28 @@ export async function assignSection(form: FormData) {
  * or undoes the mark (qualified "0"). A mark and a filter only: it blocks nothing, because the
  * qualification rule is not confirmed for every program (system-definition §5).
  */
+/**
+ * ASM-5 (aike, 2026-12-13): reopens the skill assessment for one student, with a reason. Only for an
+ * unforeseen problem (internet drop, misread scale, unclear instructions), never to improve a score.
+ * Every take is kept; the reopen and its reason are logged.
+ */
+export async function reopenAssessment(form: FormData) {
+  const placementId = str(form, "placement_id");
+  const back = `/coordinator/students/${placementId}`;
+  const { me, placement, student } = await staffPlacement(placementId, back);
+  const reason = str(form, "reason").trim();
+  const problem = retakeReasonProblem(reason);
+  if (problem) fail(back, problem);
+  const [latest, retakes] = await Promise.all([getLatestAssessment(placement.student_id), listRetakes(placement.student_id)]);
+  if (latest.state !== "ok") fail(back, "The student can already take the assessment: there is nothing to reopen.");
+  if (retakes.some((r) => !r.usedAt)) fail(back, "The assessment is already reopened for this student.");
+  const { error } = await db().from("assessment_retake").insert({ student_id: placement.student_id, reason, opened_by: me.id });
+  if (error) fail(back, error.code === "23505" ? "The assessment is already reopened for this student." : `Could not save: ${error.message}`);
+  await audit(me, "assessment.reopen", "student", placement.student_id, { reason });
+  await notify([student.id], "Your skill assessment is reopened", `You may take it once more. Reason: ${reason}`, "/student/assessment");
+  done(back, `Reopened the skill assessment for ${student.full_name}.`);
+}
+
 export async function setQualified(form: FormData) {
   const me = await requireStaff();
   const back = backPath(form, "/coordinator/students");
