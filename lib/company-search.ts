@@ -27,3 +27,12 @@ export function searchCompanies<C extends SearchCompany>(companies: C[], posting
   const byPosting = new Set(postings.filter((p) => hit(q, [p.title, p.description, ...p.skill_tags])).map((p) => p.company_id));
   return companies.filter((c) => byPosting.has(c.id) || companyMatches(c, q));
 }
+
+/**
+ * PRE-12 filter: does the posting's allowance text say the company gives one? The OSPGE writes it in
+ * its own words, so "None", "No", "N/A", "0", "Wala" or "Unpaid" (or blank) count as no allowance.
+ */
+export function givesAllowance(allowance: string | null | undefined): boolean {
+  const a = (allowance ?? "").trim();
+  return !!a && !/^(none|no\b|n\/?a\b|0+(\.0+)?$|wala|unpaid)/i.test(a);
+}

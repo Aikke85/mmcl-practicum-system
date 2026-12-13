@@ -10,7 +10,9 @@ import { ensureCurrentPlacement } from "@/lib/practicum";
 import { formatDate, type PageProps } from "@/lib/flash";
 import { getCompany, listCompanies, listPostings } from "@/lib/db";
 import { plainPins } from "@/lib/map";
-import { postingMatches, searchCompanies } from "@/lib/company-search";
+import { givesAllowance, postingMatches, searchCompanies } from "@/lib/company-search";
+import { ClearFieldsButton } from "@/components/practicum/ClearFieldsButton";
+import { BUTTON, BUTTON_BASE } from "@/components/ui/button-styles";
 import { todayManila } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
@@ -57,23 +59,22 @@ export default async function CompaniesPage(props: PageProps) {
   // Ranked over every company, so a search doesn't change who is top 1 to 3.
   const rankOf = new Map(topMatches(allRecs).map((r, i) => [r.company.id, i + 1]));
 
-  // One search for the whole page (PRE-5; by city or address PRE-10): it narrows the company list,
-  // the postings and the map together. Skill and work setup filter the postings only.
+  // One filter bar for the whole page (PRE-5; by city PRE-10; aike, walkthrough function 6): the search
+  // (city, company or skill), the allowance and the setup narrow the company list, the postings and the map together.
   const q = (searchParams?.q ?? "").trim();
   const openId = searchParams?.open ?? "";
-  const tag = searchParams?.tag ?? "";
   const type = searchParams?.type ?? "";
+  const allow = searchParams?.allow === "yes" || searchParams?.allow === "no" ? searchParams.allow : "";
   const companyById = new Map(companies.filter((c) => c.moa_status === "active").map((c) => [c.id, c]));
   const today = todayManila();
   const open = (await listPostings({ openOnly: true })).filter(
     (p) => companyById.has(p.company_id) && (p.program_id === null || p.program_id === me.program_id) && (!p.closes_on || p.closes_on >= today),
   );
-  const allTags = Array.from(new Set(open.flatMap((p) => p.skill_tags))).sort((a, b) => a.localeCompare(b));
   const postings = open
     .filter((p) => {
       const company = companyById.get(p.company_id)!;
-      if (tag && !p.skill_tags.some((t) => t.toLowerCase() === tag.toLowerCase())) return false;
       if (type && p.ojt_type !== type) return false;
+      if (allow && givesAllowance(p.allowance) !== (allow === "yes")) return false;
       if (!postingMatches(p, company, q)) return false;
       return true;
     })
@@ -83,17 +84,18 @@ export default async function CompaniesPage(props: PageProps) {
       return { posting: p, company, reqs, fit: alignment(scores, reqs) };
     })
     .sort((a, b) => compareFit(a.fit, b.fit) || a.posting.title.localeCompare(b.posting.title));
-  const shown = new Set(searchCompanies(companies, open, q).map((c) => c.id));
-  const recs = allRecs.filter((r) => shown.has(r.company.id));
-  // A pin's company name opens that company's row in the list, keeping the search.
-  // With a skill or setup filter on, the map shows only companies with a matching posting, so it agrees
-  // with the postings list (aike, walkthrough function 6: "no posting" with pins on the map confused).
-  const filtering = !!(tag || type);
+  // Allowance and setup describe postings, so with either on, only companies with a matching posting are
+  // listed and pinned; the list, the postings and the map always agree.
+  const byPosting = !!(type || allow);
   const matchingIds = new Set(postings.map((r) => r.company.id));
-  const mapCompanies = companies.filter((c) => shown.has(c.id) && (!filtering || matchingIds.has(c.id)));
-  const pins = plainPins(mapCompanies, filtering ? postings.map((r) => r.posting) : open).map((pin) => ({
+  const shown = new Set(searchCompanies(companies, open, q).filter((c) => !byPosting || matchingIds.has(c.id)).map((c) => c.id));
+  const recs = allRecs.filter((r) => shown.has(r.company.id));
+  const filtered = !!(q || byPosting);
+  // A pin's company name opens that company's row in the list, keeping the filters.
+  const keep = { ...(q ? { q } : {}), ...(type ? { type } : {}), ...(allow ? { allow } : {}) };
+  const pins = plainPins(companies.filter((c) => shown.has(c.id)), byPosting ? postings.map((r) => r.posting) : open).map((pin) => ({
     ...pin,
-    href: `/student/companies?${new URLSearchParams({ ...(q ? { q } : {}), open: pin.companyId })}#company-${pin.companyId}`,
+    href: `/student/companies?${new URLSearchParams({ ...keep, open: pin.companyId })}#company-${pin.companyId}`,
   }));
 
   const requestLink = (companyId: string, fit: Alignment) => (
@@ -108,13 +110,18 @@ export default async function CompaniesPage(props: PageProps) {
   const companyList = (
     <PageSection
       id="companies"
-      title="Companies that fit your skills"
-      help={assessment.state === "ok" ? "Best fit first, from your skill assessment. The company still decides whether to accept you." : "Partner companies of the school."}
+      title="Partner companies"
+      help={
+        <>
+          {filtered && allRecs.length > 0 && `Showing ${recs.length} of ${allRecs.length}. `}
+          {assessment.state === "ok" ? "Best match first, from your skill assessment; the top three are marked. The company still decides whether to accept you." : "Every partner company of the school."}
+        </>
+      }
     >
       {recs.length === 0 ? (
-        <EmptyLine>{q && allRecs.length ? `No partner company matches "${q}".` : "No partner companies are listed yet."}</EmptyLine>
+        <EmptyLine>{filtered && allRecs.length ? "No partner company matches your search or filters." : "No partner companies are listed yet."}</EmptyLine>
       ) : (
-        <Sheet>
+        <Sheet className="lg:max-h-[640px] lg:overflow-y-auto">
           {recs.map(({ company: c, ...fit }) => {
             const asks = Object.entries(c.competency_requirements ?? {});
             const itsPostings = open.filter((p) => p.company_id === c.id);
@@ -246,51 +253,59 @@ export default async function CompaniesPage(props: PageProps) {
         </p>
       )}
 
-      <form method="get" action="/student/companies" role="search" className="flex flex-wrap items-center gap-2">
-        {tag && <input type="hidden" name="tag" value={tag} />}
-        {type && <input type="hidden" name="type" value={type} />}
-        <Input aria-label="Search companies" name="q" defaultValue={q} placeholder="Search by city, area, company, title or skill" className="min-w-0 flex-1 sm:max-w-md" />
-        <Button variant="secondary">Search</Button>
-        {q && (
-          <Link href="/student/companies" className="text-sm font-semibold text-action hover:underline">
-            Clear search
+      {/* One filter bar for the list, the postings and the map (aike, walkthrough function 6). */}
+      <form
+        method="get"
+        action="/student/companies"
+        role="search"
+        className="grid gap-2 rounded-[8px] border border-border bg-white p-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_13rem_11rem_auto] lg:items-center"
+      >
+        <Input aria-label="Search companies" name="q" defaultValue={q} placeholder="Search by city, company name or skill" className="min-w-0 sm:col-span-2 lg:col-span-1" />
+        <Select aria-label="Allowance" name="allow" defaultValue={allow}>
+          <option value="">Any allowance</option>
+          <option value="yes">Gives an allowance</option>
+          <option value="no">No allowance or not stated</option>
+        </Select>
+        <Select aria-label="Work setup" name="type" defaultValue={type}>
+          <option value="">Any setup</option>
+          {Object.entries(OJT_TYPE_LABEL).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v}
+            </option>
+          ))}
+        </Select>
+        <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-1">
+          <Button>Filter</Button>
+          <ClearFieldsButton />
+          <Link href="/student/companies" className={`${BUTTON_BASE} ${BUTTON.secondary}`}>
+            Show all companies
           </Link>
-        )}
+        </div>
       </form>
 
-      {companyList}
+      {/* The list and the map side by side on a laptop; stacked on a phone. */}
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+        {companyList}
+        <div className="lg:sticky lg:top-4">
+          <PageSection id="map" title="Where they are" help={filtered ? "The companies in your search or filters." : undefined}>
+            <div className="overflow-hidden rounded-[8px] border border-border bg-white p-3">
+              <PracticumMap
+                views={[{ key: "plain", label: "Map", pins: pins }]}
+                height={460}
+                emptyText={filtered ? "No company on the map matches your search or filters." : "No partner company has a location yet."}
+              />
+            </div>
+          </PageSection>
+        </div>
+      </div>
 
       <PageSection id="postings" title="Internship postings">
         {open.length === 0 ? (
           <EmptyLine>No internship postings right now. You can still ask for a letter to any company above.</EmptyLine>
         ) : (
           <>
-            {/* Filters only appear when there is something to filter. */}
-            {/* "#postings" keeps the student at the postings after Filter, not back at the top (walkthrough function 6). */}
-            <form method="get" action="/student/companies#postings" className="mb-3 grid gap-2 sm:grid-cols-3 sm:items-center">
-              {q && <input type="hidden" name="q" value={q} />}
-              <Select aria-label="Skill" name="tag" defaultValue={tag}>
-                <option value="">Any skill</option>
-                {allTags.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </Select>
-              <Select aria-label="Work setup" name="type" defaultValue={type}>
-                <option value="">Any setup</option>
-                {Object.entries(OJT_TYPE_LABEL).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </Select>
-              <div>
-                <Button variant="secondary">Filter</Button>
-              </div>
-            </form>
             {postings.length === 0 ? (
-              <EmptyLine>No postings match your filters.</EmptyLine>
+              <EmptyLine>No postings match your search or filters.</EmptyLine>
             ) : (
               <Sheet>
                 {postings.map(({ posting: p, company: c, reqs, fit }) => (
@@ -312,21 +327,6 @@ export default async function CompaniesPage(props: PageProps) {
             )}
           </>
         )}
-      </PageSection>
-
-      <PageSection id="map" title="Where they are" help={filtering ? "Only companies with a posting that matches your filter." : undefined}>
-        <div className="overflow-hidden rounded-[8px] border border-border bg-white p-3">
-          <PracticumMap
-            views={[{ key: "plain", label: "Map", pins: pins }]}
-            emptyText={
-              filtering
-                ? "No company on the map has a posting that matches your filter."
-                : q
-                  ? `No partner company on the map matches "${q}".`
-                  : "No partner company has a location yet."
-            }
-          />
-        </div>
       </PageSection>
     </>
   );

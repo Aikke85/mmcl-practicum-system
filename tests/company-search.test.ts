@@ -46,3 +46,9 @@ test("searchCompanies keeps companies that match, or that have a matching postin
   assert.deepEqual(searchCompanies(companies, postings, "").map((c) => c.id), ["c1", "c2", "c3"]);
   assert.deepEqual(searchCompanies(companies, postings, "nowhere").map((c) => c.id), []);
 });
+
+test("PRE-12: an allowance counts unless it is blank or says there is none", async () => {
+  const { givesAllowance } = await import("../lib/company-search.ts");
+  for (const yes of ["P500 a day", "₱3,000 a month", "Transport only", "Not much, 100/day"]) assert.equal(givesAllowance(yes), true, yes);
+  for (const no of [null, "", "  ", "None", "none.", "No allowance", "N/A", "na", "0", "Wala", "Unpaid"]) assert.equal(givesAllowance(no), false, String(no));
+});

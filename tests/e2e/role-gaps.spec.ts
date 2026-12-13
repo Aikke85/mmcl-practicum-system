@@ -82,7 +82,7 @@ test("DUR-22: the supervisor announces to all trainees, then to one; only they r
 test("PRE-10: typing a city in the Companies search shows only companies there", async ({ page }) => {
   await signIn(page, "student");
   await page.goto("/student/companies");
-  const list = page.getByRole("region", { name: "Companies that fit your skills" });
+  const list = page.getByRole("region", { name: "Partner companies" });
   const { data: rows } = await db.from("hte_company").select("name, city, address, industry, description").not("city", "is", null);
   // Two companies the student can see, in different cities, where the second says nothing about the first's city.
   const visible = [];
@@ -93,7 +93,7 @@ test("PRE-10: typing a city in the Companies search shows only companies there",
   test.skip(!a || !b || !city, "Needs two visible partner companies in different cities in the demo data.");
 
   await page.getByLabel("Search companies").fill(city.toUpperCase()); // case doesn't matter
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("button", { name: "Filter" }).click();
   await expect(page).toHaveURL(/[?&]q=/);
   await expect(list.getByText(a!.name as string, { exact: true })).toBeVisible();
   await expect(list.getByText(b!.name as string, { exact: true })).toHaveCount(0);

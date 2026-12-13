@@ -29,7 +29,7 @@ Settings itself stays admin-only: the coordinator gets a separate page.
 - The coordinator's **areas are the presets** (for example Software Development, Database Management, Coding).
 - On a posting, the OSPGE or the host company **picks areas from those presets** and writes **what each area means for this opening**, in its own words. For example, under Coding: "can write Python, Java or CSS". The coordinator does not write these details.
 - These replace today's free skill tags on postings (`skill_tags`, typed freely by the OSPGE).
-- The student Companies page's **skill filter** lists the coordinator's areas ("Any skill area", then each area), not the free tags.
+- ~~The student Companies page's skill filter lists the coordinator's areas.~~ **Changed by aike later the same day:** the Companies page has no skill dropdown; the student types a skill in the one search box (city, company name or skill), and the only dropdowns are allowance and setup. With ASM-6, the search should also match the area names and the posting's details per area.
 - Built **with ASM-6**, not before. Open questions 1 to 4 above still stand (question 1 now reads: who fills these in, the OSPGE only or the company supervisor too).
 
 ## Design (draft, before aike's answer)
