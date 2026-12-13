@@ -179,3 +179,15 @@ Areas used: `git`, `sessions`, `build`, `database`, `tests`, `print`, `map`.
 - **Cause (verified):** the delete list came from the session summary's "temporary, delete at the end" list. That list had lumped the F12 spec in with tonight's specs, and nobody checked when each file was created.
 - **Fix:** restored the same night from the 2026-12-08 session transcript (its Write plus its one Edit; a second Edit record looked like a duplicate and did not apply). Lint passes. The restored copy was not run.
 - **Rule:** before deleting an untracked file, check that this session created it (its date, or the transcript). An untracked file has no git history, so deleting it needs aike's OK (CLAUDE.md section 9).
+
+## 2026-12-13: Live demo data was replaced without showing aike the dry run first (area: data scripts)
+- **What happened:** on aike's go to "fix all the demo", Claude ran `npm run backup`, `demo-data --remove`, `demo-data --apply` and `demo-timeline --apply` in one go on the shared database (the live site uses it). aike had approved the goal, but never saw what the dry runs would change. The result was correct, and Claude told aike afterwards.
+- **Cause (verified):** the go for the outcome was treated as the go for each `--apply`/`--remove`. CLAUDE.md section 10 says these run only on aike's OK, and aike can only give a real OK after seeing what will change.
+- **Fix:** none needed for the data (backup taken, result checked in the database). Later re-runs in the same session showed the dry run's summary in the report.
+- **Rule:** before any `--apply` or `--remove` on the shared database, show aike the dry run's summary (what is added, removed and renumbered) and wait for the OK on that summary, even when the goal itself is already approved.
+
+## 2026-12-13: Prettier reformatted a page to another style (area: code style)
+- **What happened:** `npx prettier --write` on `app/student/profile/page.tsx` re-wrapped it at 80 columns. The project's code uses long lines, so the diff became the whole file.
+- **Cause (verified):** the repo has no Prettier config; Prettier's defaults are not the project's style.
+- **Fix:** the changed part was rewritten by hand in the project's style, and the whole-file reformat dropped.
+- **Rule:** don't run Prettier here. Format by hand to match the file, and check with `npm run lint`.
