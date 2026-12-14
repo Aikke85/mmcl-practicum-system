@@ -118,8 +118,8 @@ export default async function CoordinatorPostingsPage(props: PageProps) {
       <Flash searchParams={searchParams} />
       <Card title="Internship postings">
         <p className="mb-4 text-xs text-muted-light">
-          Students see open postings on their Companies page, but only for companies with an active MOA. Postings for all programs are managed by the
-          administrator.
+          Students see open postings on their Companies page, but only for companies with an active MOA. Postings for every program are managed by the
+          OSPGE (the administrator can too).
         </p>
         {visible.length === 0 ? (
           <Empty>No postings yet.</Empty>
