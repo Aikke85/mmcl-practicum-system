@@ -55,3 +55,28 @@ export function isDateTimeLocal(s: string) {
 export function emailProblem(email: string): string | null {
   return /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email) ? null : "Enter an email address like name@live.mcl.edu.ph.";
 }
+
+/**
+ * Settings text fields and their server-side limits, equal to each form field's maxLength in
+ * app/coordinator/settings/page.tsx (MF1, 2026-12-14; owner rule CLAUDE.md 16: server limits match the form).
+ * [form field name, label in the message, limit]
+ */
+export const SETTINGS_FIELDS = {
+  department: [["code", "Department code", 20], ["name", "Department name", 200]],
+  program: [
+    ["code", "Program code", 20], ["name", "Program name", 200], ["hours_source", "Source of the required hours", 300],
+    ["max_preferred_hte_source", "Source of the request limit", 300], ["phase_lock_source", "Source of the phase lock", 300],
+  ],
+  term: [["name", "Term name", 80]],
+  stage: [
+    ["title", "Title", 200], ["code", "Code", 40], ["responsible", "Responsible", 150], ["description", "Description", 500],
+    ["source", "Source", 300], ["verification", "Verification", 200],
+  ],
+  criterion: [["section", "The section", 120], ["label", "The criterion", 300], ["source", "Source", 300]],
+  assessment: [["title", "Assessment title", 200], ["source", "Source of the items", 300]],
+} as const satisfies Record<string, readonly (readonly [string, string, number])[]>;
+
+/** The first Settings field of this form that is over its limit, as a message; null when all fit. */
+export function settingsTooLong(kind: keyof typeof SETTINGS_FIELDS, value: (field: string) => string | null | undefined): string | null {
+  return tooLongProblem(SETTINGS_FIELDS[kind].map(([name, label, max]) => [label, value(name), max]));
+}

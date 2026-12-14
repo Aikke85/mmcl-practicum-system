@@ -8,7 +8,7 @@ import { CLUSTERS, PHASE_LABEL, STATUSES, STATUS_LABEL } from "@/lib/constants";
 import { blockersText, statusBlockers, stepLocks } from "@/lib/phases";
 import { back as backPath, check, done, fail, num, optional, str } from "@/lib/flash";
 import { AUTO_KEYS, ensureCurrentPlacement, ensurePlacementsForTerm, getCurrentTerm, loadPlacementBundle, missingRequirements } from "@/lib/practicum";
-import { emailProblem, isCalendarDate, isDateTimeLocal, taken, termDatesProblem, tooLongProblem, wholeNumberProblem } from "@/lib/settings-rules";
+import { emailProblem, isCalendarDate, isDateTimeLocal, settingsTooLong, taken, termDatesProblem, tooLongProblem, wholeNumberProblem } from "@/lib/settings-rules";
 import { randomUUID } from "node:crypto";
 import { encryptBytes } from "@/lib/crypto";
 import { readUpload } from "@/lib/files";
@@ -799,6 +799,9 @@ export async function saveDepartment(form: FormData) {
   const id = optional(form, "id");
   const row = { name: str(form, "name"), code: str(form, "code").toUpperCase() };
   if (!row.name || !row.code) fail(back, "Department name and code are required.");
+  // Server limits match the form (MF1, 2026-12-14; CLAUDE.md 16).
+  const longDept = settingsTooLong("department", (f) => optional(form, f));
+  if (longDept) fail(back, longDept);
   // Ad1: one department per code (case and spaces ignored), also when an existing one is renamed.
   const { data: others } = await db().from("department").select("department_id, code");
   if (taken(row.code, (others ?? []).map((d) => ({ id: d.department_id as string, value: d.code as string })), id))
@@ -826,6 +829,8 @@ export async function saveProgram(form: FormData) {
     phase_lock_source: optional(form, "phase_lock_source"),
   };
   if (!row.code || !row.name || !row.department_id) fail(back, "Program code, name and department are required.");
+  const longProgram = settingsTooLong("program", (f) => optional(form, f)); // MF1
+  if (longProgram) fail(back, longProgram);
   // Ad3, Ad4: plain messages instead of the database's own; the limits only keep the numbers storable.
   const numberProblem =
     wholeNumberProblem(row.required_hours, "Required hours", 0, 10000) ?? wholeNumberProblem(row.max_preferred_hte, "Max open endorsement requests", 1, 50, false);
@@ -849,6 +854,8 @@ export async function saveTerm(form: FormData) {
   const back = "/coordinator/settings";
   const name = str(form, "name");
   if (!name) fail(back, "Term name is required.");
+  const longTerm = settingsTooLong("term", (f) => optional(form, f)); // MF1
+  if (longTerm) fail(back, longTerm);
   const datesProblem = termDatesProblem(optional(form, "starts_on"), optional(form, "ends_on"));
   if (datesProblem) fail(back, datesProblem);
   // Ad5: the database only refuses the exact same name; "ay 2026-2027 term 2" is the same term.
@@ -915,6 +922,8 @@ export async function saveStage(form: FormData) {
     active: str(form, "active") !== "0",
   };
   if (!row.stage_name) fail(back, "Title is required.");
+  const longStage = settingsTooLong("stage", (f) => optional(form, f)); // MF1
+  if (longStage) fail(back, longStage);
   // Ad3, Ad6: plain messages, and only the "Done when" choices the form offers.
   const orderProblem = wholeNumberProblem(num(form, "sort"), "Order", 0, 9999);
   if (orderProblem) fail(back, orderProblem);
@@ -937,9 +946,9 @@ export async function saveCriterion(form: FormData) {
   if (kind !== "performance" && kind !== "host") fail(back, "Choose the evaluation type.");
   const row = { kind, section: optional(form, "section"), label: str(form, "label"), sort: num(form, "sort") ?? 0, source: optional(form, "source"), active: str(form, "active") !== "0" };
   if (!row.label) fail(back, "Criterion text is required.");
-  // Server limits match the form (CLAUDE.md 16).
-  if ((row.section ?? "").length > 120) fail(back, "The section must be 120 characters or fewer.");
-  if (row.label.length > 300) fail(back, "The criterion must be 300 characters or fewer.");
+  // Server limits match the form (CLAUDE.md 16); the source too since MF1 (2026-12-14).
+  const longCriterion = settingsTooLong("criterion", (f) => optional(form, f));
+  if (longCriterion) fail(back, longCriterion);
   const orderProblem = wholeNumberProblem(num(form, "sort"), "Sort order", 0, 9999); // Ad3
   if (orderProblem) fail(back, orderProblem);
   const { error } = id ? await db().from("evaluation_criterion").update(row).eq("criterion_id", id) : await db().from("evaluation_criterion").insert(row);
@@ -965,6 +974,8 @@ export async function saveAssessment(form: FormData) {
     items.push({ id: `i${++n}`, cluster, prompt });
   }
   if (!items.length) fail(back, "Add at least one item.");
+  const longAssessment = settingsTooLong("assessment", (f) => optional(form, f)); // MF1
+  if (longAssessment) fail(back, longAssessment);
   const { data: program } = await db().from("program").select("program_id").eq("program_id", programId).maybeSingle();
   if (!program) fail(back, "That program no longer exists."); // Ad3
   const criteria = { items, source: optional(form, "source") };
