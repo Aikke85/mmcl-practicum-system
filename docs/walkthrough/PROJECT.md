@@ -105,3 +105,7 @@ About half the findings were mechanical and could have been caught before aike l
 - One question at a time worked; holding the Decide questions to the end of a review saved round trips.
 - A commit per function kept each push small and easy to check on Vercel.
 - The browser pane cannot fetch other local ports or open app pages in a frame: check pages one by one.
+
+From walking Student 7 (Endorsements), 2026-12-13:
+- **A handoff fans out further than the six demo accounts.** A request notifies every coordinator of the program and every admin, and the walk's sender may be another demo student (Andrea). The first cleanup counted only the six accounts in `ACCOUNTS`, so it would have left notices behind while reporting 0. Fixed before any notice was sent: cleanup now covers every synthetic account (`SYNTHETIC_EMAIL` in `handoff.ts`; all 49 accounts in the database match it, checked 2026-12-13). Rule: before proving a handoff, list *every* receiver from the code, and check the cleanup reaches each of them.
+- **Finding fields in a test.** `Field` wraps the input in its `<label>`, so a select's accessible name includes its chosen option ("Company Choose a company") and `getByLabel(…, { exact: true })` never matches: use `[name="…"]`. `PageSection` puts its id on the heading, not the section: use `getByRole("region", { name: "<title>" })`. Give handoff tests `actionTimeout: 15_000`, so a stuck step names itself instead of waiting four minutes. (The first runs failed on these before anything was left behind; cleanup in `finally` held each time.)

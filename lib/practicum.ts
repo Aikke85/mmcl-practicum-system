@@ -16,6 +16,7 @@ import {
 } from "@/lib/db";
 import { requirementStates, stagesForProgram, type RequirementState } from "@/lib/requirements";
 import { finishedStudentIds, studentsNeedingPlacement } from "@/lib/term-placements";
+import { requestReceivers } from "@/lib/receivers";
 import type {
   Company,
   Endorsement,
@@ -304,6 +305,16 @@ export async function staffUserIdsFor(programId: string | null) {
     db().from("users").select("user_id").eq("role", "admin").eq("status", "active"),
   ]);
   return [...(coordinators ?? []), ...(admins ?? [])].map((r: { user_id: string }) => r.user_id);
+}
+
+/** users.user_id of who a notice about one program's student reaches: the program's coordinators, or every admin when it has none (rule in lib/receivers.ts; aike 2026-12-14, walks D1, D2/D4/D6). */
+export async function programNoticeReceivers(programId: string | null) {
+  const [{ data: coordinators }, { data: admins }] = await Promise.all([
+    programId ? db().from("practicum_coordinator").select("user_id").eq("program_id", programId) : Promise.resolve({ data: [] }),
+    db().from("users").select("user_id").eq("role", "admin").eq("status", "active"),
+  ]);
+  const ids = (rows: { user_id: string }[] | null) => (rows ?? []).map((r) => r.user_id);
+  return requestReceivers(ids(coordinators), ids(admins));
 }
 
 export { getProfile };

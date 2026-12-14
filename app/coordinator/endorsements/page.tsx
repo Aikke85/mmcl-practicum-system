@@ -96,14 +96,14 @@ export default async function CoordinatorEndorsementsPage(props: PageProps) {
                   <Td className="font-medium text-ink">
                     {r.student.full_name} → {e.company_name}
                   </Td>
-                  <Td>{e.reference_no}</Td>
-                  <Td>{formatDate(e.issued_at)}</Td>
+                  <Td className="whitespace-nowrap">{e.reference_no}</Td>
+                  <Td className="whitespace-nowrap">{formatDate(e.issued_at)}</Td>
                   <Td>
                     {/* A letter still waiting for the company's answer is the only state worth a pill. */}
                     {e.status === "issued" ? <Pill tone={tone}>Waiting for the company</Pill> : <StatusText tone={tone}>{label}</StatusText>}
                   </Td>
                   <Td>
-                    <Link href={`/endorsement/${e.id}`} target="_blank" className="inline-flex min-h-6 items-center text-xs font-semibold text-action">
+                    <Link href={`/endorsement/${e.id}`} target="_blank" className="inline-flex min-h-6 items-center whitespace-nowrap text-xs font-semibold text-action">
                       View letter
                     </Link>
                   </Td>

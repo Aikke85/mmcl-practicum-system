@@ -348,7 +348,10 @@ for (const [email, who] of [["2099bstudent@live.mcl.edu.ph", "Bea"], ["2099estud
       add([adviser], e.date_rated, `Performance evaluation submitted for ${name}`, null, `/faculty/students/${P}`);
       add(staff, e.date_rated, `Performance evaluation submitted for ${name}`, null, `/coordinator/students/${P}`);
     }
-    for (const e of of(hostEvals, p)) add([adviser, ...staff], e.created_at, `${name} submitted the host evaluation`);
+    for (const e of of(hostEvals, p)) {
+      add([adviser], e.created_at, `${name} submitted the host evaluation`, null, `/faculty/students/${P}`);
+      add(staff, e.created_at, `${name} submitted the host evaluation`, null, `/coordinator/students/${P}`);
+    }
     if (p.adviser_eval && p.adviser_eval_at) add(staff, p.adviser_eval_at, `Adviser evaluation for ${name}: ${p.adviser_eval}`, null, `/coordinator/students/${P}`);
     for (const g of of(grades, p)) add([s.user_id], g.date_encoded, `Your practicum grade was encoded: ${g.letter_grade}`, null, "/student");
   }

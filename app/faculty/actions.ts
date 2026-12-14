@@ -7,7 +7,7 @@ import { announce, audit, notify } from "@/lib/audit";
 import { encryptBytes } from "@/lib/crypto";
 import { readUpload } from "@/lib/files";
 import { check, done, fail, formatDate, optional, str } from "@/lib/flash";
-import { getCurrentTerm, staffUserIdsFor } from "@/lib/practicum";
+import { getCurrentTerm, programNoticeReceivers } from "@/lib/practicum";
 import { todayManila } from "@/lib/time";
 import { isCalendarDate, tooLongProblem } from "@/lib/settings-rules";
 import type { Placement, Profile } from "@/lib/types";
@@ -125,7 +125,7 @@ export async function submitAdviserEvaluation(form: FormData) {
     .eq("placement_id", placement.id);
   check(saved, back);
   await audit(me, "adviser_evaluation.submit", "placement", placement.id, { result });
-  await notify(await staffUserIdsFor(student.program_id), `Adviser evaluation for ${student.full_name}: ${result}`, undefined, `/coordinator/students/${placement.id}`);
+  await notify(await programNoticeReceivers(student.program_id), `Adviser evaluation for ${student.full_name}: ${result}`, undefined, `/coordinator/students/${placement.id}`);
   done(back, "Evaluation submitted to the coordinator.");
 }
 

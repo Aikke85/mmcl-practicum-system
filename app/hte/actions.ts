@@ -4,13 +4,13 @@ import { db, getCompany, getPlacement, listCriteria, profilesByEntity, queryPlac
 import { requireRole } from "@/lib/auth";
 import { announce, audit, notify } from "@/lib/audit";
 import { check, done, fail, formatDate, num, optional, str } from "@/lib/flash";
-import { getCurrentTerm, staffUserIdsFor } from "@/lib/practicum";
+import { getCurrentTerm, programNoticeReceivers } from "@/lib/practicum";
 import { todayManila } from "@/lib/time";
 import { isCalendarDate, tooLongProblem } from "@/lib/settings-rules";
 import type { Placement, Profile } from "@/lib/types";
 import type { FormState } from "@/lib/form-state";
 import { validate } from "@/lib/validate";
-import { supervisorReviewSchema } from "@/lib/schemas";
+import { supervisorDayReviewSchema, supervisorReviewSchema } from "@/lib/schemas";
 
 async function supervisorPlacement(placementId: string, back: string): Promise<{ me: Profile; placement: Placement; student: Profile; adviserUserId: string | null }> {
   const me = await requireRole("hte");
@@ -57,7 +57,7 @@ export async function confirmAcceptance(form: FormData) {
   const company = (await getCompany(me.company_id))?.name ?? "The company";
   await notify([student.id], `${company} confirmed your acceptance`, undefined, "/student");
   await notify([adviserUserId], `${company} confirmed the acceptance of ${student.full_name}`, undefined, `/faculty/students/${placement.id}`);
-  await notify(await staffUserIdsFor(student.program_id), `${company} confirmed the acceptance of ${student.full_name}`, undefined, `/coordinator/students/${placement.id}`);
+  await notify(await programNoticeReceivers(student.program_id), `${company} confirmed the acceptance of ${student.full_name}`, undefined, `/coordinator/students/${placement.id}`);
   done("/hte", `Acceptance of ${student.full_name} confirmed.`);
 }
 
@@ -97,6 +97,9 @@ export async function reviewTimeRecord(form: FormData) {
   const reason = optional(form, "reason");
   // Owner decision C1 (2026-11-16): a rejection must say why.
   if (decision === "rejected" && !reason) fail(back, "Give a reason for rejecting this day, so the student knows what to fix.");
+  // Same limit as the form's reason field (HF3, 2026-12-14).
+  const longReason = tooLongProblem([["The reason", reason, 300]]);
+  if (longReason) fail(back, longReason);
 
   const { data: row } = await db().from("dtr").select("date").eq("dtr_id", id).eq("placement_id", placement.id).maybeSingle();
   if (!row) fail(back, "That time record was not found.");
@@ -219,7 +222,7 @@ export async function verifyJournal(form: FormData) {
  */
 export async function reviewDayForm(_prev: FormState, form: FormData): Promise<FormState> {
   await requireRole("hte");
-  const checked = validate(supervisorReviewSchema, form);
+  const checked = validate(supervisorDayReviewSchema, form);
   if (checked.state) return checked.state;
   await reviewTimeRecord(form);
   return {};
@@ -259,6 +262,6 @@ export async function submitPerformanceEvaluation(form: FormData) {
   const title = `Performance evaluation submitted for ${student.full_name}`;
   const body = `Average ${average.toFixed(2)} / 5`;
   await notify([adviserUserId], title, body, `/faculty/students/${placement.id}`);
-  await notify(await staffUserIdsFor(student.program_id), title, body, `/coordinator/students/${placement.id}`);
+  await notify(await programNoticeReceivers(student.program_id), title, body, `/coordinator/students/${placement.id}`);
   done(back, "Performance evaluation submitted. The adviser and coordinator can see it now.");
 }

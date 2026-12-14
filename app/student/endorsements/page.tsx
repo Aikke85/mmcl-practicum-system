@@ -7,6 +7,7 @@ import { formatDate, type PageProps } from "@/lib/flash";
 import { ENDORSEMENT_LABEL } from "@/lib/constants";
 import { reportEndorsementOutcome, requestEndorsement, withdrawEndorsement } from "@/app/student/actions";
 import { listCompanies } from "@/lib/db";
+import { slotsFullMessage } from "@/lib/endorsement-slots";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,11 @@ export default async function StudentEndorsementsPage(props: PageProps) {
   const companies = (await listCompanies()).filter((c) => c.moa_status === "active").map((c) => ({ id: c.id, name: c.name, location: [c.address, c.city].filter(Boolean).join(", "), contact_person: c.contact_person, contact_position: c.contact_position }));
   const preselect = searchParams?.company ?? "";
   const limit = bundle.program?.max_preferred_hte ?? 3;
-  const open = bundle.endorsements.filter((e) => e.status === "requested" || e.status === "issued").length;
+  const requested = bundle.endorsements.filter((e) => e.status === "requested").length;
+  const issued = bundle.endorsements.filter((e) => e.status === "issued").length;
+  const open = requested + issued;
+  // F1 (walk Student 7, 2026-12-14): at the limit the form can't be used, so it gives way to how to free a slot.
+  const full = slotsFullMessage({ requested, issued, limit });
   const placedAt = bundle.company?.name ?? null;
   // PRE-14 (aike, 2026-12-13): once placed, the form is greyed out until the coordinator opens it again.
   const locked = Boolean(placedAt) && !bundle.placement.new_endorsement_allowed;
@@ -111,6 +116,11 @@ export default async function StudentEndorsementsPage(props: PageProps) {
             </summary>
             <div className="mt-3">{form}</div>
           </details>
+        </>
+      ) : full ? (
+        <>
+          <p className="border-l-4 border-warn bg-white px-4 py-3 text-sm text-ink">{full}</p>
+          {history}
         </>
       ) : (
         <>

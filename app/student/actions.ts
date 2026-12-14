@@ -7,7 +7,7 @@ import { requireRole } from "@/lib/auth";
 import { audit, notify } from "@/lib/audit";
 import { encryptBytes, sealOptional, sealText } from "@/lib/crypto";
 import { check, done, fail, formatDate, num, optional, str } from "@/lib/flash";
-import { ensureCurrentPlacement, loadPlacementBundle, staffUserIdsFor } from "@/lib/practicum";
+import { ensureCurrentPlacement, loadPlacementBundle, programNoticeReceivers } from "@/lib/practicum";
 import { stepLocks } from "@/lib/phases";
 import { PHASE_LABEL } from "@/lib/constants";
 import { getAssessmentForProgram, recommend, getLatestAssessment, listRetakes } from "@/lib/recommend";
@@ -163,7 +163,7 @@ export async function requestEndorsement(_prev: FormState, form: FormData): Prom
     .single();
   if (error) return error.code === "23505" ? fieldError(form, "choice", "You already have an open request for this company") : formError(form, `Could not send the request: ${error.message}`);
   await audit(me, "endorsement.request", "student_hte_preference", created?.preference_id);
-  await notify(await staffUserIdsFor(me.program_id), `Endorsement request from ${me.full_name}`, typedName || undefined, "/coordinator/endorsements");
+  await notify(await programNoticeReceivers(me.program_id), `Endorsement request from ${me.full_name}`, typedName || undefined, "/coordinator/endorsements");
   done(back, "Endorsement request sent to your coordinator.");
 }
 
@@ -202,7 +202,7 @@ export async function reportEndorsementOutcome(form: FormData) {
   const company = await getCompany(e.hte_id);
   await audit(me, `endorsement.${outcome}`, "student_hte_preference", id);
   await notify(
-    await staffUserIdsFor(me.program_id),
+    await programNoticeReceivers(me.program_id),
     outcome === "accepted" ? `${me.full_name} was accepted by ${company?.name}` : `${me.full_name} was not accepted by ${company?.name}`,
     undefined,
     `/coordinator/students/${placement.id}`,
@@ -272,7 +272,7 @@ export async function uploadSubmission(_prev: FormState, form: FormData): Promis
     return formError(form, insertError.code === "23505" ? "That file was already uploaded. Refresh the page to see it." : `Could not save the upload: ${insertError.message}`);
   }
   await audit(me, "submission.upload", "student_stage_submission", created?.submission_id, { requirement: stage.title });
-  await notify(await staffUserIdsFor(me.program_id), `${me.full_name} submitted ${stage.title}`, undefined, "/coordinator/requirements");
+  await notify(await programNoticeReceivers(me.program_id), `${me.full_name} submitted ${stage.title}`, undefined, "/coordinator/requirements");
   revalidatePath(back);
   done(back, `${stage.title} uploaded and waiting for review.`);
 }
@@ -401,6 +401,9 @@ export async function submitHostEvaluation(form: FormData) {
   if (error) fail(back, error.message);
   const ids = await assignedUserIds(placement);
   await audit(me, "evaluation.host", "placement", placement.id, { average });
-  await notify([ids.adviser, ...(await staffUserIdsFor(me.program_id))], `${me.full_name} submitted the host evaluation`);
+  // Student walk F3 (2026-12-14): link each role to the student, where the rating shows.
+  const title = `${me.full_name} submitted the host evaluation`;
+  await notify([ids.adviser], title, undefined, `/faculty/students/${placement.id}`);
+  await notify(await programNoticeReceivers(me.program_id), title, undefined, `/coordinator/students/${placement.id}`);
   done(back, "Thank you. Your rating was saved.");
 }

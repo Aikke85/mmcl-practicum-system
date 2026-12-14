@@ -21,22 +21,33 @@ export async function startHandoff(): Promise<string> {
 
 let ids: string[] | undefined;
 
-/** user_id of the six demo accounts; cleanup never touches anyone else. */
+/** A synthetic account by its email: students and staff 2099…@live.mcl.edu.ph, company supervisors …@example.com. */
+export const SYNTHETIC_EMAIL = /^2099.*@live\.mcl\.edu\.ph$|@example\.com$/i;
+
+/**
+ * user_id of every synthetic account. Not only the six in ACCOUNTS: a handoff notifies all of a program's
+ * staff and other demo students (found walking Student 7, 2026-12-13). Cleanup never touches anyone else.
+ */
 export async function demoUserIds(): Promise<string[]> {
   if (ids) return ids;
-  const { data, error } = await db.from("users").select("user_id, email").in("email", Object.values(ACCOUNTS));
+  const { data, error } = await db.from("users").select("user_id, email");
   if (error) throw new Error(`Could not read the demo users: ${error.message}`);
-  const found = (data ?? []).map((u) => u.user_id as string);
-  if (found.length !== Object.keys(ACCOUNTS).length) throw new Error(`Expected ${Object.keys(ACCOUNTS).length} demo users, found ${found.length}.`);
+  const found = (data ?? []).filter((u) => SYNTHETIC_EMAIL.test(String(u.email))).map((u) => u.user_id as string);
+  const { data: six } = await db.from("users").select("user_id").in("email", Object.values(ACCOUNTS));
+  if ((six ?? []).length !== Object.keys(ACCOUNTS).length || !(six ?? []).every((u) => found.includes(u.user_id as string))) {
+    throw new Error("The six demo accounts in ACCOUNTS are not all synthetic accounts.");
+  }
   ids = found;
   return ids;
 }
 
 /** Signs out (clears the session) and signs in as another demo account, saying which. */
-export async function actAs(page: Page, role: Role): Promise<void> {
-  console.log(`Signing in as the ${role} demo account (${ACCOUNTS[role]})`);
+export async function actAs(page: Page, who: Role | string): Promise<void> {
+  const email = ACCOUNTS[who as Role] ?? who;
+  if (!SYNTHETIC_EMAIL.test(email)) throw new Error(`${email} is not a synthetic demo account.`);
+  console.log(`Signing in as ${who in ACCOUNTS ? `the ${who} demo account` : "demo account"} (${email})`);
   await page.context().clearCookies();
-  await signIn(page, role);
+  await signIn(page, email);
 }
 
 function testNotices(userIds: string[], since: string) {

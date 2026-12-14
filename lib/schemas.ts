@@ -54,11 +54,16 @@ export const endorsementSchema = z
   });
 
 /** Company supervisor: approve or reject one day or one journal. A rejection needs a reason (C1). */
-export const supervisorReviewSchema = z
-  .object({
-    decision: z.enum(["approved", "rejected"], { errorMap: () => ({ message: "Choose approve or reject" }) }),
-    reason: z.preprocess(blankToUndefined, z.string().max(500, "The reason must be 500 characters or fewer").optional()),
-  })
-  .superRefine((v, ctx) => {
-    if (v.decision === "rejected" && !v.reason) ctx.addIssue({ code: "custom", path: ["reason"], message: "Enter a reason, so the trainee knows what to fix" });
-  });
+const reviewSchema = (max: number) =>
+  z
+    .object({
+      decision: z.enum(["approved", "rejected"], { errorMap: () => ({ message: "Choose approve or reject" }) }),
+      reason: z.preprocess(blankToUndefined, z.string().max(max, `The reason must be ${max} characters or fewer`).optional()),
+    })
+    .superRefine((v, ctx) => {
+      if (v.decision === "rejected" && !v.reason) ctx.addIssue({ code: "custom", path: ["reason"], message: "Enter a reason, so the trainee knows what to fix" });
+    });
+/** A weekly journal's review: the reason field allows 500. */
+export const supervisorReviewSchema = reviewSchema(500);
+/** One day's review: the form allows 300, so the server does too (HF3, 2026-12-14; CLAUDE.md 16). */
+export const supervisorDayReviewSchema = reviewSchema(300);
