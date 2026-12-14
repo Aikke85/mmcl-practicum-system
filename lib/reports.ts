@@ -2,6 +2,8 @@ import { db, listCompanies, listCriteria, listEvaluations, mapTimeRecord, mapVis
 import { consolidateRatings, studentRatingSummary, type CompanyRating, type StudentRating } from "@/lib/company-ratings";
 import { listPlacements, type PlacementRow } from "@/lib/lists";
 import { ENDORSE_NEXT_BATCH, MOA_LABEL, OJT_TYPE_LABEL, STATUS_LABEL, VISIT_MODE_LABEL } from "@/lib/constants";
+import { endorsementMarks } from "@/lib/endorsement-marks";
+import { getCurrentTerm } from "@/lib/practicum";
 import type { Company } from "@/lib/types";
 
 /** Student Internship Program (SIP) report rows for a term. */
@@ -54,13 +56,19 @@ export type CompanyStats = {
   comments: string[];
 };
 
-/** Consolidated host ratings, supervisor ratings and adviser endorsements per company (all terms). */
+/**
+ * Consolidated host ratings and supervisor ratings per company (all terms), and the adviser
+ * endorsement: one mark per student this term, from the adviser's latest visit (CD1, 2026-12-14).
+ */
 export async function companyStats(): Promise<CompanyStats[]> {
-  const [companies, { data: placements }, { data: visits }] = await Promise.all([
+  const [companies, { data: placements }, { data: visits }, term] = await Promise.all([
     listCompanies(),
-    db().from("placement").select("placement_id, hte_id"),
+    db().from("placement").select("placement_id, hte_id, term_id"),
     db().from("progress_report").select("*"),
+    getCurrentTerm(),
   ]);
+  const termPlacementIds = (companyId: string) =>
+    (placements ?? []).filter((p) => p.hte_id === companyId && term && p.term_id === term.id).map((p) => p.placement_id as string);
   const companyOf = new Map((placements ?? []).map((p) => [p.placement_id as string, p.hte_id as string | null]));
   const evals = await listEvaluations(Array.from(companyOf.keys()));
   const allVisits = (visits ?? []).map(mapVisit);
@@ -70,14 +78,15 @@ export async function companyStats(): Promise<CompanyStats[]> {
     const perf = ev.filter((e) => e.kind === "performance");
     const vs = allVisits.filter((v) => companyOf.get(v.placement_id) === company.id);
     const avg = (list: typeof ev) => (list.length ? list.reduce((s, e) => s + e.average, 0) / list.length : null);
+    const marks = endorsementMarks(termPlacementIds(company.id), vs);
     return {
       company,
       trainees: (placements ?? []).filter((p) => p.hte_id === company.id).length,
       hostAverage: avg(host),
       hostCount: host.length,
       performanceAverage: avg(perf),
-      endorseYes: vs.filter((v) => v.endorse_next_batch === "yes").length,
-      endorseNo: vs.filter((v) => v.endorse_next_batch === "no").length,
+      endorseYes: marks.yes,
+      endorseNo: marks.no,
       comments: [...host.map((e) => e.comments), ...vs.map((v) => v.company_strengths)].filter((c): c is string => Boolean(c)),
     };
   });

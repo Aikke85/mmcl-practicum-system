@@ -104,7 +104,8 @@ export default async function AuditPage(props: PageProps) {
                 <Td className="text-xs text-muted">
                   {detailsText(row.details) ? (
                     // td ignores max-width in an auto-layout table, so the truncation lives on an inner span.
-                    <span className="inline-block max-w-[220px] truncate align-bottom sm:max-w-[260px]" title={detailsText(row.details)}>
+                    // On a phone (cards) the line wraps instead of being cut (CF1, 2026-12-14).
+                    <span className="block break-words sm:inline-block sm:max-w-[260px] sm:truncate sm:align-bottom" title={detailsText(row.details)}>
                       {detailsText(row.details)}
                     </span>
                   ) : (

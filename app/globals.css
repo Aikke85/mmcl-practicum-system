@@ -51,6 +51,9 @@ body {
     margin-top: 0.625rem;
   }
   .rtable tbody > tr > td {
+    /* Each row holds its own floated label, so a two-line label doesn't push the next row's label
+       aside and squeeze its value (CF3, 2026-12-14: "Supervisor rating of / students"). */
+    display: flow-root;
     padding: 0.2rem 0;
     text-align: right;
     overflow-wrap: anywhere;
