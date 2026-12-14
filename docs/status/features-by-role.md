@@ -134,6 +134,6 @@ Has everything the coordinator has, for every program, plus:
 | Role check on every page and action | ✅ | `lib/auth.ts`, `lib/access.ts`. Tested per role 2026-11-10. |
 | Row-level security (public key reads nothing) | ✅ | Migration 007, deny-by-default. |
 | Encrypted files with tamper check | ✅ | `lib/crypto.ts`. `npm test` 34/34 pass (2026-11-20; includes the encryption tamper tests). One real tamper detection in the audit log (2026-10-05). |
-| In-app notifications | ✅ | 44 in the live database. |
+| In-app notifications | ✅ | 44 in the live database. 2026-12-14: notices about a program's student go to its coordinators only (every active admin only when the program has none; aike, `programNoticeReceivers`). Student, adviser and supervisor read them under the bell (pop-up plus "See all updates": `/student/updates`, `/faculty/updates`, `/hte/updates`); no role's menu repeats the unread count. |
 | School look (Montserrat, MCL navy/red) | ✅ | 2026-11-12, `docs/changes/2026-11-12-school-design.md`. |
 | Messages | ⏸ Off | One switch in `lib/constants.ts`; data kept. |

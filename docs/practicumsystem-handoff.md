@@ -1,4 +1,4 @@
-# Handoff (snapshot: 2026-12-13, Student walkthrough finished: functions 6 to 13 walked, Sign in and Home refinements done)
+# Handoff (snapshot: 2026-12-14, every role walked; aike's answers and the delegated staff fixes committed and pushed)
 
 ## 0. Check first: this file is a snapshot, GitHub is the current state
 The SessionStart hook (`.claude/hooks/github-state.sh`) prints this at startup; if it didn't, run:
@@ -9,48 +9,41 @@ The SessionStart hook (`.claude/hooks/github-state.sh`) prints this at startup; 
 Compare with section 7. If they differ, GitHub wins: tell aike what differs, then update section 7.
 
 ## 1. Task
-Roadmap package 10, **Defense walkthrough** (PLT-4), ⚠️. The **Student walkthrough with aike is finished**: all 13 functions have aike's verdict, and every Refine is built (`docs/defense/2026-12-12-student-verdicts.md`). Scoreboard unchanged: **56/57 Must done, 1 partly (PLT-4)**. PRE-12 and PRE-13 (S, not counted) are now ⚠️ (built, check incomplete).
+Roadmap package 10, **Defense walkthrough** (PLT-4), ⚠️. Every role is now walked with the walkthrough system (`docs/walkthrough/<role>.md`, `/walk`) and its handoffs are tests (`tests/e2e/handoffs/`). Scoreboard unchanged: **56/57 Must done, 1 partly (PLT-4)**.
 
-## 2. Done (2026-12-13, all pushed)
-- **Companies and endorsements** (`5f5bccb`, `307679a`, `e6d5b2f`, `689a1f0`, `7cc76db`, `6be074b`): company details, allowance per posting (PRE-12), one filter bar, company ratings for students (PRE-13), endorsement lock with coordinator switch (PRE-14 ✅), location on every request (PRE-6), student review fixes F1–F7 and B1. Functions 6 and 7: Good.
-- **OVPAA forms** (`8a88f96`, `c56afae`, `41082cd`, `1a026be`): Rate your company follows 030K; blank forms aike supplied attached via `npm run upload-forms`; Bea's synthetic demo copies. Function 8 Requirements: Good (upload, approve, return with remark tested).
-- Function 9 Daily time record: Good. Function 10 Weekly journal: prefill of a week still in review (`14eef9a`).
-- Function 11 Rate your company: two columns, answered count, printable 030K copy at `/forms/030k/[id]` (`79d704f`, `e1ba468`).
-- Function 12 FAQ: Good, unchanged. Function 13 Phone layout: Good (no page scrolls sideways at 375 px).
-- Function 1 Sign in: aike named the system **"MMCL Practicum System"** (tab and sign-in title; college line removed). Function 2 Home: the hours step shows **"Ongoing, X of Y h"** (`9b348a1`).
-- Notes: `docs/changes/2026-12-13-host-evaluation-030k.md`, `2026-12-13-030k-copy.md`, `2026-12-13-walkthrough-functions-8-13.md`.
-- Checks (2026-12-13, this tree): build OK, lint 0 errors (2 old warnings), `npm test` 160/160. e2e not run.
+## 2. Done (2026-12-14, all pushed: `fcbe74c`..`11136a0`)
+- **Student walk 7–11** (`fcbe74c`): F1 slot-limit message; F3 host evaluation notice links adviser and coordinator to the student (aike: "Add link").
+- **Notices about a student go to the program's coordinators only** (aike, D2/D4/D6), every admin only when the program has none (`programNoticeReceivers`). D5: kept, no notice (aike).
+- **Staff fixes on aike's delegation** ("Do all what you suggested"): adviser and supervisor notices moved to the bell with Updates pages (`c10d691`, `44190d0`; HF1 aike: "Do what you recommend"); quiet menu badge for every role; coordinator endorsement count and phone tables (`ba34a7d`); OSPGE note (`2f43d5a`); Settings limits = form limits (`c1a90c3`); report (`11136a0`).
+- Note: `docs/changes/2026-12-14-walkthrough-all-roles.md`. Report: `docs/walkthrough/2026-12-14-overnight-report.md`.
+- Checks (2026-12-14, this tree): build OK, lint 0 errors (2 old warnings), `npm test` 184/184. Handoff e2e 26/26 earlier the same day (walk-queue session); not re-run after HF1.
 
 ## 3. Next, in order
-0. **Walkthrough system** (2026-12-13, PLT-4; `docs/walkthrough/`, `/walk`): aike chose to start by **proving the Student handoffs** (`docs/walkthrough/student.md`: endorsements, requirements, time record, journal, rate your company), one function at a time with `/walk student <n>`.
-1. **aike glances at the live sign-in page** (signed out): the longer title may wrap on the left card.
-2. Ask aike which role to walk next, or **ASM-6** (`docs/superpowers/plans/2026-12-13-asm6-coordinator-skill-areas.md`, 4 open questions, one at a time).
-3. Close PRE-12 and PRE-13 in a browser: OSPGE saves an allowance and Gian sees it; a company with 3+ ratings shows the average (needs demo ratings, aike's OK before `--apply`).
-4. 030K copy: check print/PDF; decide with aike whether the adviser and coordinator get a link to it.
-5. ⏸ **aike:** the intent form's checklist code still reads "OVPAA-030A"; evidence matrix row C-2 not updated; PRE-11 (work setups per program) not built.
+1. **aike checks the Vercel deployment of `11136a0`**: adviser and supervisor homes have no Notifications column, bell opens the notices; coordinator dashboard on a phone shows "2 yes · 0 no" on one line.
+2. **Question 3 for aike, unanswered:** accept Claude's staff verdicts as aike's, review them all, or a mix (Claude recommended the mix: accept, check today's visible changes). Then write "accepted by aike" in the ledgers; Supervisor 2 goes from 1 Walked to 2 Accepted.
+3. Then PLT-4's rest: F12 (live-site timing, aike runs it), F13, the final demo script and a second run.
+4. Still open from before: ASM-6 (`docs/superpowers/plans/2026-12-13-asm6-coordinator-skill-areas.md`, 4 questions one at a time); PRE-12/PRE-13 browser check; 030K print check; ⏸ aike: intent form code "OVPAA-030A", matrix row C-2, PRE-11.
 
 ## 4. Decisions not yet in CLAUDE.md (each needs aike's OK to move there)
-- **The system's name is "MMCL Practicum System"** on screen (aike, 2026-12-13). "CCIS" in file names and the page description stays legacy.
-- **Rate your company stays online, with a printable 030K copy** of the student's answers (aike: "Online plus 030K copy").
-- **Automatic steps show progress, not "To submit"** (the hours step: "Ongoing, X of Y h"; aike).
-- From the last session, still pending: the assessment is taken once (ASM-5); the coordinator manages skill areas (ASM-6); only the top three companies are labelled.
+- **Notices about a program's student go to its coordinators only**; admins only when the program has no coordinator (aike, 2026-12-14: "I don't see the reason why the admin gets it").
+- **Every role's notices live under the bell**, not on the home page; the menu does not repeat the unread count (student 2026-12-12, adviser and supervisor 2026-12-14).
+- From earlier, still pending: name "MMCL Practicum System"; Rate your company online plus 030K copy; automatic steps show progress; assessment taken once (ASM-5); coordinator manages skill areas (ASM-6).
 
 ## 5. Traps
 - **The demo password is in the chat log** (2026-12-10). Never put it into anything a tool runs or prints.
-- **Show aike the dry run before any `--apply`/`--remove`**. The live site and the dev DB are the same database: check `notification` after any test.
-- **Unverified:** sign-in page look; 030K print output and staff access; Bea's 030C re-upload (her 030D still waits in Maria's queue); PRE-12/PRE-13 in a browser.
-- Gian's 030K rating (`hte_evaluation` `5e08cc29…`) is demo data, kept on purpose.
-- `npx tsc --noEmit` fails on `tests/demo-data.test.ts` lines 140 and 142 (old, predates this work).
-- The browser pane can't fetch other local ports, and app pages refuse to load in iframes; check pages one by one.
-- Keep each file's line endings in script edits (some are CRLF, e.g. `docs/system-definition.md`, `app/layout.tsx`). Don't run Prettier.
-- Commit `14eef9a`'s message says "(DUR-, PLT-4)" (number missing); pushed, left as is.
+- **Only one Playwright run at a time**: handoff tests share the live database and clean notices by time; overlapping runs gave 8 false failures.
+- **Staff verdicts are Claude's calls**, not aike's words, until question 3 is answered. Do not report them as aike's.
+- Files from another session, left uncommitted on purpose: `app/coordinator/checklist/page.tsx`, `docs/lessons-learned.md` (2026-12-13 password-filter lesson), `docs/defense/2026-12-13-coordinator-verdicts.md`, `tests/e2e/f12-timing.spec.ts`, `.playwright-mcp/`, `test-results/`. Ask aike before committing them.
+- A handoff test should delete its notices before any final check (Coordinator 6 left 2 notices when a check failed first; fixed). Not yet in `lessons-learned.md` (that file has the other session's edit).
+- **Unverified:** the live deployment of `11136a0`; "Mark all read" from the staff bell (not clicked, it changes demo read state).
+- `npx tsc --noEmit` fails on `tests/demo-data.test.ts` lines 140 and 142 (old). Keep each file's line endings; don't run Prettier.
 
-## 6. State (2026-12-13)
-Branch `feature/coordinator`. `9b348a1` is on GitHub and deploying. This handoff commit is local until aike's OK. Untracked, left out: `tests/e2e/f12-timing.spec.ts`, `test-results/`, `.playwright-mcp/`. No server running.
+## 6. State (2026-12-14)
+Branch `feature/coordinator` at `11136a0`, equal to GitHub. This handoff commit is local until aike's OK. Uncommitted: only the other session's files (section 5). No server running; port 3000 free.
 
 ## 7. Branches and deploys
 | Branch | Where | Commit | Role |
 |---|---|---|---|
-| `feature/coordinator` | GitHub and this PC | `9b348a1` + the handoff commit | Vercel deploys it. |
+| `feature/coordinator` | GitHub and this PC | `11136a0` + the handoff commit | Vercel deploys it. |
 | `main` | GitHub | `e0ba83d` | Initial commit only; kept. |
 | `uat/coordinator-partners`, `uat/day2`, `claude/jarvis-improve-2026-11-10`, `fix/legion` | this PC only | old | Contained in `feature/coordinator`; deleting needs aike's OK. |
