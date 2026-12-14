@@ -199,7 +199,8 @@ export function AppShell({
                     }`}
                   >
                     <it.icon size={17} className="shrink-0" />
-                    <span className="hidden truncate lg:inline">{it.label}</span>
+                    {/* Long labels wrap instead of being cut ("Checklist and documents"; sweep, 2026-12-13). */}
+                    <span className="hidden leading-tight lg:inline">{it.label}</span>
                     {Boolean(it.badge) && !it.quietBadge && (
                       <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-action px-1 text-[10px] font-bold text-white ring-2 ring-navy lg:static lg:ml-auto lg:ring-0">
                         {it.badge}

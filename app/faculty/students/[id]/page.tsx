@@ -43,6 +43,18 @@ export default async function FacultyStudentPage(props: PageProps & { params: Pr
     ...(placed && b.visits.length === 0 ? [{ label: "Log your first company visit", href: "#visits" }] : []),
     ...(placed && !b.placement.adviser_eval && ["completed", "not_completed"].includes(b.placement.status) ? [{ label: "Give your P / F / C evaluation", href: "#evaluation" }] : []),
   ];
+  const dayRow = (r: (typeof b.timeRecords)[number]) => (
+    <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-2.5 text-sm sm:px-5">
+      <span className="text-ink">
+        {formatDate(r.date)}
+        <span className="text-muted">
+          {" "}
+          · {r.time_in?.slice(0, 5) ?? "—"} to {r.time_out?.slice(0, 5) ?? "—"} · {r.hours % 1 ? r.hours.toFixed(1) : r.hours} h
+        </span>
+      </span>
+      <ReviewWord status={r.status} />
+    </li>
+  );
   const docsApproved = b.requirements.filter((r) => r.latest?.status === "approved").length;
   const notPlaced = (
     <p className="mb-3 rounded-[8px] border border-warn/30 bg-warn-soft px-4 py-2.5 text-sm text-warn">
@@ -147,6 +159,20 @@ export default async function FacultyStudentPage(props: PageProps & { params: Pr
         </div>
       </Section>
 
+      {/* The evaluations the P/F/C rests on come before the P/F/C form (AF3, 2026-12-14). */}
+      <Section id="evaluations" title="Evaluations">
+        <div className="grid gap-5 lg:grid-cols-2">
+          <FormSheet>
+            <h3 className="mb-2 text-sm font-bold text-ink">Company supervisor&apos;s evaluation of the student</h3>
+            <EvaluationView evaluation={b.evaluations.find((e) => e.kind === "performance")} criteria={criteria} emptyText="Not submitted yet." />
+          </FormSheet>
+          <FormSheet>
+            <h3 className="mb-2 text-sm font-bold text-ink">Student&apos;s rating of the company</h3>
+            <EvaluationView evaluation={b.evaluations.find((e) => e.kind === "host")} criteria={criteria} emptyText="Not submitted yet." />
+          </FormSheet>
+        </div>
+      </Section>
+
       <Section id="evaluation" title="Your evaluation (P / F / C)" help="Based on the company supervisor's evaluation and the student's requirements. P = Pass, F = Fail, C = Continuing.">
         <FormSheet>
           {!placed && notPlaced}
@@ -175,34 +201,19 @@ export default async function FacultyStudentPage(props: PageProps & { params: Pr
         {b.timeRecords.length === 0 ? (
           <EmptyLine>No time records yet.</EmptyLine>
         ) : (
-          <Sheet>
-            {b.timeRecords.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-2.5 text-sm sm:px-5">
-                <span className="text-ink">
-                  {formatDate(r.date)}
-                  <span className="text-muted">
-                    {" "}
-                    · {r.time_in?.slice(0, 5) ?? "—"} to {r.time_out?.slice(0, 5) ?? "—"} · {r.hours % 1 ? r.hours.toFixed(1) : r.hours} h
-                  </span>
-                </span>
-                <ReviewWord status={r.status} />
-              </li>
-            ))}
-          </Sheet>
+          <>
+            {/* The last 7 days; the rest behind Show all, so the page stays short (AF3, 2026-12-14). */}
+            <Sheet>{b.timeRecords.slice(0, 7).map(dayRow)}</Sheet>
+            {b.timeRecords.length > 7 && (
+              <details className="mt-2">
+                <summary className="cursor-pointer px-1 py-2 text-sm font-semibold text-action">
+                  Show all {b.timeRecords.length} days
+                </summary>
+                <Sheet>{b.timeRecords.slice(7).map(dayRow)}</Sheet>
+              </details>
+            )}
+          </>
         )}
-      </Section>
-
-      <Section id="evaluations" title="Evaluations">
-        <div className="grid gap-5 lg:grid-cols-2">
-          <FormSheet>
-            <h3 className="mb-2 text-sm font-bold text-ink">Company supervisor&apos;s evaluation of the student</h3>
-            <EvaluationView evaluation={b.evaluations.find((e) => e.kind === "performance")} criteria={criteria} emptyText="Not submitted yet." />
-          </FormSheet>
-          <FormSheet>
-            <h3 className="mb-2 text-sm font-bold text-ink">Student&apos;s rating of the company</h3>
-            <EvaluationView evaluation={b.evaluations.find((e) => e.kind === "host")} criteria={criteria} emptyText="Not submitted yet." />
-          </FormSheet>
-        </div>
       </Section>
 
       {/* For reaching the student: the coordinator and the adviser see these (aike, 2026-12-13). */}

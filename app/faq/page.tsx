@@ -52,7 +52,7 @@ const SECTIONS: { title: string; roles: Role[]; items: [string, string][] }[] = 
     title: "Practicum advisers",
     roles: ["faculty", "coordinator", "admin"],
     items: [
-      ["How do I log a company visit?", "Open a student from My Students and use Log a company visit. You can attach proof of the visit."],
+      ["How do I log a company visit?", "Open a student from My Students and use Log a visit under Company visits. You can attach proof of the visit."],
       ["How do I send an announcement to my advisees?", "Use Announcements. It goes to every student assigned to you this term."],
     ],
   },

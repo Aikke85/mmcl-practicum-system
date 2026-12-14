@@ -3,7 +3,6 @@ import { BUTTON, BUTTON_BASE } from "@/components/ui/button-styles";
 import { Card, StatCard } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
 import { Empty, Flash, Table, Td } from "@/components/ui/Form";
-import { Notifications } from "@/components/practicum/Notifications";
 import { StatusPill } from "@/components/practicum/Tracker";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
@@ -46,8 +45,8 @@ export default async function FacultyHome(props: PageProps) {
         <StatCard label="Evaluated (P/F/C)" value={`${rows.filter((r) => r.adviser_eval).length}/${rows.length}`} />
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-3">
-        <Card title="My students" className="lg:col-span-2">
+      {/* Notices are under the header bell, as on the student Home (AD3, 2026-12-14), so the table has the full width. */}
+      <Card title="My students">
           {rows.length === 0 ? (
             <Empty>No students are assigned to you this term.</Empty>
           ) : (
@@ -61,7 +60,7 @@ export default async function FacultyHome(props: PageProps) {
                       <p className="text-[11px] text-muted-light">{r.program?.code}</p>
                     </Td>
                     {/* This term's section (DUR-21). */}
-                    <Td>{r.section?.name ?? "—"}</Td>
+                    <Td className="whitespace-nowrap">{r.section?.name ?? "—"}</Td>
                     <Td>{r.company?.name ?? <span className="text-muted-light">Not placed</span>}</Td>
                     <Td>
                       <StatusPill status={r.status} />
@@ -81,9 +80,7 @@ export default async function FacultyHome(props: PageProps) {
               })}
             </Table>
           )}
-        </Card>
-        <Notifications userId={me.id} back="/faculty" />
-      </div>
+      </Card>
     </>
   );
 }

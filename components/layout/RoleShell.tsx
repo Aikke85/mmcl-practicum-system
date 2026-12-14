@@ -162,14 +162,15 @@ export function RoleShell({
         ? { tag: NAV.student.tag, items: studentItems(placed) }
         : NAV[role];
   const shown = MESSAGING_ENABLED ? items : items.filter((it) => it.href !== "/messages");
-  // Students see the unread count once, on the bell, not again on the Home menu item.
-  const withBadges = shown.map((it) => (it.href === items[0].href && unread ? { ...it, badge: unread, quietBadge: role === "student" } : it));
+  // Every role sees the unread count once, on the bell, not again on the home menu item
+  // (students 2026-12-12; staff XF1, 2026-12-14: it sat beside the page's own waiting count).
+  const withBadges = shown.map((it) => (it.href === items[0].href && unread ? { ...it, badge: unread, quietBadge: true } : it));
   const current =
     [...items].sort((a, b) => b.href.length - a.href.length).find((it) => pathname === it.href || pathname.startsWith(`${it.href}/`)) ??
     items[0];
 
   return (
-    <AppShell items={withBadges} roleTag={tag} title={pathname === "/student/updates" ? "Updates" : current.label} name={name} sub={sub} bellItems={bellItems}>
+    <AppShell items={withBadges} roleTag={tag} title={pathname === "/student/updates" || pathname === "/faculty/updates" || pathname === "/hte/updates" ? "Updates" : current.label} name={name} sub={sub} bellItems={bellItems}>
       {children}
     </AppShell>
   );

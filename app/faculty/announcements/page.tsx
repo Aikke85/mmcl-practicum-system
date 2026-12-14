@@ -15,7 +15,7 @@ export default async function FacultyAnnouncementsPage(props: PageProps) {
     <>
       <Flash searchParams={searchParams} />
       <Card title="Announce to my advisees">
-        <p className="mb-4 text-xs text-muted-light">Goes to every student assigned to you this term. They see it on their dashboard and get a notification.</p>
+        <p className="mb-4 text-xs text-muted-light">Goes to every student assigned to you this term. They get it as a notification under the bell.</p>
         <form action={postAdviseeAnnouncement} className="space-y-3">
           <KeepDraft id="announcement" />
           <Field label="Title">

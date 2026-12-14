@@ -282,14 +282,24 @@ function dayParts(iso: string) {
 }
 
 /** Every notice and announcement in one dated list (/student/updates, the bell's "See all updates"). */
-export function SchoolUpdates({ items, unread }: { items: Update[]; unread: number }) {
+export function SchoolUpdates({
+  items,
+  unread,
+  back = "/student/updates",
+  emptyText = "Nothing from your school yet. Announcements and updates on your documents will show here.",
+}: {
+  items: Update[];
+  unread: number;
+  back?: string;
+  emptyText?: string;
+}) {
   return (
     <>
       <div className="mb-3 flex items-center justify-between gap-2">
         <p className="text-sm text-muted">{unread ? `${unread} unread` : "All caught up"}</p>
         {unread > 0 && (
           <form action={markNotificationsRead}>
-            <input type="hidden" name="back" value="/student/updates" />
+            <input type="hidden" name="back" value={back} />
             <Button variant="secondary" pendingText="Marking…" className="min-h-11 sm:!min-h-9 !px-3 !py-1 text-xs">
               Mark all read
             </Button>
@@ -297,7 +307,7 @@ export function SchoolUpdates({ items, unread }: { items: Update[]; unread: numb
         )}
       </div>
       {items.length === 0 ? (
-        <p className="rounded-[8px] border border-border bg-white px-4 py-6 text-sm text-muted">Nothing from your school yet. Announcements and updates on your documents will show here.</p>
+        <p className="rounded-[8px] border border-border bg-white px-4 py-6 text-sm text-muted">{emptyText}</p>
       ) : (
         <ul className="divide-y divide-border rounded-[8px] border border-border bg-white">
           {items.map((u) => {
