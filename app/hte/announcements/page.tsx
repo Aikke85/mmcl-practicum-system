@@ -21,7 +21,7 @@ export default async function HteAnnouncementsPage(props: PageProps) {
       <Flash searchParams={searchParams} />
       <Card title="Announce to my trainees">
         <p className="mb-4 text-xs text-muted-light">
-          Goes to the trainees you choose. They see it on their dashboard and get a notification. They can&apos;t reply here.
+          Goes to the trainees you choose. They get it as a notification under the bell. They can&apos;t reply here.
         </p>
         <form action={postTraineeAnnouncement} className="space-y-3">
           <KeepDraft id="trainee-announcement" />

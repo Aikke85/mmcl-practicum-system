@@ -3,7 +3,6 @@ import { BUTTON, BUTTON_BASE } from "@/components/ui/button-styles";
 import { Card } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
 import { Button, Empty, Flash, Table, Td } from "@/components/ui/Form";
-import { Notifications } from "@/components/practicum/Notifications";
 import { db, getCompany, mapJournal, mapTimeRecord } from "@/lib/db";
 import { attendanceCounts } from "@/components/practicum/Attendance";
 import { requireRole } from "@/lib/auth";
@@ -41,8 +40,8 @@ export default async function HteHome(props: PageProps) {
   return (
     <>
       <Flash searchParams={searchParams} />
-      <div className="grid gap-5 lg:grid-cols-3">
-        <Card title={`My trainees${company ? ` · ${company.name}` : ""}`} className="lg:col-span-2">
+      {/* Notices are under the header bell, as on the student and adviser homes (HF1, 2026-12-14). */}
+        <Card title={`My trainees${company ? ` · ${company.name}` : ""}`}>
           {rows.length === 0 ? (
             <Empty>No trainees are assigned to you this term.</Empty>
           ) : (
@@ -87,8 +86,6 @@ export default async function HteHome(props: PageProps) {
           </>
           )}
         </Card>
-        <Notifications userId={me.id} back="/hte" />
-      </div>
     </>
   );
 }
