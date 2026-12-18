@@ -12,6 +12,7 @@
     "seed": "node --env-file=.env.local scripts/seed.mjs",
     "seed:demo": "node --env-file=.env.local scripts/seed.mjs --demo",
     "backup": "node --env-file=.env.local scripts/backup.mjs",
+    "backup-admin": "node --env-file=.env.local scripts/backup-admin.mjs",
     "uat-data": "node --env-file=.env.local scripts/uat-data.mjs",
     "demo-data": "node --experimental-strip-types --env-file=.env.local scripts/demo-data.mjs",
     "upload-forms": "node --experimental-strip-types --env-file=.env.local scripts/upload-forms.mjs",

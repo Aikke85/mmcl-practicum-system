@@ -73,8 +73,11 @@ export function AccountForm({
       <Field label="Email (login)">
         <Input type="email" name="email" required maxLength={200} />
       </Field>
-      <Field label="Temporary password" hint="At least 8 characters. Share it with the person; they can change it later.">
-        <Input name="password" required minLength={8} maxLength={72} />
+      <Field
+        label="Temporary password (optional)"
+        hint="Leave it empty: school users sign in with their MCL Microsoft account, and company supervisors with an activation code you issue from the list. A password is only for test accounts."
+      >
+        <Input name="password" minLength={8} maxLength={72} />
       </Field>
 
       {show.program && (

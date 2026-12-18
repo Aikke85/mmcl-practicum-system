@@ -165,7 +165,7 @@ async function seedReference() {
       ["performance", "Professional conduct and attendance"],
     ].map(([kind, label], i) => ({ kind, label, sort: i, source: perf }));
     // Host statements: the blank OVPAA-030K (Rev 00, May 13, 2016) aike supplied on 2026-12-13.
-    // Same list as supabase/migrations/20261213190000_host_evaluation_030k.sql.
+    // Same list as supabase/migrations/20261213072844_host_evaluation_030k.sql.
     const host = "OVPAA-030K Rev 00 (May 13, 2016), blank form supplied by aike 2026-12-13";
     const partOne = "Part I: Evaluation on practicum host company";
     const partTwo = "Part II: Evaluation on practicum training";

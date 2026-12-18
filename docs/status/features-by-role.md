@@ -129,6 +129,19 @@ Has everything the coordinator has, for every program, plus:
 
 ## Shared, every role
 
+### Sign-in (branch `claude/microsoft-login`, not merged; see `docs/changes/2026-12-18-microsoft-login.md`)
+
+| Feature | Where | Status |
+|---|---|---|
+| Sign in with Microsoft (MCL tenant and school email only), role from our records | `/login`, `app/auth/`, `lib/session.ts` | ⚠️ 2026-12-18: one real MCL sign-in reached "Not on the practicum list" (account not registered); linking a registered user not yet tested |
+| Choose a role, deactivated, not eligible pages | `/account/choose-role`, `/account/status` | ⚠️ 2026-12-18: synthetic-account checks passed (see the change note) |
+| Check your details, Something is wrong | `/account/details` | ⚠️ redirect checked; Confirm and the correction request not clicked |
+| Request access; coordinator approve/reject | `/account/status`, `/coordinator/access` | 🟡 built, not tested |
+| Practicum list CSV with preview | `/coordinator/accounts/upload` | 🟡 checks unit tested (`student-list.test.ts`); not run in the browser |
+| Supervisor activation codes and sign-in | `/login/supervisor`, Accounts "Activation code" | 🟡 codes unit tested (`activation.test.ts`); not run in the browser |
+| Backup admin sign-in | `/login/backup`, `npm run backup-admin` | 🟡 built, not tested |
+
+
 | Feature | Status | Notes |
 |---|---|---|
 | Role check on every page and action | ✅ | `lib/auth.ts`, `lib/access.ts`. Tested per role 2026-11-10. |

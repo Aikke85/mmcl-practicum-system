@@ -1,6 +1,6 @@
 "use server";
 
-import { db, getPlacement, getProfile, getSection, listSections, listStages, profilesByEntity } from "@/lib/db";
+import { db, getPlacement, getProfile, getSection, listPrograms, listSections, listStages, profilesByEntity } from "@/lib/db";
 import { requireRole, requireStaff } from "@/lib/auth";
 import { staffCovers, staffStudentFilter } from "@/lib/access";
 import { announce, audit, notify } from "@/lib/audit";
@@ -10,7 +10,10 @@ import { back as backPath, check, done, fail, num, optional, str } from "@/lib/f
 import { AUTO_KEYS, ensureCurrentPlacement, ensurePlacementsForTerm, getCurrentTerm, loadPlacementBundle, missingRequirements } from "@/lib/practicum";
 import { emailProblem, isCalendarDate, isDateTimeLocal, settingsTooLong, taken, termDatesProblem, tooLongProblem, wholeNumberProblem } from "@/lib/settings-rules";
 import { randomUUID } from "node:crypto";
-import { encryptBytes } from "@/lib/crypto";
+import { encryptBytes, keyedHash } from "@/lib/crypto";
+import { codeMessage, expiryFrom, generateCode } from "@/lib/activation";
+import { checkList, countVerdicts, readList, type CheckedRow, type ExistingStudent, type ListContext } from "@/lib/student-list";
+import { schoolDomains } from "@/lib/login-config";
 import { readUpload } from "@/lib/files";
 import { isManualStep } from "@/lib/steps";
 import { parseQualifiedChoice } from "@/lib/pre-practicum";
@@ -63,26 +66,48 @@ type NewUser = {
   hte_id: string | null;
   position: string | null;
   max_load: number | null;
+  /** The student list upload that added this student, if any. */
+  upload_id?: string | null;
+  /** An approved access request: the requester's own Microsoft sign-in. */
+  auth_user_id?: string | null;
 };
 
-/** Creates the Supabase Auth user, the users row and the role row. Returns an error message or null. */
+/**
+ * Creates the users row and the role row, and a password sign-in only when a password is given
+ * (test and demo accounts). Without one, the person is registered only: a school user's first
+ * Microsoft sign-in links it, a supervisor activates it with a code. A second role for the same
+ * email shares that person's sign-in. Returns an error message or null.
+ */
 async function createUser(me: Profile, u: NewUser): Promise<string | null> {
   const numberTaken = `Student number ${u.student_number} is already used by another account.`;
   if (u.role === "student" && u.student_number) {
     const { count } = await db().from("student").select("student_id", { count: "exact", head: true }).eq("student_number", u.student_number);
     if (count) return numberTaken;
   }
-  const { data, error } = await db().auth.admin.createUser({ email: u.email, password: u.password, email_confirm: true });
-  if (error || !data.user) return error?.message ?? "Could not create the account.";
-  const id = data.user.id;
+  const { data: sameEmail } = await db().from("users").select("role, auth_user_id").ilike("email", u.email.replace(/[\\%_]/g, "\\$&"));
+  if ((sameEmail ?? []).some((r) => r.role === u.role)) return `${u.email} already has an account with this role.`;
+  if (u.role === "hte" && sameEmail?.length) return `${u.email} is already used by a school account. Company supervisors need their own email.`;
+  if (u.role !== "hte" && sameEmail?.some((r) => r.role === "hte")) return `${u.email} is already used by a company supervisor.`;
+  const sharedLogin = sameEmail?.find((r) => r.auth_user_id)?.auth_user_id ?? null;
+
+  let id: string = randomUUID();
+  let createdLogin = false;
+  if (u.password && !sharedLogin) {
+    const { data, error } = await db().auth.admin.createUser({ email: u.email, password: u.password, email_confirm: true });
+    if (error || !data.user) return error?.message ?? "Could not create the account.";
+    id = data.user.id;
+    createdLogin = true;
+  }
   const rollback = async (message: string) => {
     await db().from("users").delete().eq("user_id", id);
-    await db().auth.admin.deleteUser(id);
+    if (createdLogin) await db().auth.admin.deleteUser(id);
     return message;
   };
 
-  const { error: userError } = await db().from("users").insert({ user_id: id, name: u.name, email: u.email, role: u.role, status: "active" });
-  if (userError) return rollback(userError.message);
+  const { error: userError } = await db()
+    .from("users")
+    .insert({ user_id: id, auth_user_id: createdLogin ? id : (u.auth_user_id ?? sharedLogin), name: u.name, email: u.email, role: u.role, status: "active" });
+  if (userError) return rollback(userError.code === "23505" ? `${u.email} already has an account with this role.` : userError.message);
 
   let roleError: { message: string; code?: string } | null = null;
   if (u.role === "student") {
@@ -105,13 +130,19 @@ async function createUser(me: Profile, u: NewUser): Promise<string | null> {
     const profile = await getProfile(id);
     const placement = profile ? await ensureCurrentPlacement(profile) : null;
     if (placement && u.section_id) await db().from("placement").update({ section_id: u.section_id }).eq("placement_id", placement.id);
+    // On this term's practicum list (eligibility per term).
+    const term = await getCurrentTerm();
+    if (profile?.student_id && term?.is_current) {
+      await db().from("student_term").upsert({ student_id: profile.student_id, term_id: term.id, added_by: me.id, upload_id: u.upload_id ?? null, removed_at: null, removed_by: null });
+    }
   }
-  await audit(me, "account.create", "users", id, { role: u.role, email: u.email });
+  await audit(me, "account.create", "users", id, { role: u.role, email: u.email, sign_in: createdLogin ? "password" : sharedLogin ? "shared" : "not yet" });
   return null;
 }
 
+/** An empty password is allowed: the person signs in with Microsoft or an activation code instead. */
 function checkPassword(password: string) {
-  return password.length < 8 ? "Passwords need at least 8 characters." : null;
+  return password && password.length < 8 ? "Passwords need at least 8 characters." : null;
 }
 
 export async function createAccount(form: FormData) {
@@ -166,7 +197,7 @@ export async function createAccount(form: FormData) {
     max_load: num(form, "max_load"),
   });
   if (error) fail(back, error);
-  done(back, `Account created for ${name}. Share the email and temporary password with them.`);
+  done(back, password ? `Account created for ${name}. Share the email and temporary password with them.` : role === "hte" ? `${name} is registered. Issue an activation code from the list below and give it to them directly.` : `${name} is registered. They sign in with their MCL Microsoft account.`);
 }
 
 /**
@@ -284,8 +315,16 @@ export async function setAccountActive(form: FormData) {
   if (id === me.id) fail(back, "You can't deactivate your own account.");
   if (!(await canManageAccount(me, await getProfile(id)))) fail(back, "You can't change that account.");
   check(await db().from("users").update({ status: active ? "active" : "inactive", updated_at: new Date().toISOString() }).eq("user_id", id), back);
-  const { error: banError } = await db().auth.admin.updateUserById(id, { ban_duration: active ? "none" : "876000h" });
-  if (banError) fail(back, banError.message);
+  // The sign-in is blocked only when none of the person's roles is active any more (one sign-in, several roles).
+  const { data: target } = await db().from("users").select("auth_user_id").eq("user_id", id).maybeSingle();
+  const loginId = target?.auth_user_id as string | null | undefined;
+  if (loginId) {
+    const { count: otherActive } = await db().from("users").select("user_id", { count: "exact", head: true }).eq("auth_user_id", loginId).eq("status", "active");
+    if (active || !otherActive) {
+      const { error: banError } = await db().auth.admin.updateUserById(loginId, { ban_duration: active ? "none" : "876000h" });
+      if (banError) fail(back, banError.message);
+    }
+  }
   await audit(me, active ? "account.activate" : "account.deactivate", "users", id);
   done(back, active ? "Account reactivated." : "Account deactivated. The user can no longer sign in.");
 }
@@ -295,10 +334,12 @@ export async function resetPassword(form: FormData) {
   const back = "/coordinator/accounts";
   const id = str(form, "id");
   const password = str(form, "password");
-  const pwError = checkPassword(password);
+  const pwError = password ? checkPassword(password) : "Enter the new password.";
   if (pwError) fail(back, pwError);
   if (!(await canManageAccount(me, await getProfile(id)))) fail(back, "You can't change that account.");
-  const { error } = await db().auth.admin.updateUserById(id, { password });
+  const { data: target } = await db().from("users").select("auth_user_id").eq("user_id", id).maybeSingle();
+  if (!target?.auth_user_id) fail(back, "That person has no password sign-in yet. School users sign in with Microsoft; supervisors need an activation code.");
+  const { error } = await db().auth.admin.updateUserById(target.auth_user_id, { password });
   if (error) fail(back, error.message);
   await audit(me, "account.password_reset", "users", id);
   done(back, "Password reset. Share the new temporary password with the user.");
@@ -1154,4 +1195,250 @@ export async function markSelectedQualified(form: FormData) {
 export async function undoSelectedQualified(form: FormData) {
   form.set("qualified", "0");
   return setQualified(form);
+}
+
+// ------------------------------------------------------------------ sign-in and the practicum list
+// (Microsoft sign-in plan, docs/superpowers/plans/2026-12-15-microsoft-login.md)
+
+export type CodeState = { code?: string; expires?: string; error?: string; name?: string };
+
+/**
+ * A one-time activation code for a company supervisor, shown to the coordinator once (never put in
+ * a URL or stored readable). It replaces any earlier unused code. First sign-in and forgotten passwords.
+ */
+export async function issueActivationCode(_prev: CodeState, form: FormData): Promise<CodeState> {
+  const me = await requireStaff();
+  const id = str(form, "id");
+  const target = await getProfile(id);
+  if (!target || target.role !== "hte") return { error: "Activation codes are for company supervisors only." };
+  if (!target.active) return { error: "Reactivate the account first." };
+  let allowed = await canManageAccount(me, target);
+  if (!allowed && me.role === "coordinator") {
+    // A coordinator may also issue codes to a supervisor they registered themselves, before any student is assigned.
+    const { count } = await db().from("audit_log").select("log_id", { count: "exact", head: true }).eq("action", "account.create").eq("entity_id", id).eq("actor_id", me.id);
+    allowed = Boolean(count);
+  }
+  if (!allowed) return { error: "You can't issue a code for that supervisor." };
+  const code = generateCode();
+  const now = new Date();
+  await db().from("hte_activation").update({ revoked_at: now.toISOString() }).eq("user_id", id).is("used_at", null).is("revoked_at", null);
+  const expires = expiryFrom(now);
+  const { error } = await db().from("hte_activation").insert({ user_id: id, code_hash: keyedHash(codeMessage(id, code)), expires_at: expires.toISOString(), created_by: me.id });
+  if (error) return { error: `Could not create the code: ${error.message}` };
+  await audit(me, "account.activation_code_issued", "users", id, { expires_at: expires.toISOString() });
+  return { code, expires: expires.toISOString(), name: target.full_name };
+}
+
+/** Removes or restores a student's place on the current term's practicum list (never deletes the student). */
+export async function setEligibility(form: FormData) {
+  const me = await requireStaff();
+  const back = "/coordinator/accounts";
+  const id = str(form, "id");
+  const on = str(form, "on") === "1";
+  const target = await getProfile(id);
+  if (!target || target.role !== "student" || !target.student_id || !(await canManageAccount(me, target))) fail(back, "You can't change that student.");
+  const term = await getCurrentTerm();
+  if (!term?.is_current) fail(back, "Set a current term first.");
+  const now = new Date().toISOString();
+  check(
+    await db()
+      .from("student_term")
+      .upsert(on ? { student_id: target.student_id, term_id: term.id, added_by: me.id, added_at: now, removed_at: null, removed_by: null } : { student_id: target.student_id, term_id: term.id, removed_at: now, removed_by: me.id }),
+    back,
+  );
+  await audit(me, on ? "access.eligibility_restored" : "access.eligibility_removed", "student_term", target.student_id, { term_id: term.id, user_id: id });
+  done(back, on ? `${target.full_name} is back on the ${term.name} list.` : `${target.full_name} is off the ${term.name} list and can't open the practicum pages. Their records are kept.`);
+}
+
+/** Approves (registers the student, linked to their Microsoft sign-in) or rejects with a reason. */
+export async function decideAccessRequest(form: FormData) {
+  const me = await requireStaff();
+  const back = "/coordinator/access";
+  const id = str(form, "id");
+  const approve = str(form, "decision") === "approve";
+  const reason = str(form, "reason");
+  const { data: request } = await db().from("access_request").select("*").eq("request_id", id).maybeSingle();
+  if (!request || request.status !== "pending") fail(back, "That request was already decided.");
+  if (me.role === "coordinator" && request.program_id !== me.program_id) fail(back, "That request is for another program.");
+  if (!approve) {
+    if (reason.length < 3) fail(back, "Give the student a reason (at least 3 characters).");
+    if (reason.length > 500) fail(back, "Keep the reason under 500 characters.");
+  }
+  if (approve) {
+    const term = await getCurrentTerm();
+    if (!term || term.id !== request.term_id) fail(back, "This request is for an earlier term. Reject it with a reason; the student can request again.");
+    const error = await createUser(me, {
+      role: "student",
+      name: request.name,
+      email: String(request.email).toLowerCase(),
+      password: "",
+      program_id: request.program_id,
+      student_number: request.student_number,
+      section_id: null,
+      year_level: null,
+      hte_id: null,
+      position: null,
+      max_load: null,
+      auth_user_id: request.auth_user_id,
+    });
+    if (error) fail(back, `Could not approve: ${error}`);
+  }
+  check(
+    await db()
+      .from("access_request")
+      .update({ status: approve ? "approved" : "rejected", reason: approve ? null : reason, decided_by: me.id, decided_at: new Date().toISOString() })
+      .eq("request_id", id)
+      .eq("status", "pending"),
+    back,
+  );
+  await audit(me, approve ? "access.request_approved" : "access.request_rejected", "access_request", id, { email: request.email, reason: approve ? null : reason });
+  done(back, approve ? `${request.name} can now use the system. They check their details on their next sign-in.` : "Rejected. The student sees your reason.");
+}
+
+/** Marks a student's "Something is wrong" request as handled. */
+export async function resolveCorrection(form: FormData) {
+  const me = await requireStaff();
+  const back = "/coordinator/access";
+  const id = str(form, "id");
+  const { data: request } = await db().from("correction_request").select("request_id, user_id, status").eq("request_id", id).maybeSingle();
+  if (!request || request.status !== "open") fail(back, "That correction was already handled.");
+  if (!(await canManageAccount(me, await getProfile(request.user_id)))) fail(back, "That student is outside your program.");
+  check(await db().from("correction_request").update({ status: "resolved", resolved_by: me.id, resolved_at: new Date().toISOString() }).eq("request_id", id), back);
+  await audit(me, "student.correction_resolved", "correction_request", id);
+  done(back, "Marked as handled.");
+}
+
+export type ListState = { rows?: CheckedRow[]; counts?: ReturnType<typeof countVerdicts>; error?: string; saved?: string; csv?: string; termId?: string; fileName?: string };
+
+/** What the checks compare against: programs, sections of the term, and existing accounts. */
+async function listContext(me: Profile, termId: string, emails: string[], numbers: string[]): Promise<ListContext> {
+  const ownProgramId = me.role === "admin" ? null : me.program_id;
+  const [programs, sections] = await Promise.all([listPrograms(), listSections({ termId, programIds: ownProgramId ? [ownProgramId] : null })]);
+  const sectionMap = new Map<string, Set<string>>();
+  for (const s of sections) sectionMap.set(s.program_id, (sectionMap.get(s.program_id) ?? new Set()).add(s.name.toLowerCase()));
+
+  const [{ data: byEmailUsers }, { data: byNumber }] = await Promise.all([
+    emails.length ? db().from("users").select("user_id, email, name, role").in("email", emails) : Promise.resolve({ data: [] as { user_id: string; email: string; name: string; role: string }[] }),
+    numbers.length ? db().from("student").select("student_id, user_id, student_number, program_id, year_level").in("student_number", numbers) : Promise.resolve({ data: [] as { student_id: string; user_id: string; student_number: string; program_id: string | null; year_level: number | null }[] }),
+  ]);
+  const studentUserIds = Array.from(new Set([...(byEmailUsers ?? []).filter((u) => u.role === "student").map((u) => u.user_id), ...(byNumber ?? []).map((s) => s.user_id)]));
+  const [{ data: students }, { data: users }] = await Promise.all([
+    studentUserIds.length ? db().from("student").select("student_id, user_id, student_number, program_id, year_level").in("user_id", studentUserIds) : Promise.resolve({ data: [] as { student_id: string; user_id: string; student_number: string; program_id: string | null; year_level: number | null }[] }),
+    studentUserIds.length ? db().from("users").select("user_id, email, name").in("user_id", studentUserIds) : Promise.resolve({ data: [] as { user_id: string; email: string; name: string }[] }),
+  ]);
+  const studentIds = (students ?? []).map((s) => s.student_id);
+  const { data: listed } = studentIds.length ? await db().from("student_term").select("student_id, removed_at").eq("term_id", termId).in("student_id", studentIds) : { data: [] };
+  const listedSet = new Set((listed ?? []).filter((r) => !r.removed_at).map((r) => r.student_id));
+  const userById = new Map((users ?? []).map((u) => [u.user_id, u]));
+  const studentsByEmail = new Map<string, ExistingStudent>();
+  const studentsByNumber = new Map<string, ExistingStudent>();
+  for (const s of students ?? []) {
+    const u = userById.get(s.user_id);
+    if (!u) continue;
+    const e: ExistingStudent = { user_id: s.user_id, student_id: s.student_id, email: String(u.email).toLowerCase(), student_number: s.student_number, name: u.name, program_id: s.program_id, year_level: s.year_level, listed: listedSet.has(s.student_id) };
+    studentsByEmail.set(e.email, e);
+    studentsByNumber.set(e.student_number, e);
+  }
+  return {
+    programs: new Map(programs.map((p) => [p.code.toUpperCase(), p.id])),
+    ownProgramId,
+    sections: sectionMap,
+    studentsByEmail,
+    studentsByNumber,
+    otherRoleEmails: new Set((byEmailUsers ?? []).filter((u) => u.role !== "student").map((u) => String(u.email).toLowerCase())),
+    schoolDomains: schoolDomains(),
+  };
+}
+
+async function checkUpload(me: Profile, form: FormData): Promise<{ rows: CheckedRow[]; csv: string; termId: string; fileName: string } | { error: string }> {
+  const termId = str(form, "term_id");
+  const { data: term } = await db().from("term").select("term_id").eq("term_id", termId).maybeSingle();
+  if (!term) return { error: "Choose the term." };
+  let csv = String(form.get("csv") ?? "");
+  let fileName = String(form.get("file_name") ?? "");
+  const file = form.get("file");
+  if (file instanceof File && file.size > 0) {
+    if (file.size > 1024 * 1024) return { error: "The file is over 1 MB. Split it into smaller lists." };
+    csv = await file.text();
+    fileName = file.name;
+  }
+  if (!csv.trim()) return { error: "Choose a CSV file." };
+  const { rows, error } = readList(csv);
+  if (error) return { error };
+  const ctx = await listContext(me, termId, Array.from(new Set(rows.map((r) => r.school_email).filter(Boolean))), Array.from(new Set(rows.map((r) => r.student_number).filter(Boolean))));
+  return { rows: checkList(rows, ctx), csv, termId, fileName: fileName.slice(0, 200) };
+}
+
+/** Step 1: the preview. Nothing is saved. */
+export async function previewStudentList(_prev: ListState, form: FormData): Promise<ListState> {
+  const me = await requireStaff();
+  const result = await checkUpload(me, form);
+  if ("error" in result) return { error: result.error };
+  return { rows: result.rows, counts: countVerdicts(result.rows), csv: result.csv, termId: result.termId, fileName: result.fileName };
+}
+
+/** Step 2: saves the new and updated rows, checked again on the server. Never deletes anyone. */
+export async function saveStudentList(_prev: ListState, form: FormData): Promise<ListState> {
+  const me = await requireStaff();
+  const result = await checkUpload(me, form);
+  if ("error" in result) return { error: result.error };
+  const { rows, termId, fileName } = result;
+  const counts = countVerdicts(rows);
+  const programId = me.role === "admin" ? (rows.find((r) => r.programId)?.programId ?? null) : me.program_id;
+  if (!programId) return { error: "No valid rows to save." };
+  const { data: upload, error: uploadError } = await db().from("csv_upload").insert({ uploaded_by: me.id, program_id: programId, term_id: termId, file_name: fileName || null, counts }).select("upload_id").single();
+  if (uploadError || !upload) return { error: `Could not record the upload: ${uploadError?.message}` };
+
+  const term = await getCurrentTerm();
+  const sectionIds = new Map<string, string>();
+  if (term?.id === termId) for (const s of await listSections({ termId, programIds: null })) sectionIds.set(`${s.program_id}:${s.name.toLowerCase()}`, s.id);
+  const problems: string[] = [];
+  let added = 0;
+  let updated = 0;
+  for (const r of rows) {
+    if (r.verdict === "new") {
+      const error = await createUser(me, {
+        role: "student",
+        name: r.name,
+        email: r.row.school_email,
+        password: "",
+        program_id: r.programId ?? null,
+        student_number: r.row.student_number,
+        section_id: r.row.section ? (sectionIds.get(`${r.programId}:${r.row.section.toLowerCase()}`) ?? null) : null,
+        year_level: r.yearLevel,
+        hte_id: null,
+        position: null,
+        max_load: null,
+        upload_id: upload.upload_id,
+      });
+      if (error) problems.push(`Line ${r.line}: ${error}`);
+      else added += 1;
+      // createUser lists the student for the current term; another term needs its own row.
+      if (!error && term?.id !== termId) {
+        const { data: s } = await db().from("student").select("student_id").eq("student_number", r.row.student_number).maybeSingle();
+        if (s) await db().from("student_term").upsert({ student_id: s.student_id, term_id: termId, added_by: me.id, upload_id: upload.upload_id, removed_at: null, removed_by: null });
+      }
+    } else if ((r.verdict === "updated" || r.verdict === "unchanged") && r.existing) {
+      const e = r.existing;
+      if (r.verdict === "updated") {
+        if (e.name !== r.name) await db().from("users").update({ name: r.name, updated_at: new Date().toISOString() }).eq("user_id", e.user_id);
+        if (r.yearLevel !== null && e.year_level !== r.yearLevel) await db().from("student").update({ year_level: r.yearLevel }).eq("student_id", e.student_id);
+        if (!e.listed) await db().from("student_term").upsert({ student_id: e.student_id, term_id: termId, added_by: me.id, added_at: new Date().toISOString(), upload_id: upload.upload_id, removed_at: null, removed_by: null });
+        updated += 1;
+      }
+      const sectionId = r.row.section ? sectionIds.get(`${r.programId}:${r.row.section.toLowerCase()}`) : null;
+      if (sectionId) {
+        const profile = await getProfile(e.user_id);
+        const placement = profile ? await ensureCurrentPlacement(profile) : null;
+        if (placement) await db().from("placement").update({ section_id: sectionId }).eq("placement_id", placement.id);
+      }
+    }
+  }
+  const final = { ...counts, added, updated_saved: updated, problems: problems.length };
+  await db().from("csv_upload").update({ counts: final }).eq("upload_id", upload.upload_id);
+  await audit(me, "access.list_uploaded", "csv_upload", upload.upload_id, { file_name: fileName, term_id: termId, ...final });
+  const skipped = counts.duplicate + counts.invalid;
+  return {
+    saved: `Saved: ${added} new, ${updated} updated, ${counts.unchanged} already on the list${skipped ? `, ${skipped} skipped (duplicates or errors)` : ""}. Nobody was removed.${problems.length ? ` Problems: ${problems.slice(0, 5).join("; ")}` : ""}`,
+  };
 }

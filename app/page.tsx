@@ -1,10 +1,10 @@
 import { redirect } from "next/navigation";
-import { getCurrentProfile } from "@/lib/auth";
-import { ROLE_HOME } from "@/lib/constants";
+import { stateHome } from "@/lib/auth";
+import { getSessionState } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
+/** Sends each person to their role's portal, or to the role chooser or account status page. */
 export default async function RootPage() {
-  const profile = await getCurrentProfile();
-  redirect(profile ? ROLE_HOME[profile.role] : "/login");
+  redirect(stateHome(await getSessionState()));
 }

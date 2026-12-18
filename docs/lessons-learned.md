@@ -191,3 +191,9 @@ Areas used: `git`, `sessions`, `build`, `database`, `tests`, `print`, `map`.
 - **Cause (verified):** the repo has no Prettier config; Prettier's defaults are not the project's style.
 - **Fix:** the changed part was rewritten by hand in the project's style, and the whole-file reformat dropped.
 - **Rule:** don't run Prettier here. Format by hand to match the file, and check with `npm run lint`.
+
+## 2026-12-18: A migration plan missed a constraint added by a later migration (area: database, Microsoft sign-in)
+- **What happened:** the Microsoft sign-in design registers people before their first sign-in (a `users` row with no login yet). The first test run failed on insert: `users_user_id_auth_fkey` (added in `20261106000005_integrity_constraints.sql`, M3) requires every `users.user_id` to be an `auth.users` id. Found by the synthetic-account test before any real use; the code relying on it was not deployed. Fixed with a second migration.
+- **Cause (verified):** the `users` table was read from the base schema file (`20261005000001`), not from the live database; the constraint lives in a later migration.
+- **Fix:** `20261218013038_profile_login_link.sql` moves the rule to `auth_user_id` (a linked profile must point to a real login; deleting the login still deletes its profiles), applied on aike's OK after a backup.
+- **Rule:** before designing a change to a table, list its live constraints and triggers (`select conname, pg_get_constraintdef(oid) from pg_constraint where conrelid = 'public.<table>'::regclass`), not only the schema file that created it.

@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import type { BellItem } from "@/components/layout/NotificationBell";
 import {
+  UserCheck,
   BookOpen,
   Building2,
   ClipboardCheck,
@@ -77,6 +78,7 @@ const NAV: Record<Exclude<Role, "admin">, { tag: string; items: NavItem[] }> = {
       { label: "SIP Report", href: "/coordinator/export", icon: FileDown, group: "Reports", mobile: true, short: "SIP" },
       { label: "Reports", href: "/coordinator/reports", icon: BarChart3, group: "Reports" },
       { label: "Accounts", href: "/coordinator/accounts", icon: User, group: "Administration" },
+      { label: "Access requests", href: "/coordinator/access", icon: UserCheck, group: "Administration" },
       { label: "Checklist and documents", href: "/coordinator/checklist", icon: ListChecks, group: "Administration", short: "Checklist" },
       { label: "Audit Log", href: "/coordinator/audit", icon: History, group: "Administration" },
       { label: "Profile", href: "/profile", icon: User, group: "Support" },

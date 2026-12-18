@@ -1,29 +1,38 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
-import { createClient } from "@/utils/supabase/server";
-import { getProfile } from "@/lib/db";
+import { getSessionState, type SessionState } from "@/lib/session";
 import type { Profile, Role } from "@/lib/types";
 import { ROLE_HOME } from "@/lib/constants";
 
 /**
- * Returns the signed-in user's profile, or null. Verified with Supabase Auth.
+ * Returns the signed-in user's profile for the role in use, or null. Verified with Supabase Auth;
+ * the role comes only from the users rows linked to the sign-in (lib/session.ts).
  * Cached per request, so the layout and the page share one Auth call and one profile query.
  */
 export const getCurrentProfile = cache(async (): Promise<Profile | null> => {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return null;
-  const profile = await getProfile(user.id);
-  if (!profile || !profile.active) return null;
-  return profile;
+  const state = await getSessionState();
+  return state.kind === "ok" ? state.profile : null;
 });
+
+/** Where a signed-in person without a usable role goes: never to any practicum data. */
+export function stateHome(state: SessionState): string {
+  switch (state.kind) {
+    case "ok":
+      return ROLE_HOME[state.profile.role];
+    case "choose-role":
+      return "/account/choose-role";
+    case "signed-out":
+      return "/login";
+    default:
+      return "/account/status";
+  }
+}
 
 /** Role-based access control: redirects unless the user has one of the roles. */
 export async function requireRole(...roles: Role[]): Promise<Profile> {
-  const profile = await getCurrentProfile();
-  if (!profile) redirect("/login");
+  const state = await getSessionState();
+  if (state.kind !== "ok") redirect(stateHome(state));
+  const profile = state.profile;
   // Signed in but the wrong role: back to their own dashboard with a message (not the login form).
   if (!roles.includes(profile.role)) redirect(`${ROLE_HOME[profile.role]}?error=${encodeURIComponent("Your account can't open that page, so you're back on your dashboard.")}`);
   return profile;

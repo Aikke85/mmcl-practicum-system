@@ -27,6 +27,18 @@ function mac(data: Buffer) {
   return createHmac("sha256", key("HMAC_KEY")).update(data).digest();
 }
 
+/** HMAC-SHA256 of a short secret (supervisor activation codes), hex. The secret itself is never stored. */
+export function keyedHash(text: string) {
+  return mac(Buffer.from(text, "utf8")).toString("hex");
+}
+
+/** Compares two hex digests in constant time. */
+export function sameHash(a: string, b: string) {
+  const x = Buffer.from(a, "hex");
+  const y = Buffer.from(b, "hex");
+  return x.length === y.length && x.length > 0 && timingSafeEqual(x, y);
+}
+
 /** Encrypts bytes. Returns IV + ciphertext and the HMAC over them (hex). */
 export function encryptBytes(plain: Buffer) {
   const iv = randomBytes(16);

@@ -1,14 +1,16 @@
+import Link from "next/link";
 import { Card } from "@/components/ui/Card";
+import { ActivationCodeButton } from "@/components/practicum/ActivationCodeButton";
 import { AccountForm } from "@/components/practicum/AccountForm";
 import { Pill } from "@/components/ui/Pill";
 import { KeepDraft } from "@/components/ui/KeepDraft";
 import { Button, Empty, Field, Flash, Input, Select, Table, Td, Textarea } from "@/components/ui/Form";
-import { listCompanies, listPrograms, listProfiles, listSections } from "@/lib/db";
+import { db, listCompanies, listPrograms, listProfiles, listSections } from "@/lib/db";
 import { getCurrentTerm } from "@/lib/practicum";
 import { requireStaff } from "@/lib/auth";
 import { ROLE_LABEL } from "@/lib/constants";
 import type { PageProps } from "@/lib/flash";
-import { createAccount, importStudents, resetPassword, setAccountActive } from "@/app/coordinator/actions";
+import { createAccount, importStudents, resetPassword, setAccountActive, setEligibility } from "@/app/coordinator/actions";
 import type { Role } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +26,15 @@ export default async function AccountsPage(props: PageProps) {
   const companyName = new Map(companies.map((c) => [c.id, c.name]));
   const creatable: Role[] = isAdmin ? ["student", "faculty", "coordinator", "hte", "ospge", "admin"] : ["student", "faculty", "hte"];
   const visible = people.filter((p) => isAdmin || p.role === "hte" || p.role === "admin" || p.role === "ospge" || p.role === "coordinator" || p.program_id === me.program_id);
+  // Who has signed in at least once (Microsoft linked or supervisor activated), and this term's practicum list.
+  const ids = visible.map((p) => p.id);
+  const studentIds = visible.map((p) => p.student_id).filter((x): x is string => Boolean(x));
+  const [{ data: logins }, { data: listed }] = await Promise.all([
+    ids.length ? db().from("users").select("user_id, auth_user_id").in("user_id", ids) : Promise.resolve({ data: [] as { user_id: string; auth_user_id: string | null }[] }),
+    term?.is_current && studentIds.length ? db().from("student_term").select("student_id, removed_at").eq("term_id", term.id).in("student_id", studentIds) : Promise.resolve({ data: [] as { student_id: string; removed_at: string | null }[] }),
+  ]);
+  const signedIn = new Set((logins ?? []).filter((l) => l.auth_user_id).map((l) => l.user_id));
+  const onList = new Set((listed ?? []).filter((l) => !l.removed_at).map((l) => l.student_id));
   const manageable = (role: Role, programId: string | null) => isAdmin || role === "hte" || ((role === "student" || role === "faculty") && programId === me.program_id);
 
   const programSelect = isAdmin ? (
@@ -54,7 +65,16 @@ export default async function AccountsPage(props: PageProps) {
           />
         </Card>
 
-        <Card title="Import students">
+        <Card title="Practicum list and requests">
+          <div className="mb-4 flex flex-wrap gap-2 text-sm">
+            <Link href="/coordinator/accounts/upload" className="rounded-md bg-action px-3 py-2 font-semibold text-white hover:bg-action-hover">
+              Upload the practicum list (CSV)
+            </Link>
+            <Link href="/coordinator/access" className="rounded-md border border-border px-3 py-2 font-semibold text-action hover:bg-surface">
+              Access requests and corrections
+            </Link>
+          </div>
+          <p className="mb-3 text-xs text-muted">Quick import (older): pasted lines, no preview.</p>
           <form action={importStudents} className="space-y-3">
             <KeepDraft id="import" />
             <Field label="One student per line: full name, email, student number, section" hint="The section is optional and must already exist on the Sections page for this term.">
@@ -62,8 +82,8 @@ export default async function AccountsPage(props: PageProps) {
             </Field>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Program">{programSelect}</Field>
-              <Field label="Temporary password for all">
-                <Input name="password" required minLength={8} maxLength={72} />
+              <Field label="Temporary password for all (optional)" hint="Leave empty: students sign in with Microsoft.">
+                <Input name="password" minLength={8} maxLength={72} />
               </Field>
             </div>
             <Button>Import</Button>
@@ -86,7 +106,7 @@ export default async function AccountsPage(props: PageProps) {
         {visible.length === 0 ? (
           <Empty>No accounts match this filter.</Empty>
         ) : (
-        <Table head={["Name", "Role", "Email", "Program / company", "Status", "Actions"]}>
+        <Table head={["Name", "Role", "Email", "Program / company", "Status", "Signed in", "Actions"]}>
           {visible.map((p) => (
             <tr key={p.id}>
               <Td className="font-medium text-ink">
@@ -96,7 +116,15 @@ export default async function AccountsPage(props: PageProps) {
               <Td>{ROLE_LABEL[p.role] ?? p.role}</Td>
               <Td>{p.email}</Td>
               <Td>{p.role === "hte" ? companyName.get(p.company_id ?? "") ?? "—" : programCode.get(p.program_id ?? "") ?? "—"}</Td>
-              <Td>{p.active ? <Pill tone="green">Active</Pill> : <Pill>Inactive</Pill>}</Td>
+              <Td>
+                {p.active ? <Pill tone="green">Active</Pill> : <Pill>Inactive</Pill>}
+                {p.role === "student" && term?.is_current && p.student_id && !onList.has(p.student_id) && (
+                  <span className="mt-1 block">
+                    <Pill tone="amber">Not on list</Pill>
+                  </span>
+                )}
+              </Td>
+              <Td>{signedIn.has(p.id) ? "Yes" : <span className="text-muted">Not yet</span>}</Td>
               <Td>
                 {p.id !== me.id && manageable(p.role, p.program_id) && (
                   <div className="flex flex-wrap items-center gap-2">
@@ -111,6 +139,21 @@ export default async function AccountsPage(props: PageProps) {
                         {p.active ? "Deactivate" : "Reactivate"}
                       </Button>
                     </form>
+                    {p.role === "hte" && p.active && <ActivationCodeButton id={p.id} name={p.full_name} />}
+                    {p.role === "student" && p.student_id && term?.is_current && (
+                      <form action={setEligibility}>
+                        <input type="hidden" name="id" value={p.id} />
+                        <input type="hidden" name="on" value={onList.has(p.student_id) ? "0" : "1"} />
+                        <Button
+                          variant="secondary"
+                          pendingText="Saving…"
+                          confirm={onList.has(p.student_id) ? `Remove ${p.full_name} from the ${term.name} practicum list? They can't open the practicum pages until you add them back. Their records are kept.` : undefined}
+                        >
+                          {onList.has(p.student_id) ? "Remove from list" : "Add to list"}
+                        </Button>
+                      </form>
+                    )}
+                    {signedIn.has(p.id) && p.role !== "hte" && (
                     <details>
                       <summary className="cursor-pointer text-xs font-semibold text-info">Reset password</summary>
                       <form action={resetPassword} className="mt-2 flex gap-2">
@@ -119,6 +162,7 @@ export default async function AccountsPage(props: PageProps) {
                         <Button variant="secondary">Set</Button>
                       </form>
                     </details>
+                    )}
                   </div>
                 )}
               </Td>
