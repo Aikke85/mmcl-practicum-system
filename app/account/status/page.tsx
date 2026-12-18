@@ -78,7 +78,7 @@ export default async function AccountStatusPage(props: { searchParams: Promise<{
           <dt>Your request{term ? ` for ${term.name}` : ""}</dt>
           <dd>
             {latest.status === "pending" && `Waiting for your coordinator (sent ${formatDate(latest.created_at)})`}
-            {latest.status === "approved" && "Approved. Sign out and sign in again."}
+            {latest.status === "approved" && "Approved before, but you have since been taken off the list. You can request access again."}
             {latest.status === "rejected" && "Not approved"}
           </dd>
           {latest.status === "rejected" && latest.reason && (
@@ -89,7 +89,7 @@ export default async function AccountStatusPage(props: { searchParams: Promise<{
           )}
         </dl>
       )}
-      {canRequest && !pending && latest?.status !== "approved" && (
+      {canRequest && !pending && (
         <form action={requestAccess} className={css.form}>
           <dl className={css.facts}>
             <dt>Name (from Microsoft)</dt>
@@ -125,7 +125,7 @@ export default async function AccountStatusPage(props: { searchParams: Promise<{
             <textarea id="note" name="note" maxLength={500} rows={3} className={css.input} style={{ paddingLeft: 14, height: "auto", paddingTop: 10 }} />
           </div>
           <button type="submit" className={css.button}>
-            {latest?.status === "rejected" ? "REQUEST ACCESS AGAIN" : "REQUEST ACCESS"}
+            {latest ? "REQUEST ACCESS AGAIN" : "REQUEST ACCESS"}
           </button>
         </form>
       )}

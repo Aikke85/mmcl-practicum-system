@@ -1267,7 +1267,20 @@ export async function decideAccessRequest(form: FormData) {
   if (approve) {
     const term = await getCurrentTerm();
     if (!term || term.id !== request.term_id) fail(back, "This request is for an earlier term. Reject it with a reason; the student can request again.");
-    const error = await createUser(me, {
+    // Already registered (taken off the list, or uploaded after asking): put them back on the list instead.
+    const email = String(request.email).toLowerCase();
+    const { data: sameEmail } = await db().from("users").select("user_id, auth_user_id").eq("role", "student").ilike("email", email.replace(/[\\%_]/g, "\\$&")).maybeSingle();
+    const existing = sameEmail ? await getProfile(sameEmail.user_id) : null;
+    if (existing && (!existing.student_id || !(await canManageAccount(me, existing)))) fail(back, "This student is already registered in another program. Ask the administrator.");
+    if (existing && !existing.active) fail(back, "This student's account is deactivated. Reactivate it on the Accounts page first.");
+    if (existing) {
+      if (!sameEmail?.auth_user_id) check(await db().from("users").update({ auth_user_id: request.auth_user_id }).eq("user_id", existing.id), back);
+      check(
+        await db().from("student_term").upsert({ student_id: existing.student_id, term_id: term.id, added_by: me.id, added_at: new Date().toISOString(), removed_at: null, removed_by: null }),
+        back,
+      );
+    }
+    const error = existing ? null : await createUser(me, {
       role: "student",
       name: request.name,
       email: String(request.email).toLowerCase(),

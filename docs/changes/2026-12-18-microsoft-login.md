@@ -27,14 +27,22 @@ Branch `claude/microsoft-login` (from `feature/coordinator` @ `0972457`), **not 
 - **Roles, synthetic accounts** (temporary script `tmp-login-check.mjs`, accounts `2099zz…`/`zz.…@example.com`, all deleted afterwards, checked 0 left): best run 31/34. Passed: student first sign-in → Check your details; student refused coordinator, upload, supervisor pages and the template (403); student off the list → Not on the practicum list, no request form for a password sign-in; deactivated adviser → Account deactivated; two roles → chooser lists only those two; each choice lands on its portal; a forged role cookie (another person's row) → back to the chooser; signed in with no record → status page from student and coordinator pages; coordinator opens Access requests, Upload and the template, is refused student, supervisor and Settings pages; existing rows keep their link. The 3 failures: one was the script's own write failing (confirmed in the database), two were the supervisor sent to /login while the connection to Supabase dropped (a separate probe: supervisor `/hte` 5/5 and coordinator 5/5 with fresh sessions).
 - The connection from this PC to Supabase timed out repeatedly on 2026-12-15 to 12-18 (other sites worked), so several runs aborted.
 
+## Tested in the browser (2026-12-18, later run)
+
+Production build on localhost, synthetic accounts only, all deleted afterwards (their audit log rows stay). 59/59 checks:
+
+- Supervisor: code issue, unknown email and wrong code (same error), expired, locked after 5 tries, replaced and used codes, set password, forgotten password, refused on another role's page.
+- Coordinator: list upload preview and save, the same file again, Remove from list / Add to list, access requests (approve, reject with reason), correction request.
+- `LOGIN_MODE=microsoft`: password sessions refused for students, coordinators and ordinary admins; supervisor and backup admin sign in. `npm run backup-admin` dry run and `--apply`.
+- "Microsoft" students in these checks were simulated (a synthetic login marked as Microsoft), not real Microsoft sign-ins.
+- **Bug found and fixed:** approving a request from a student who was already registered (removed from the list, or uploaded after asking) failed with "Student number is already used". It now puts them back on the list.
+- `npm run build` OK, `npm test` 198/198. Existing e2e: accounts, staff-accounts, profile, dashboard pass; access passes except the two "[Carlo]" refusals, where the test is out of date: the page is a 404, but the adviser's and supervisor's own bell (2026-12-14) names their own student Gian.
+
 ## Not tested (say so in any demo)
 
-- Supervisor activation in the browser (code, wrong code, expired, locked, unknown email gets the same error, set password, forgotten password); "Activation code" button.
-- CSV upload preview and save in the browser; Remove from list / Add to list buttons; access request submit, approve, reject; correction request; backup admin page and `npm run backup-admin`.
-- `LOGIN_MODE=microsoft` (password sessions refused for school roles).
-- A registered user's first Microsoft sign-in (linking), and a second role on Microsoft; refusal of another tenant or a non-school email.
-- Supervisor refused another role's page (failed on the connection, not re-run).
-- e2e suite and `npm run build` after these changes.
+- A registered user's first Microsoft sign-in (linking), and a second role on Microsoft; refusal of another tenant or a non-school email. These need real Microsoft accounts.
+- Microsoft sign-in on the live site.
+- The other e2e files (lifecycle, handoffs, sweep and the rest).
 
 ## Manuscript parts that must change
 
