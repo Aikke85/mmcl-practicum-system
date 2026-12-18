@@ -13,7 +13,7 @@ import { randomUUID } from "node:crypto";
 import { encryptBytes, keyedHash } from "@/lib/crypto";
 import { codeMessage, expiryFrom, generateCode } from "@/lib/activation";
 import { checkList, countVerdicts, readList, type CheckedRow, type ExistingStudent, type ListContext } from "@/lib/student-list";
-import { schoolDomains } from "@/lib/login-config";
+import { loginMode, schoolDomains } from "@/lib/login-config";
 import { readUpload } from "@/lib/files";
 import { isManualStep } from "@/lib/steps";
 import { parseQualifiedChoice } from "@/lib/pre-practicum";
@@ -142,6 +142,7 @@ async function createUser(me: Profile, u: NewUser): Promise<string | null> {
 
 /** An empty password is allowed: the person signs in with Microsoft or an activation code instead. */
 function checkPassword(password: string) {
+  if (password && loginMode() === "microsoft") return "Passwords are turned off. School users sign in with Microsoft; supervisors use an activation code.";
   return password && password.length < 8 ? "Passwords need at least 8 characters." : null;
 }
 
@@ -329,6 +330,10 @@ export async function setAccountActive(form: FormData) {
   done(back, active ? "Account reactivated." : "Account deactivated. The user can no longer sign in.");
 }
 
+/**
+ * Test and demo accounts only. Never for a Microsoft sign-in (whoever set the password could sign in
+ * as that person), nor for supervisors (they set their own with an activation code).
+ */
 export async function resetPassword(form: FormData) {
   const me = await requireStaff();
   const back = "/coordinator/accounts";
@@ -336,9 +341,15 @@ export async function resetPassword(form: FormData) {
   const password = str(form, "password");
   const pwError = password ? checkPassword(password) : "Enter the new password.";
   if (pwError) fail(back, pwError);
-  if (!(await canManageAccount(me, await getProfile(id)))) fail(back, "You can't change that account.");
+  const profile = await getProfile(id);
+  if (!(await canManageAccount(me, profile))) fail(back, "You can't change that account.");
+  if (profile?.role === "hte") fail(back, "Supervisors set their own password. Issue an activation code instead.");
   const { data: target } = await db().from("users").select("auth_user_id").eq("user_id", id).maybeSingle();
   if (!target?.auth_user_id) fail(back, "That person has no password sign-in yet. School users sign in with Microsoft; supervisors need an activation code.");
+  const { data: login } = await db().auth.admin.getUserById(target.auth_user_id);
+  if (!login.user) fail(back, "Could not check that sign-in. Try again.");
+  const onMicrosoft = login.user.app_metadata?.provider === "azure" || (login.user.identities ?? []).some((i) => i.provider === "azure");
+  if (onMicrosoft) fail(back, "That person signs in with Microsoft, so there is no password to reset here.");
   const { error } = await db().auth.admin.updateUserById(target.auth_user_id, { password });
   if (error) fail(back, error.message);
   await audit(me, "account.password_reset", "users", id);

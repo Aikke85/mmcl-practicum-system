@@ -36,11 +36,13 @@ Production build on localhost, synthetic accounts only, all deleted afterwards (
 - `LOGIN_MODE=microsoft`: password sessions refused for students, coordinators and ordinary admins; supervisor and backup admin sign in. `npm run backup-admin` dry run and `--apply`.
 - "Microsoft" students in these checks were simulated (a synthetic login marked as Microsoft), not real Microsoft sign-ins.
 - **Bug found and fixed:** approving a request from a student who was already registered (removed from the list, or uploaded after asking) failed with "Student number is already used". It now puts them back on the list.
+- **Password reset closed for real users** (owner, 2026-12-18): staff can't reset the password of a Microsoft account or a supervisor, checked on the server; it stays only for test accounts with a password. With `LOGIN_MODE=microsoft` the reset and every temporary-password field are gone. 4/4 browser checks.
+- A registered student's first real Microsoft sign-in on localhost: the login was linked and the details confirmed (audit log `auth.microsoft_linked`).
 - `npm run build` OK, `npm test` 198/198. Existing e2e: accounts, staff-accounts, profile, dashboard pass; access passes except the two "[Carlo]" refusals, where the test is out of date: the page is a 404, but the adviser's and supervisor's own bell (2026-12-14) names their own student Gian.
 
 ## Not tested (say so in any demo)
 
-- A registered user's first Microsoft sign-in (linking), and a second role on Microsoft; refusal of another tenant or a non-school email. These need real Microsoft accounts.
+- A second role on Microsoft; refusal of another tenant or a non-school email. These need real Microsoft accounts.
 - Microsoft sign-in on the live site.
 - The other e2e files (lifecycle, handoffs, sweep and the rest).
 

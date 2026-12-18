@@ -40,6 +40,7 @@ export function AccountForm({
   companies,
   sections,
   fixedProgram,
+  passwords,
 }: {
   action: (form: FormData) => Promise<void>;
   roles: Role[];
@@ -49,6 +50,8 @@ export function AccountForm({
   sections: Option[];
   /** A coordinator's own program, shown instead of a picker. */
   fixedProgram: string | null;
+  /** Off when LOGIN_MODE is "microsoft": no passwords are set by staff. */
+  passwords: boolean;
 }) {
   const [role, setRole] = useState<Role>(roles[0]);
   const show = FIELDS[role];
@@ -73,12 +76,14 @@ export function AccountForm({
       <Field label="Email (login)">
         <Input type="email" name="email" required maxLength={200} />
       </Field>
+      {passwords && (
       <Field
         label="Temporary password (optional)"
         hint="Leave it empty: school users sign in with their MCL Microsoft account, and company supervisors with an activation code you issue from the list. A password is only for test accounts."
       >
         <Input name="password" minLength={8} maxLength={72} />
       </Field>
+      )}
 
       {show.program && (
         <Field label="Program">

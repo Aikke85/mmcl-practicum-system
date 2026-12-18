@@ -8,6 +8,7 @@ import { Button, Empty, Field, Flash, Input, Select, Table, Td, Textarea } from 
 import { db, listCompanies, listPrograms, listProfiles, listSections } from "@/lib/db";
 import { getCurrentTerm } from "@/lib/practicum";
 import { requireStaff } from "@/lib/auth";
+import { loginMode } from "@/lib/login-config";
 import { ROLE_LABEL } from "@/lib/constants";
 import type { PageProps } from "@/lib/flash";
 import { createAccount, importStudents, resetPassword, setAccountActive, setEligibility } from "@/app/coordinator/actions";
@@ -19,6 +20,7 @@ export default async function AccountsPage(props: PageProps) {
   const searchParams = await props.searchParams;
   const me = await requireStaff();
   const isAdmin = me.role === "admin";
+  const passwords = loginMode() !== "microsoft"; // test and demo accounts only
   const roleFilter = (searchParams?.role ?? "") as Role | "";
   const [people, programs, companies, term] = await Promise.all([listProfiles(roleFilter ? { role: roleFilter } : {}), listPrograms(), listCompanies(), getCurrentTerm()]);
   const sections = term?.is_current ? await listSections({ termId: term.id, programIds: isAdmin ? null : [me.program_id ?? ""] }) : [];
@@ -57,6 +59,7 @@ export default async function AccountsPage(props: PageProps) {
         <Card title="Create an account">
           <AccountForm
             action={createAccount}
+            passwords={passwords}
             roles={creatable}
             programs={programs.map((p) => ({ id: p.id, label: `${p.code} · ${p.name}` }))}
             companies={companies.map((c) => ({ id: c.id, label: c.name }))}
@@ -82,9 +85,11 @@ export default async function AccountsPage(props: PageProps) {
             </Field>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Program">{programSelect}</Field>
-              <Field label="Temporary password for all (optional)" hint="Leave empty: students sign in with Microsoft.">
-                <Input name="password" minLength={8} maxLength={72} />
-              </Field>
+              {passwords && (
+                <Field label="Temporary password for all (optional)" hint="Leave empty: students sign in with Microsoft.">
+                  <Input name="password" minLength={8} maxLength={72} />
+                </Field>
+              )}
             </div>
             <Button>Import</Button>
           </form>
@@ -153,9 +158,9 @@ export default async function AccountsPage(props: PageProps) {
                         </Button>
                       </form>
                     )}
-                    {signedIn.has(p.id) && p.role !== "hte" && (
+                    {passwords && signedIn.has(p.id) && p.role !== "hte" && (
                     <details>
-                      <summary className="cursor-pointer text-xs font-semibold text-info">Reset password</summary>
+                      <summary className="cursor-pointer text-xs font-semibold text-info">Reset password (test accounts)</summary>
                       <form action={resetPassword} className="mt-2 flex gap-2">
                         <input type="hidden" name="id" value={p.id} />
                         <Input aria-label="New password" name="password" placeholder="New password" minLength={8} maxLength={72} required className="w-40" />
