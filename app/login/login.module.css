@@ -26,7 +26,7 @@
 }
 .logo {
   display: block;
-  height: 42px;
+  height: 38px;
   width: auto;
 }
 
@@ -97,19 +97,9 @@
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
 }
 .crest {
-  position: relative;
   display: block;
   width: 62px;
   height: 52px;
-  overflow: hidden;
-}
-.crest img {
-  position: absolute;
-  left: -7px;
-  top: -5.5px;
-  width: 193px;
-  max-width: none;
-  height: auto;
 }
 .name {
   margin: 28px 0 0;
@@ -402,7 +392,7 @@
     padding: 0 16px;
   }
   .logo {
-    height: 36px;
+    height: 32px;
   }
   .stage {
     padding: 20px 16px 40px;
@@ -434,11 +424,6 @@
   .crest {
     width: 42px;
     height: 35px;
-  }
-  .crest img {
-    left: -4.8px;
-    top: -3.7px;
-    width: 131px;
   }
   .name {
     margin-top: 0;

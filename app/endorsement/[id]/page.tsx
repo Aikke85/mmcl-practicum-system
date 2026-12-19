@@ -32,7 +32,7 @@ export default async function EndorsementLetterPage(props: { params: Promise<{ i
       </div>
       <article className="mx-auto max-w-[800px] bg-white px-10 py-12 text-[15px] leading-relaxed text-ink shadow-sm print:shadow-none">
         <header className="mb-10 flex items-center gap-4 border-b border-border pb-6">
-          <img src="/images/mcl-logo.png" alt="Mapúa Malayan Colleges Laguna" className="h-14 w-auto" />
+          <img src="/images/mmcl-logo.webp" alt="Mapúa Malayan Colleges Laguna" className="h-12 w-auto" />
           <div>
             <p className="font-semibold">Mapúa Malayan Colleges Laguna</p>
             <p className="text-sm text-muted">{p ? `${p.college ? `${p.college} · ` : ""}${p.name}` : ""}</p>

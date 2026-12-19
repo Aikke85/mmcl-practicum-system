@@ -7,7 +7,7 @@ export function LoginShell({ children }: { children: React.ReactNode }) {
     <div className={css.page}>
       <header className={css.head}>
         <div className={css.in}>
-          <Image src="/images/mcl-logo.png" alt="Mapúa Malayan Colleges Laguna" width={154} height={56} priority className={css.logo} />
+          <Image src="/images/mmcl-logo.webp" alt="Mapúa Malayan Colleges Laguna" width={154} height={46} priority className={css.logo} />
         </div>
       </header>
 
@@ -15,10 +15,7 @@ export function LoginShell({ children }: { children: React.ReactNode }) {
         <div className={css.card}>
           <section className={css.brand} aria-label="System">
             <div className={css.seal}>
-              {/* The crest is the left part of the logo file, cropped by CSS. */}
-              <span className={css.crest}>
-                <Image src="/images/mcl-logo.png" alt="" width={193} height={70} />
-              </span>
+              <Image src="/images/mmcl-seal.webp" alt="" width={62} height={52} className={css.crest} />
             </div>
             <div>
               {/* Whole school, not one college (aike, 2026-12-13). */}

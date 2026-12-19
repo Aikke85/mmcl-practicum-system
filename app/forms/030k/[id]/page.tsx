@@ -48,7 +48,7 @@ export default async function Form030KPage(props: { params: Promise<{ id: string
       <article className="mx-auto max-w-[800px] bg-white px-4 py-6 sm:px-10 sm:py-10 text-[13px] leading-snug text-ink shadow-sm print:px-0 print:py-0 print:shadow-none">
         <header className="flex flex-col gap-2 border-b border-ink pb-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
           <div className="flex items-center gap-3">
-            <img src="/images/mcl-logo.png" alt="Mapúa Malayan Colleges Laguna" className="h-12 w-auto" />
+            <img src="/images/mmcl-logo.webp" alt="Mapúa Malayan Colleges Laguna" className="h-10 w-auto" />
             <p className="text-base font-bold">Student Evaluation on Practicum Host Company and Training</p>
           </div>
           <dl className="shrink-0 text-[11px] sm:text-right">

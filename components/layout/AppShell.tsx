@@ -162,14 +162,10 @@ export function AppShell({
             <ArrowLeft size={19} />
           </Link>
         )}
-        <Image
-          src="/images/mcl-logo.png"
-          alt="Mapúa Malayan Colleges Laguna"
-          width={154}
-          height={56}
-          priority
-          className="hidden h-14 w-auto max-w-[190px] object-contain md:block"
-        />
+        {/* The logo goes to the role's home. Phones have no logo; their bottom bar has the home item. */}
+        <Link href={homeHref} className="hidden shrink-0 rounded-md md:block">
+          <Image src="/images/mmcl-logo.webp" alt="Mapúa Malayan Colleges Laguna, home" width={154} height={46} priority className="h-[46px] w-auto" />
+        </Link>
         <div className={`min-w-0 flex-1 md:ml-6 lg:ml-[90px] ${parent ? "" : "pl-1"} md:pl-0`}>
           {/* Desktop: the way back from a detail page (phones have the arrow on the left). */}
           {parent && (
