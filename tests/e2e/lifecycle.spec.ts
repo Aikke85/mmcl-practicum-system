@@ -355,7 +355,7 @@ test("reports include the student; an announcement reaches them; deactivate bloc
   await expectSaved(await submit(c, form.locator("button[type=submit]")));
   expect((await db.from("notification").select("title").eq("user_id", ids.studentUser).eq("title", UAT.announcement)).data).toHaveLength(1);
 
-  await go(c, "/coordinator/accounts");
+  await go(c, `/coordinator/accounts?q=${encodeURIComponent(UAT.studentEmail)}`);
   const row = c.locator("tr").filter({ hasText: UAT.studentEmail }).first();
   await expectSaved(await submit(c, row.locator("form").filter({ has: c.locator('input[name=active][value="0"]') }).locator("button")));
   const ctx = await browser.newContext();

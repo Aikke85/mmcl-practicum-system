@@ -18,10 +18,10 @@ export const dynamic = "force-dynamic";
 // companies have an active MOA. The paper has the coordinator provide "the list of companies with
 // active MOAs" in pre-practicum. Nothing on this page writes to the database.
 const FILTERS: [MoaStatus | "all", string][] = [
-  ["active", "Active MOA"],
-  ["pending", "MOA pending"],
-  ["expired", "MOA expired"],
-  ["none", "No MOA"],
+  ["active", "Active agreement"],
+  ["pending", "Agreement pending"],
+  ["expired", "Agreement expired"],
+  ["none", "No agreement"],
   ["all", "All"],
 ];
 
@@ -39,7 +39,7 @@ export default async function CoordinatorPartnersPage(props: PageProps) {
   return (
     <Card title="Partner companies">
       <p className="mb-4 text-xs text-muted-light">
-        The OSPGE keeps this list and the MOAs. You can view it here; ask the OSPGE to add a company or update an MOA. Students only see companies with an active MOA.
+        The OSPGE keeps this list and the Memoranda of Agreement. You can view it here; ask the OSPGE to add a company or update an agreement. Students only see companies with an active agreement.
       </p>
       <ListSearch path={path} q={q} label="Search partner companies" placeholder="Search by company, industry, city or skill" keep={{ show }} />
       <div className="mb-4 flex flex-wrap gap-2 text-xs">
@@ -57,7 +57,7 @@ export default async function CoordinatorPartnersPage(props: PageProps) {
       {paged.total === 0 ? (
         <Empty>{q ? `No company matches "${q}" in this filter.` : "No companies match this filter."}</Empty>
       ) : (
-        <Table label="Partner companies" head={["Company", "Industry", "City", "MOA", "Signed", "Expires"]}>
+        <Table label="Partner companies" head={["Company", "Industry", "City", "Memorandum of Agreement", "Signed", "Expires"]}>
           {paged.rows.map((c) => (
             <tr key={c.id}>
               <Td>

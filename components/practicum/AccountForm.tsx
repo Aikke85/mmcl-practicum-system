@@ -23,7 +23,7 @@ const ROLE_HINT: Record<Role, string> = {
   faculty: "A faculty member who supervises interns in this program.",
   coordinator: "Runs the practicum for one program.",
   hte: "The intern's supervisor at a partner company.",
-  ospge: "Office for Strategic Partnerships and Global Engagement: partner companies, MOAs and postings.",
+  ospge: "Office for Strategic Partnerships and Global Engagement: partner companies, Memoranda of Agreement and postings.",
   admin: "Full access to every program and the school-wide settings.",
 };
 

@@ -3,11 +3,13 @@ import { Download } from "lucide-react";
 import { BUTTON, BUTTON_BASE } from "@/components/ui/button-styles";
 import { Card } from "@/components/ui/Card";
 import { Button, Empty, Flash, Input, Select, Table, Td } from "@/components/ui/Form";
+import { Pagination } from "@/components/ui/Pagination";
 import { StatusPill } from "@/components/practicum/Tracker";
 import { assignSection, markSelectedQualified, undoSelectedQualified } from "@/app/coordinator/actions";
 import { coordinatorMonitoring, filterStudentRows } from "@/lib/coordinator";
 import { listPrograms, listSections } from "@/lib/db";
 import { STATUSES, STATUS_LABEL } from "@/lib/constants";
+import { listHref, paginate } from "@/lib/paging";
 import { hoursPercent } from "@/lib/practicum";
 import { formatDate } from "@/lib/time";
 import type { PageProps } from "@/lib/flash";
@@ -35,7 +37,10 @@ export default async function CoordinatorStudentsPage(props: PageProps) {
   const sectionLabel = (s: { name: string; program_id: string }) => (isAdmin ? `${codeOf.get(s.program_id) ?? "?"} · ${s.name}` : s.name);
   const filtered = filterStudentRows(rows, { q, status, program, company, section, qualified });
 
-  const query = new URLSearchParams(Object.entries({ q, status, company, program, section, qualified }).filter(([, v]) => v)).toString();
+  const filters = { q, status, company, program, section, qualified };
+  // The title, the download and the filters cover every match; the table shows one page of them.
+  const query = new URLSearchParams(Object.entries(filters).filter(([, v]) => v)).toString();
+  const paged = paginate(filtered, searchParams?.page);
   const download = (
     <a href={`/api/export/students${query ? `?${query}` : ""}`} className={`${BUTTON_BASE} ${BUTTON.secondary} whitespace-nowrap`} download>
       <Download className="h-4 w-4" aria-hidden="true" />
@@ -89,8 +94,8 @@ export default async function CoordinatorStudentsPage(props: PageProps) {
         // One form for the ticked students: the section move (when the term has sections) and the
         // qualified mark (PRE-1). The qualified buttons skip the section picker's "required" check.
         <form id="assign-section" action={assignSection} className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-white px-3 py-2 text-sm">
-          <input type="hidden" name="back" value={`/coordinator/students${query ? `?${query}` : ""}`} />
-          <span className="text-muted">Tick students below, then</span>
+          <input type="hidden" name="back" value={listHref("/coordinator/students", { ...filters, page: paged.page })} />
+          <span className="text-muted">{paged.pages > 1 ? "Tick students on this page, then" : "Tick students below, then"}</span>
           {sections.length > 0 && (
             <>
               <div className="w-full sm:w-56">
@@ -126,7 +131,7 @@ export default async function CoordinatorStudentsPage(props: PageProps) {
         <Empty>No students match.</Empty>
       ) : (
         <Table label="Students" head={["", "Student", "Status", "Company", "Dates", "Adviser", "Hours", "Documents", "Grade", ""]}>
-          {filtered.map((r) => {
+          {paged.rows.map((r) => {
             const pct = hoursPercent(r.hours, r.required_hours);
             const missing = r.missingDocs.length;
             return (
@@ -186,6 +191,7 @@ export default async function CoordinatorStudentsPage(props: PageProps) {
           })}
         </Table>
       )}
+      <Pagination paged={paged} path="/coordinator/students" params={filters} label="Student pages" noun={paged.total === 1 ? "student" : "students"} />
     </Card>
   );
 }

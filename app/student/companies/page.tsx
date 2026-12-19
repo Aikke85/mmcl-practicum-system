@@ -176,7 +176,7 @@ export default async function CompaniesPage(props: PageProps) {
             </dd>
           </>
         )}
-        <dt className="text-xs font-semibold text-muted">Agreement</dt>
+        <dt className="text-xs font-semibold text-muted">Memorandum of Agreement</dt>
         <dd className="text-ink">
           {MOA_LABEL[c.moa_status]}
           {c.moa_expires_on ? `, until ${formatDate(c.moa_expires_on)}` : ""}

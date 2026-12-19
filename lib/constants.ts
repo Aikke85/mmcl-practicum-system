@@ -84,7 +84,8 @@ export function levelWord(x: number) {
 }
 
 export const MOA_TONE = { active: "green", pending: "amber", expired: "red", none: "neutral" } as const;
-export const MOA_LABEL = { active: "MOA active", pending: "MOA pending", expired: "MOA expired", none: "No MOA" } as const;
+// Short on purpose: these sit in small pills. Headings, menus and sentences say "Memorandum of Agreement" in full.
+export const MOA_LABEL = { active: "Agreement active", pending: "Agreement pending", expired: "Agreement expired", none: "No agreement" } as const;
 
 export const ENDORSEMENT_LABEL = {
   requested: ["Requested", "amber"],

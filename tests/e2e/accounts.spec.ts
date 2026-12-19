@@ -113,7 +113,7 @@ test.describe("accounts: CSV import and password reset", () => {
     expect(await trySignIn(browser, EMAILS[0], IMPORT_PASSWORD), "the import password works first").toBe("signed in");
 
     await signIn(page, "coordinator");
-    await page.goto("/coordinator/accounts?role=student");
+    await page.goto(`/coordinator/accounts?role=student&q=${encodeURIComponent(EMAILS[0])}`);
     const row = page.locator("tr").filter({ hasText: EMAILS[0] });
     await row.getByText("Reset password").click();
     await row.getByLabel("New password").fill(NEW_PASSWORD);

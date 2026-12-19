@@ -51,14 +51,14 @@ export default async function MoaPage(props: PageProps) {
     <MoaCompanies companies={companies.map((c) => ({ id: c.id, name: c.name }))}>
       <Flash searchParams={searchParams} />
       <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-4">
-        <StatCard label="Active MOAs" value={String(all.filter((m) => effectiveStatus(m) === "active").length)} />
+        <StatCard label="Active agreements" value={String(all.filter((m) => effectiveStatus(m) === "active").length)} />
         <StatCard label={`Expiring within ${SOON_DAYS} days`} value={String(all.filter(soon).length)} />
         <StatCard label="Expired" value={String(all.filter((m) => effectiveStatus(m) === "expired").length)} />
-        <StatCard label="Companies without an MOA" value={String(withoutMoa.length)} />
+        <StatCard label="Companies without an agreement" value={String(withoutMoa.length)} />
       </div>
 
-      <Card title="Memoranda of agreement">
-        <ListSearch path={path} q={q} label="Search MOAs" placeholder="Search by company or document" keep={{ show: filter === "all" ? undefined : filter }} />
+      <Card title="Memoranda of Agreement">
+        <ListSearch path={path} q={q} label="Search Memoranda of Agreement" placeholder="Search by company or document" keep={{ show: filter === "all" ? undefined : filter }} />
         <div className="mb-4 flex flex-wrap gap-2 text-xs">
           {[
             ["all", "All"],
@@ -78,7 +78,7 @@ export default async function MoaPage(props: PageProps) {
           ))}
         </div>
         {paged.total === 0 ? (
-          <Empty>{q ? `No MOA matches "${q}" in this filter.` : "No MOAs match this filter."}</Empty>
+          <Empty>{q ? `No Memorandum of Agreement matches "${q}" in this filter.` : "No Memoranda of Agreement match this filter."}</Empty>
         ) : (
           <Table head={["Company", "Status", "Signed", "Expires", "Document", ""]}>
             {paged.rows.map((m) => {
@@ -104,12 +104,12 @@ export default async function MoaPage(props: PageProps) {
             })}
           </Table>
         )}
-        <Pagination paged={paged} path={path} params={{ show: filter === "all" ? undefined : filter, q }} label="MOA pages" noun={paged.total === 1 ? "MOA" : "MOAs"} />
+        <Pagination paged={paged} path={path} params={{ show: filter === "all" ? undefined : filter, q }} label="Memorandum of Agreement pages" noun={paged.total === 1 ? "agreement" : "agreements"} />
       </Card>
 
-      <Card title="Add an MOA or a renewal">
+      <Card title="Add a Memorandum of Agreement or a renewal">
         <p className="mb-4 text-xs text-muted-light">
-          A renewal is a new MOA row for the same company; the company directory and student recommendations use the most recently signed one.
+          A renewal is a new Memorandum of Agreement for the same company; the company directory and student recommendations use the most recently signed one.
         </p>
         <MoaForm />
       </Card>

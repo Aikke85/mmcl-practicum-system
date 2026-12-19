@@ -54,7 +54,7 @@ export function MoaForm({ moa, back }: { moa?: Moa; back?: string }) {
         <Textarea name="notes" rows={1} defaultValue={moa?.notes ?? ""} maxLength={1000} />
       </Field>
       <div>
-        <Button>{moa ? "Save MOA" : "Add MOA"}</Button>
+        <Button>{moa ? "Save Memorandum of Agreement" : "Add Memorandum of Agreement"}</Button>
       </div>
     </form>
   );

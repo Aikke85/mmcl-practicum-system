@@ -59,15 +59,15 @@ test("DUR-14 and PRE-5: the OSPGE renews the MOA, and the student then finds the
 
   await signIn(page, "ospge");
   await page.goto("/coordinator/moa");
-  const form = page.locator("form:visible").filter({ has: page.getByRole("button", { name: "Add MOA" }) });
+  const form = page.locator("form:visible").filter({ has: page.getByRole("button", { name: "Add Memorandum of Agreement" }) });
   await form.locator("[name=hte_id]").selectOption(companyId);
   await form.locator("[name=status]").selectOption("active");
   await form.locator("[name=date_signed]").fill("2026-01-15");
   await form.locator("[name=expiry_date]").fill("2029-01-15");
   await form.locator("[name=notes]").fill(`${RUN} renewal`);
-  const saved = await submit(page, form.getByRole("button", { name: "Add MOA" }));
+  const saved = await submit(page, form.getByRole("button", { name: "Add Memorandum of Agreement" }));
   expect(saved.error, `server said: ${saved.error}`).toBeNull();
-  expect(saved.ok).toBe("MOA saved.");
+  expect(saved.ok).toBe("Memorandum of Agreement saved.");
   const { data: moas } = await db.from("moa").select("moa_id, date_signed, expiry_date, status").eq("hte_id", companyId).order("date_signed");
   expect(moas!.map((m) => [m.date_signed, m.expiry_date, m.status])).toEqual([
     ["2023-01-10", "2025-01-10", "active"],

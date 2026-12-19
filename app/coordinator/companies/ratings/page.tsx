@@ -124,7 +124,7 @@ export default async function CompanyRatingsPage(props: PageProps) {
   return (
     <>
       <Card
-        title="Company ratings for the MOA review"
+        title="Company ratings for the Memorandum of Agreement review"
         action={
           <div className="print:hidden">
             <PrintButton />
@@ -133,7 +133,7 @@ export default async function CompanyRatingsPage(props: PageProps) {
       >
         <p className="mb-1 hidden text-xs text-muted print:block">
           {scope}
-          {moa === "with" ? " · with an active MOA" : moa === "without" ? " · without an active MOA" : ""}
+          {moa === "with" ? " · with an active Memorandum of Agreement" : moa === "without" ? " · without an active Memorandum of Agreement" : ""}
         </p>
         <form method="get" action="/coordinator/companies/ratings" className="mb-3 flex flex-wrap items-end gap-2 print:hidden">
           <Select aria-label="Term" name="term" defaultValue={term?.id ?? "all"} className="max-w-xs">
@@ -144,10 +144,10 @@ export default async function CompanyRatingsPage(props: PageProps) {
             ))}
             <option value="all">Every term</option>
           </Select>
-          <Select aria-label="MOA filter" name="moa" defaultValue={moa} className="max-w-xs">
-            <option value="">With or without MOA</option>
-            <option value="with">With an active MOA</option>
-            <option value="without">Without an active MOA</option>
+          <Select aria-label="Memorandum of Agreement filter" name="moa" defaultValue={moa} className="max-w-xs">
+            <option value="">With or without an agreement</option>
+            <option value="with">With an active agreement</option>
+            <option value="without">Without an active agreement</option>
           </Select>
           <Button variant="secondary">Show</Button>
         </form>

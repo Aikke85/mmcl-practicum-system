@@ -5,6 +5,8 @@ import { AccountForm } from "@/components/practicum/AccountForm";
 import { Pill } from "@/components/ui/Pill";
 import { KeepDraft } from "@/components/ui/KeepDraft";
 import { Button, Empty, Field, Flash, Input, Select, Table, Td, Textarea } from "@/components/ui/Form";
+import { Pagination } from "@/components/ui/Pagination";
+import { listHref, paginate, textMatches } from "@/lib/paging";
 import { db, listCompanies, listPrograms, listProfiles, listSections } from "@/lib/db";
 import { getCurrentTerm } from "@/lib/practicum";
 import { requireStaff } from "@/lib/auth";
@@ -22,15 +24,20 @@ export default async function AccountsPage(props: PageProps) {
   const isAdmin = me.role === "admin";
   const passwords = loginMode() !== "microsoft"; // test and demo accounts only
   const roleFilter = (searchParams?.role ?? "") as Role | "";
+  const q = (searchParams?.q ?? "").trim();
   const [people, programs, companies, term] = await Promise.all([listProfiles(roleFilter ? { role: roleFilter } : {}), listPrograms(), listCompanies(), getCurrentTerm()]);
   const sections = term?.is_current ? await listSections({ termId: term.id, programIds: isAdmin ? null : [me.program_id ?? ""] }) : [];
   const programCode = new Map(programs.map((p) => [p.id, p.code]));
   const companyName = new Map(companies.map((c) => [c.id, c.name]));
   const creatable: Role[] = isAdmin ? ["student", "faculty", "coordinator", "hte", "ospge", "admin"] : ["student", "faculty", "hte"];
   const visible = people.filter((p) => isAdmin || p.role === "hte" || p.role === "admin" || p.role === "ospge" || p.role === "coordinator" || p.program_id === me.program_id);
+  const where = (p: (typeof people)[number]) => (p.role === "hte" ? companyName.get(p.company_id ?? "") : programCode.get(p.program_id ?? "")) ?? null;
+  const paged = paginate(visible.filter((p) => textMatches(q, [p.full_name, p.email, p.student_no, where(p)])), searchParams?.page);
+  // Saving a row comes back to the same page, search and role.
+  const back = listHref("/coordinator/accounts", { role: roleFilter, q, page: paged.page });
   // Who has signed in at least once (Microsoft linked or supervisor activated), and this term's practicum list.
-  const ids = visible.map((p) => p.id);
-  const studentIds = visible.map((p) => p.student_id).filter((x): x is string => Boolean(x));
+  const ids = paged.rows.map((p) => p.id);
+  const studentIds = paged.rows.map((p) => p.student_id).filter((x): x is string => Boolean(x));
   const [{ data: logins }, { data: listed }] = await Promise.all([
     ids.length ? db().from("users").select("user_id, auth_user_id").in("user_id", ids) : Promise.resolve({ data: [] as { user_id: string; auth_user_id: string | null }[] }),
     term?.is_current && studentIds.length ? db().from("student_term").select("student_id, removed_at").eq("term_id", term.id).in("student_id", studentIds) : Promise.resolve({ data: [] as { student_id: string; removed_at: string | null }[] }),
@@ -96,8 +103,9 @@ export default async function AccountsPage(props: PageProps) {
         </Card>
       </div>
 
-      <Card title={`Accounts (${visible.length})`}>
-        <form method="get" className="mb-3 flex gap-2">
+      <Card title={`Accounts (${paged.total})`}>
+        <form method="get" role="search" className="mb-3 flex flex-wrap gap-2">
+          <Input type="search" aria-label="Search accounts" name="q" defaultValue={q} placeholder="Search name, email, student number, program or company" maxLength={200} className="max-w-sm" />
           <Select aria-label="Role filter" name="role" defaultValue={roleFilter} className="max-w-xs">
             <option value="">All roles</option>
             {(Object.keys(ROLE_LABEL) as Role[]).map((r) => (
@@ -108,11 +116,11 @@ export default async function AccountsPage(props: PageProps) {
           </Select>
           <Button variant="secondary">Filter</Button>
         </form>
-        {visible.length === 0 ? (
-          <Empty>No accounts match this filter.</Empty>
+        {paged.total === 0 ? (
+          <Empty>{q ? `No account matches "${q}".` : "No accounts match this filter."}</Empty>
         ) : (
         <Table head={["Name", "Role", "Email", "Program / company", "Status", "Signed in", "Actions"]}>
-          {visible.map((p) => (
+          {paged.rows.map((p) => (
             <tr key={p.id}>
               <Td className="font-medium text-ink">
                 {p.full_name}
@@ -120,7 +128,7 @@ export default async function AccountsPage(props: PageProps) {
               </Td>
               <Td>{ROLE_LABEL[p.role] ?? p.role}</Td>
               <Td>{p.email}</Td>
-              <Td>{p.role === "hte" ? companyName.get(p.company_id ?? "") ?? "—" : programCode.get(p.program_id ?? "") ?? "—"}</Td>
+              <Td>{where(p) ?? "—"}</Td>
               <Td>
                 {p.active ? <Pill tone="green">Active</Pill> : <Pill>Inactive</Pill>}
                 {p.role === "student" && term?.is_current && p.student_id && !onList.has(p.student_id) && (
@@ -135,6 +143,7 @@ export default async function AccountsPage(props: PageProps) {
                   <div className="flex flex-wrap items-center gap-2">
                     <form action={setAccountActive}>
                       <input type="hidden" name="id" value={p.id} />
+                      <input type="hidden" name="back" value={back} />
                       <input type="hidden" name="active" value={p.active ? "0" : "1"} />
                       <Button
                         variant={p.active ? "danger" : "secondary"}
@@ -148,6 +157,7 @@ export default async function AccountsPage(props: PageProps) {
                     {p.role === "student" && p.student_id && term?.is_current && (
                       <form action={setEligibility}>
                         <input type="hidden" name="id" value={p.id} />
+                        <input type="hidden" name="back" value={back} />
                         <input type="hidden" name="on" value={onList.has(p.student_id) ? "0" : "1"} />
                         <Button
                           variant="secondary"
@@ -163,6 +173,7 @@ export default async function AccountsPage(props: PageProps) {
                       <summary className="cursor-pointer text-xs font-semibold text-info">Reset password (test accounts)</summary>
                       <form action={resetPassword} className="mt-2 flex gap-2">
                         <input type="hidden" name="id" value={p.id} />
+                        <input type="hidden" name="back" value={back} />
                         <Input aria-label="New password" name="password" placeholder="New password" minLength={8} maxLength={72} required className="w-40" />
                         <Button variant="secondary">Set</Button>
                       </form>
@@ -175,6 +186,7 @@ export default async function AccountsPage(props: PageProps) {
           ))}
         </Table>
         )}
+        <Pagination paged={paged} path="/coordinator/accounts" params={{ role: roleFilter, q }} label="Account pages" noun={paged.total === 1 ? "account" : "accounts"} />
       </Card>
     </>
   );

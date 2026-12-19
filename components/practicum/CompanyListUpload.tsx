@@ -54,7 +54,7 @@ export function CompanyListUpload() {
               {toSave ? `Save ${toSave} ${toSave === 1 ? "company" : "companies"}` : "Nothing to save"}
             </Button>
           </form>
-          <Table head={["Line", "Result", "Company", "Engagement", "MOA expiry", "Reason"]} label="Preview">
+          <Table head={["Line", "Result", "Company", "Engagement", "Agreement expiry", "Reason"]} label="Preview">
             {preview.rows.map((r) => (
               <tr key={r.line}>
                 <Td>{r.line}</Td>

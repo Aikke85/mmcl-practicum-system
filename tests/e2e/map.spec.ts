@@ -221,7 +221,7 @@ test("student sees active-MOA companies and a popup on tap", async ({ page }) =>
   const name = (await first.getAttribute("title"))!;
   await first.click();
   await expect(page.locator(".leaflet-popup")).toContainText(name);
-  await expect(page.locator(".leaflet-popup")).toContainText(/MOA active/);
+  await expect(page.locator(".leaflet-popup")).toContainText(/Agreement active/);
 });
 
 test("plain map toggle", async ({ page }) => {

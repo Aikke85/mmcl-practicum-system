@@ -33,14 +33,14 @@ test.describe("OSPGE: MOA and posting", () => {
     await signIn(page, "ospge");
 
     await page.goto("/coordinator/moa");
-    const moaForm = page.locator("form:visible").filter({ has: page.getByRole("button", { name: "Add MOA" }) });
+    const moaForm = page.locator("form:visible").filter({ has: page.getByRole("button", { name: "Add Memorandum of Agreement" }) });
     await moaForm.locator("[name=hte_id]").selectOption(companyId!);
     await moaForm.locator("[name=status]").selectOption("active");
     await moaForm.locator("[name=date_signed]").fill("2026-01-10");
     await moaForm.locator("[name=expiry_date]").fill("2028-01-10");
-    const m = await submit(page, moaForm.getByRole("button", { name: "Add MOA" }));
+    const m = await submit(page, moaForm.getByRole("button", { name: "Add Memorandum of Agreement" }));
     expect(m.error, `server said: ${m.error}`).toBeNull();
-    expect(m.ok).toBe("MOA saved.");
+    expect(m.ok).toBe("Memorandum of Agreement saved.");
     const { data: moas } = await db.from("moa").select("moa_id, status, expiry_date").eq("hte_id", companyId!);
     expect(moas).toEqual([expect.objectContaining({ status: "active", expiry_date: "2028-01-10" })]);
     expect(await auditedBy("moa.create", moas![0].moa_id as string)).toEqual([ACCOUNTS.ospge]);

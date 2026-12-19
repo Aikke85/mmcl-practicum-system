@@ -99,7 +99,7 @@ const NAV: Record<Exclude<Role, "admin">, { tag: string; items: NavItem[] }> = {
   ospge: {
     tag: "OSPGE Portal",
     items: [
-      { label: "MOA", href: "/coordinator/moa", icon: FileText, mobile: true },
+      { label: "Memorandum of Agreement", href: "/coordinator/moa", icon: FileText, mobile: true, short: "Agreements" },
       { label: "Companies", href: "/coordinator/companies", icon: Building2, group: "Partners", mobile: true },
       { label: "Company ratings", href: "/coordinator/companies/ratings", icon: Star, group: "Partners" },
       { label: "Postings", href: "/coordinator/postings", icon: Briefcase, group: "Partners", mobile: true },

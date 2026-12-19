@@ -28,7 +28,7 @@ function soon(date: string | null) {
 export function CompanyTable({ stats, back, empty = "No companies yet." }: { stats: CompanyStats[]; back: string; empty?: string }) {
   if (!stats.length) return <Empty>{empty}</Empty>;
   return (
-    <Table head={["Company", "MOA", "Trainees", "Host rating", "Supervisor rating", "Adviser endorsement", ""]}>
+    <Table head={["Company", "Memorandum of Agreement", "Trainees", "Host rating", "Supervisor rating", "Adviser endorsement", ""]}>
       {stats.map((s) => (
         <tr key={s.company.id}>
           <Td>

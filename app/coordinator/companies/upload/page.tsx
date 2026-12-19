@@ -23,8 +23,8 @@ export default async function CompanyListPage() {
     <>
       <Card title="Upload a list of partner companies">
         <p className="mb-3 text-sm text-muted">
-          One file adds the companies and their MOAs. Uploading the same list again never makes duplicates, never removes a company, and a blank cell never erases what is recorded. Students
-          see a company only while its MOA is active.{" "}
+          One file adds the companies and their Memoranda of Agreement. Uploading the same list again never makes duplicates, never removes a company, and a blank cell never erases what is recorded. Students
+          see a company only while its agreement is active.{" "}
           <a href="/coordinator/companies/template" className="font-semibold text-action underline" download>
             Download the template
           </a>

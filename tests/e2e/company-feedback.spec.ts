@@ -71,7 +71,7 @@ test.describe("OSPGE company ratings", () => {
 test("an admin can open the company ratings", async ({ page }) => {
   await signIn(page, "admin");
   await page.goto(PAGE);
-  await expect(page.getByRole("heading", { name: "Company ratings for the MOA review" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Company ratings for the Memorandum of Agreement review" })).toBeVisible();
 });
 
 for (const role of ["coordinator", "adviser", "student", "hte"] as const) {

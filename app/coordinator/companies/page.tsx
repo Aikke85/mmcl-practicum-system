@@ -36,7 +36,7 @@ export default async function CoordinatorCompaniesPage(props: PageProps) {
         }
       >
         <p className="mb-4 text-xs text-muted-light">
-          Only companies with an active MOA are shown to students. Documented competency requirements drive the skill-based recommendations.
+          Only companies with an active Memorandum of Agreement are shown to students. Documented competency requirements drive the skill-based recommendations.
         </p>
         <ListSearch path={path} q={q} label="Search partner companies" placeholder="Search by company, industry, city or skill" />
         <CompanyTable stats={paged.rows} back={listHref(path, { q, page: paged.page })} empty={q ? `No company matches "${q}".` : undefined} />

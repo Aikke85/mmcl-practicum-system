@@ -76,13 +76,13 @@ export function readCompanyList(text: string): { rows: CompanyRow[]; error: stri
 /** What to do with the recorded MOA. A later recorded date is never replaced by an earlier one from a file. */
 function moaStep(recorded: MoaRecord | null, expiry: string | null): { moa: CheckedCompany["moa"]; change?: string; note?: string; problem?: string } {
   const shown = (d: string | null) => d ?? "no expiry";
-  if (!recorded) return { moa: { id: null, expiry_date: expiry }, change: `MOA added (${expiry ? `expires ${expiry}` : "no expiry"})` };
+  if (!recorded) return { moa: { id: null, expiry_date: expiry }, change: `Memorandum of Agreement added (${expiry ? `expires ${expiry}` : "no expiry"})` };
   if (expiry && recorded.date_signed && expiry < recorded.date_signed) return { moa: null, problem: `The expiry date is before the recorded signing date (${recorded.date_signed})` };
   const write = { id: recorded.id, expiry_date: expiry };
-  if (recorded.status === "pending") return { moa: write, change: `MOA pending → active (${shown(expiry)})` };
+  if (recorded.status === "pending") return { moa: write, change: `Agreement pending → active (${shown(expiry)})` };
   if (recorded.expiry_date === expiry) return { moa: null };
-  if (recorded.expiry_date && (!expiry || expiry > recorded.expiry_date)) return { moa: write, change: `MOA expiry ${recorded.expiry_date} → ${shown(expiry)}` };
-  return { moa: null, note: `The recorded MOA (${shown(recorded.expiry_date)}) was kept; change it on the MOA page if the file is right` };
+  if (recorded.expiry_date && (!expiry || expiry > recorded.expiry_date)) return { moa: write, change: `Agreement expiry ${recorded.expiry_date} → ${shown(expiry)}` };
+  return { moa: null, note: `The recorded agreement (${shown(recorded.expiry_date)}) was kept; change it on the Memorandum of Agreement page if the file is right` };
 }
 
 /** The preview: each row's verdict, with a reason for anything that is not plainly new. */
@@ -103,7 +103,7 @@ export function checkCompanyList(rows: CompanyRow[], existing: ExistingCompany[]
     ]);
     if (longField) return invalid(longField);
     const expiry = row.moa_expiry_date.toLowerCase() === UPON_TERMINATION.toLowerCase() ? null : row.moa_expiry_date;
-    if (expiry && !isCalendarDate(expiry)) return invalid(`Write the MOA expiry date like 2027-03-14, or "${UPON_TERMINATION}". Excel may have changed it`);
+    if (expiry && !isCalendarDate(expiry)) return invalid(`Write the agreement's expiry date like 2027-03-14, or "${UPON_TERMINATION}". Excel may have changed it`);
 
     const key = nameKey(row.company_name);
     const dupLine = seen.get(key);
@@ -137,7 +137,7 @@ export function checkCompanyList(rows: CompanyRow[], existing: ExistingCompany[]
     }
     if (skills.size) fields.skill_tags = Array.from(skills.values()).slice(0, 20);
 
-    const expired = expiry && expiry < today ? "The MOA has expired, so students will not see this company" : "";
+    const expired = expiry && expiry < today ? "The Memorandum of Agreement has expired, so students will not see this company" : "";
     const found = byName.get(key);
     if (!found) return { ...base, verdict: "new", reason: expired, fields, moa: { id: null, expiry_date: expiry } };
 

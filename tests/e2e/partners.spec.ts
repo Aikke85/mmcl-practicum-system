@@ -10,12 +10,12 @@ test.describe("coordinator Partner companies", () => {
   test("lists companies with an active MOA by default, with no edit controls", async ({ page }) => {
     await page.goto("/coordinator/partners");
     const table = page.getByRole("region", { name: "Partner companies" });
-    await expect(table.locator("thead th")).toHaveText(["Company", "Industry", "City", "MOA", "Signed", "Expires"]);
-    await expect(page.getByRole("link", { name: /^Active MOA \(\d+\)$/ })).toHaveAttribute("aria-current", "page");
-    // Every row shown is "MOA active", and nothing on the page edits.
+    await expect(table.locator("thead th")).toHaveText(["Company", "Industry", "City", "Memorandum of Agreement", "Signed", "Expires"]);
+    await expect(page.getByRole("link", { name: /^Active agreement \(\d+\)$/ })).toHaveAttribute("aria-current", "page");
+    // Every row shown is "Agreement active", and nothing on the page edits.
     const pills = table.locator("tbody tr td:nth-child(4)");
     const n = await pills.count();
-    for (let i = 0; i < n; i++) await expect(pills.nth(i)).toHaveText("MOA active");
+    for (let i = 0; i < n; i++) await expect(pills.nth(i)).toHaveText("Agreement active");
     await expect(page.locator("main form:not([role=search])")).toHaveCount(0); // the search box only reads
     await expect(page.getByText(/Details \/ edit|Edit \/ renew/)).toHaveCount(0);
   });

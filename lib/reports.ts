@@ -17,7 +17,7 @@ export function sipRows(rows: PlacementRow[]) {
     Company: r.company?.name ?? "",
     "Company address": [r.company?.address, r.company?.city].filter(Boolean).join(", "),
     Industry: r.company?.industry ?? "",
-    "MOA status": r.company ? MOA_LABEL[r.company.moa_status] : "",
+    "Memorandum of Agreement": r.company ? MOA_LABEL[r.company.moa_status] : "",
     Position: r.position ?? "",
     "OJT type": r.ojt_type ? (OJT_TYPE_LABEL[r.ojt_type] ?? r.ojt_type) : "",
     "Start date (YYYY-MM-DD)": r.start_date ?? "",
@@ -247,7 +247,7 @@ export async function buildReport(key: ReportKey, termId: string, studentIds: st
       return {
         Company: c.name,
         Industry: c.industry ?? "",
-        MOA: c.moa_status === "active" ? "With MOA" : `Without MOA (${c.moa_status})`,
+        "Memorandum of Agreement": c.moa_status === "active" ? "Active" : `Not active (${c.moa_status})`,
         Trainees: String(list.length),
         "Student host rating": avg(host.map((e) => e.average)),
         "Student evaluations": String(host.length),

@@ -67,15 +67,15 @@ test("OSPGE 2+3 add a company and its MOA: a student finds it under Companies, t
     companyId = company!.hte_id as string;
 
     await page.goto("/coordinator/moa");
-    const moaForm = page.locator("form:visible").filter({ has: page.getByRole("button", { name: "Add MOA" }) });
+    const moaForm = page.locator("form:visible").filter({ has: page.getByRole("button", { name: "Add Memorandum of Agreement" }) });
     await moaForm.locator("[name=hte_id]").selectOption(companyId);
     await moaForm.locator("[name=status]").selectOption("active");
     await moaForm.locator("[name=date_signed]").fill("2026-12-01");
     await moaForm.locator("[name=expiry_date]").fill("2028-12-01");
     await shot(page, "2-1-ospge-adds-moa");
-    const moa = await submit(page, moaForm.getByRole("button", { name: "Add MOA" }));
+    const moa = await submit(page, moaForm.getByRole("button", { name: "Add Memorandum of Agreement" }));
     expect(moa.error).toBeNull();
-    expect(moa.ok).toBe("MOA saved.");
+    expect(moa.ok).toBe("Memorandum of Agreement saved.");
     const { data: moas } = await db.from("moa").select("status, document_url").eq("hte_id", companyId);
     expect(moas).toEqual([{ status: "active", document_url: null }]);
     expect(await leftoverNotices(since)).toBe(0); // the OSPGE's saves notify no one

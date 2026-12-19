@@ -65,8 +65,8 @@ const SECTIONS: { title: string; roles: Role[]; items: [string, string][] }[] = 
         "SIP Report has the term's student list. Reports has Feedback on HTE, Practicum summary, Adviser's summary of visits and the honoraria visit list. Each can be downloaded as CSV.",
       ],
       [
-        "Who manages MOAs?",
-        "OSPGE staff (the Office for Strategic Partnerships and Global Engagement) record agreements, renewals and expiry dates on the MOA page, and manage partner companies and postings. Coordinators see a company's MOA status on endorsement requests and when placing a student.",
+        "Who manages the Memoranda of Agreement (MOA)?",
+        "OSPGE staff (the Office for Strategic Partnerships and Global Engagement) record agreements, renewals and expiry dates on the Memorandum of Agreement page, and manage partner companies and postings. Coordinators see a company's agreement status on endorsement requests and when placing a student.",
       ],
       ["Who can post internships?", "OSPGE staff post internships for any or all programs. Ask them to add a company or an opening for your students."],
     ],

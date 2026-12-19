@@ -69,10 +69,10 @@ export default async function CoordinatorReportsPage(props: PageProps) {
             ))}
           </Select>
           {key === "feedback" && (
-            <Select aria-label="MOA filter" name="moa" defaultValue={moa} className="max-w-xs">
-              <option value="">With or without MOA</option>
-              <option value="with">With an active MOA</option>
-              <option value="without">Without an active MOA</option>
+            <Select aria-label="Memorandum of Agreement filter" name="moa" defaultValue={moa} className="max-w-xs">
+              <option value="">With or without an agreement</option>
+              <option value="with">With an active agreement</option>
+              <option value="without">Without an active agreement</option>
             </Select>
           )}
           <Button variant="secondary">Show</Button>

@@ -51,9 +51,9 @@ export function CompanyForm({ company, back }: { company?: Company; back: string
         </Field>
         {/* The MOA is edited in one place only, the MOA page (owner decision 2026-11-16). */}
         <div className="text-sm">
-          <p className="text-xs font-semibold text-ink">MOA</p>
+          <p className="text-xs font-semibold text-ink">Memorandum of Agreement</p>
           <p className="mt-2 text-ink">
-            {company ? MOA_LABEL[company.moa_status] : "Add it on the MOA page after saving the company."}
+            {company ? MOA_LABEL[company.moa_status] : "Add it on the Memorandum of Agreement page after saving the company."}
             {company?.moa_expires_on && (
               <span className="text-muted">
                 {" "}
@@ -62,7 +62,7 @@ export function CompanyForm({ company, back }: { company?: Company; back: string
             )}
           </p>
           <Link href="/coordinator/moa" className="text-xs font-semibold text-action hover:underline">
-            {company?.moa_id ? "Edit or renew on the MOA page" : "Go to the MOA page"}
+            {company?.moa_id ? "Edit or renew the agreement" : "Go to the Memorandum of Agreement page"}
           </Link>
         </div>
       </div>

@@ -310,7 +310,7 @@ async function canManageAccount(me: Profile, target: Profile | null) {
 
 export async function setAccountActive(form: FormData) {
   const me = await requireStaff();
-  const back = "/coordinator/accounts";
+  const back = backPath(form, "/coordinator/accounts");
   const id = str(form, "id");
   const active = str(form, "active") === "1";
   if (id === me.id) fail(back, "You can't deactivate your own account.");
@@ -336,7 +336,7 @@ export async function setAccountActive(form: FormData) {
  */
 export async function resetPassword(form: FormData) {
   const me = await requireStaff();
-  const back = "/coordinator/accounts";
+  const back = backPath(form, "/coordinator/accounts");
   const id = str(form, "id");
   const password = str(form, "password");
   const pwError = password ? checkPassword(password) : "Enter the new password.";
@@ -1243,7 +1243,7 @@ export async function issueActivationCode(_prev: CodeState, form: FormData): Pro
 /** Removes or restores a student's place on the current term's practicum list (never deletes the student). */
 export async function setEligibility(form: FormData) {
   const me = await requireStaff();
-  const back = "/coordinator/accounts";
+  const back = backPath(form, "/coordinator/accounts");
   const id = str(form, "id");
   const on = str(form, "on") === "1";
   const target = await getProfile(id);

@@ -41,7 +41,7 @@ export async function saveCompany(form: FormData) {
   // 2026-11-16). MOA fields are applied only if a form still sends them, so a save never resets it.
   const sendsMoa = form.has("moa_status");
   const moa = str(form, "moa_status") || "none";
-  if (sendsMoa && !["active", "pending", "expired", "none"].includes(moa)) fail(back, "Choose a valid MOA status.");
+  if (sendsMoa && !["active", "pending", "expired", "none"].includes(moa)) fail(back, "Choose a valid Memorandum of Agreement status.");
 
   const requirements: Record<string, number> = {};
   for (const c of CLUSTERS) {
@@ -94,7 +94,7 @@ export async function saveCompany(form: FormData) {
   }
 
   await audit(me, id ? "company.update" : "company.create", "hte_company", hteId, { name, ...(sendsMoa ? { moa_status: moa } : {}) });
-  done(back, id ? `${name} saved.` : `${name} added. Add its MOA on the MOA page so students can see it.`);
+  done(back, id ? `${name} saved.` : `${name} added. Add its Memorandum of Agreement on that page so students can see it.`);
 }
 
 // MOA records (the OEP's function). Admin only: coordinators keep the
@@ -107,7 +107,7 @@ export async function saveMoa(form: FormData) {
   const status = str(form, "status");
   if (!hteId) fail(back, "Choose a company.");
   if (!(await getCompany(hteId))) fail(back, "That company no longer exists. Choose another.");
-  if (!["active", "pending", "expired"].includes(status)) fail(back, "Choose a valid MOA status.");
+  if (!["active", "pending", "expired"].includes(status)) fail(back, "Choose a valid Memorandum of Agreement status.");
   const signed = optional(form, "date_signed");
   const expiry = optional(form, "expiry_date");
   if ((signed && !isCalendarDate(signed)) || (expiry && !isCalendarDate(expiry))) fail(back, "Enter real dates, like 2026-12-01.");
@@ -129,7 +129,7 @@ export async function saveMoa(form: FormData) {
     : await db().from("moa").insert(row).select("moa_id").single();
   if (error) fail(back, error.message);
   await audit(me, id ? "moa.update" : "moa.create", "moa", data.moa_id as string, { hte_id: hteId, status, expiry_date: expiry });
-  done(back, "MOA saved.");
+  done(back, "Memorandum of Agreement saved.");
 }
 
 // Internship postings. Coordinators post for their own program; admins for any or all programs.
@@ -203,7 +203,7 @@ export async function savePosting(form: FormData) {
     done(back, `${title} saved, but students won't see it: its closing date has passed. Change the date to show it again.`);
   }
   const hidden = status === "open" && company.moa_status !== "active";
-  done(back, hidden ? `${title} saved, but students won't see it until ${company.name} has an active MOA.` : `${title} saved.`);
+  done(back, hidden ? `${title} saved, but students won't see it until ${company.name} has an active Memorandum of Agreement.` : `${title} saved.`);
 }
 
 export type CompanyListState = { error?: string; rows?: CheckedCompany[]; counts?: ReturnType<typeof countCompanies>; csv?: string; fileName?: string; saved?: string };
@@ -296,7 +296,7 @@ export async function saveCompanyList(_prev: CompanyListState, form: FormData): 
 
   if (newMoas.length) {
     const { error } = await db().from("moa").insert(newMoas);
-    if (error) problems.push(`The MOAs were not saved (${error.message}). Upload the same file again to add them`);
+    if (error) problems.push(`The Memoranda of Agreement were not saved (${error.message}). Upload the same file again to add them`);
   }
 
   await audit(me, "company.list_uploaded", "hte_company", null, {

@@ -75,13 +75,13 @@ test.describe("OSPGE: company list upload", () => {
     expect((await submit(page, company.getByRole("button", { name: "Save changes" }))).ok).toContain("saved");
 
     await page.goto("/coordinator/moa");
-    await page.getByLabel("Search MOAs").fill(`${TAG} B`);
+    await page.getByLabel("Search Memoranda of Agreement").fill(`${TAG} B`);
     await page.getByRole("button", { name: "Search" }).click();
     const moa = page.getByRole("row").filter({ hasText: `${TAG} B` });
     await moa.locator("summary").click();
     await expect(moa.locator("[name=hte_id] option:checked")).toHaveText(`${TAG} B`);
     await moa.locator("[name=expiry_date]").fill("2031-01-01");
-    expect((await submit(page, moa.getByRole("button", { name: "Save MOA" }))).ok).toBe("MOA saved.");
+    expect((await submit(page, moa.getByRole("button", { name: "Save Memorandum of Agreement" }))).ok).toBe("Memorandum of Agreement saved.");
     expect(new URL(page.url()).searchParams.get("q")).toBe(`${TAG} B`); // back to the same search
     const b = (await recorded()).find((c) => c.name === `${TAG} B`);
     expect([b?.city, b?.moa]).toEqual(["Los Baños", [{ status: "active", expiry_date: "2031-01-01" }]]);

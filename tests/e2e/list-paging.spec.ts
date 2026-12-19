@@ -4,9 +4,11 @@ import { db, signIn } from "./helpers";
 
 for (const [role, path, nav, size] of [
   ["ospge", "/coordinator/companies", "Company pages", 25],
-  ["ospge", "/coordinator/moa", "MOA pages", 25],
+  ["ospge", "/coordinator/moa", "Memorandum of Agreement pages", 25],
   ["coordinator", "/coordinator/partners", "Partner company pages", 25],
   ["student", "/student/companies", "Company pages", 10],
+  ["admin", "/coordinator/accounts", "Account pages", 25],
+  ["admin", "/coordinator/students", "Student pages", 25],
 ] as const) {
   test(`${path}: Next, Previous and the search`, async ({ page }) => {
     await signIn(page, role);
@@ -18,14 +20,14 @@ for (const [role, path, nav, size] of [
     const first = await rows().first().innerText();
 
     await pager.getByRole("link", { name: "Next" }).click();
-    await expect(pager).toContainText(`Showing ${size + 1}–${size * 2} of`);
+    await expect(pager).toContainText(new RegExp(`Showing ${size + 1}–\\d+ of`)); // the second page may be the last
     expect(await rows().first().innerText()).not.toBe(first);
     await page.screenshot({ path: `${process.env.TEMP ?? "tour-shots"}/zz-page${path.replace(/\//g, "-")}.png` });
     await pager.getByRole("link", { name: "Previous" }).click();
     await expect(pager).toContainText(`Showing 1–${size} of`);
 
-    await page.getByRole("search").locator("[name=q]").fill("no such company zzz");
-    await page.getByRole("search").getByRole("button", { name: /Search|Filter/ }).click();
+    await page.locator("main form[method=get] [name=q]").fill("no such company zzz");
+    await page.locator("main form[method=get]").getByRole("button", { name: /Search|Filter/ }).click();
     await expect(pager).toHaveCount(0);
     await expect(rows()).toHaveCount(0);
 
