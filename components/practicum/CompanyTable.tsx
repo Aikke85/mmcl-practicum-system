@@ -1,6 +1,6 @@
 import { Pill } from "@/components/ui/Pill";
 import { Empty, Table, Td } from "@/components/ui/Form";
-import { CompanyForm } from "@/components/practicum/CompanyForm";
+import { CompanyEdit } from "@/components/practicum/CompanyEdit";
 import { MOA_LABEL, MOA_TONE } from "@/lib/constants";
 import { formatDate } from "@/lib/flash";
 import type { CompanyStats } from "@/lib/reports";
@@ -53,22 +53,7 @@ export function CompanyTable({ stats, back }: { stats: CompanyStats[]; back: str
             <span className="text-success">{s.endorseYes} yes</span> · <span className="text-brand">{s.endorseNo} no</span>
           </Td>
           <Td>
-            <details>
-              <summary className="cursor-pointer text-xs font-semibold text-action">Details / edit</summary>
-              <div className="mt-3 w-full rounded-xl border border-border bg-white p-4 text-left sm:w-[min(80vw,900px)]">
-                {s.comments.length > 0 && (
-                  <div className="mb-4">
-                    <p className="text-xs font-medium text-ink">Comments from students and advisers</p>
-                    <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-muted">
-                      {s.comments.map((c, i) => (
-                        <li key={i}>{c}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-                <CompanyForm company={s.company} back={back} />
-              </div>
-            </details>
+            <CompanyEdit company={s.company} comments={s.comments} back={back} />
           </Td>
         </tr>
       ))}

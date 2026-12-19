@@ -12,5 +12,8 @@
   - A past date is saved, and students don't see that company.
   - Each save is one audit log entry with the names added and the changes.
 - **Real company names:** aike allowed the OSPGE's real partner names in the system (2026-12-19), an exception to decision A5's synthetic-data rule. It covers company names and MOA dates only, not contact persons or students. The list itself is not in the repository.
-- **Checked:** `company-list.test.ts` 10/10, `company-upload.spec.ts` 3/3 (preview saves nothing, save, re-upload, coordinator and student refused). The OSPGE's list previewed as 197 for internships and 14 not, with no errors.
+- **Checked:** `company-list.test.ts` 10/10, `company-upload.spec.ts` 4/4 (preview saves nothing, save, re-upload, editing from the rows, coordinator and student refused). The OSPGE's list previewed as 197 for internships and 14 not, with no errors.
 - **Browser used:** Brave. Edge 159.0.4402.72 exits at once when started by the tests on this PC (cause not found).
+- **Loaded:** 197 companies with their MOAs on 2026-12-19, after a backup (11 companies before, 208 after). They are on the live site, which uses the same database. 7 have an MOA that had already expired, so students see 190 of them.
+- **Lighter pages:** with 208 companies the MOA page was 13 MB and the Companies page 5.4 MB, because every row carried a hidden edit form. A form is now built when its row is opened (`components/ui/LazyDetails.tsx`): 0.4 MB and 0.6 MB.
+- **Known:** `renewal-proofs.spec.ts` test 1 fails after its renewal checks pass, because it uses the "Skill" dropdown that commit `e6d5b2f` removed from the student's Companies page. The test is outdated; not changed here.

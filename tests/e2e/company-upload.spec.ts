@@ -1,7 +1,7 @@
 // Partner company list upload (DUR-14): OSPGE previews, saves and re-uploads a CSV of synthetic companies
 // ("E2E-LIST-*"). The preview must save nothing. Other roles are refused. afterAll deletes the rows.
 import { expect, test, type Page } from "@playwright/test";
-import { db, signIn } from "./helpers";
+import { db, signIn, submit } from "./helpers";
 
 const TAG = `E2E-LIST-${Date.now().toString(36)}`;
 const HEAD = "company_name,nature_of_engagement,moa_expiry_date,city,skills";
@@ -62,6 +62,26 @@ test.describe("OSPGE: company list upload", () => {
       ["Calamba", [{ status: "active", expiry_date: null }]],
       [null, [{ status: "active", expiry_date: "2029-01-01" }]],
     ]);
+  });
+
+  // Each row builds its edit form when opened (2026-12-19); it must still save, with the row's own values in it.
+  test("a company and its MOA are still edited from their rows", async ({ page }) => {
+    await signIn(page, "ospge");
+    await page.goto("/coordinator/companies");
+    const company = page.getByRole("row").filter({ hasText: `${TAG} B` });
+    await company.locator("summary").click();
+    await expect(company.locator("[name=city]")).toHaveValue("Calamba");
+    await company.locator("[name=city]").fill("Los Baños");
+    expect((await submit(page, company.getByRole("button", { name: "Save changes" }))).ok).toContain("saved");
+
+    await page.goto("/coordinator/moa");
+    const moa = page.getByRole("row").filter({ hasText: `${TAG} B` });
+    await moa.locator("summary").click();
+    await expect(moa.locator("[name=hte_id] option:checked")).toHaveText(`${TAG} B`);
+    await moa.locator("[name=expiry_date]").fill("2031-01-01");
+    expect((await submit(page, moa.getByRole("button", { name: "Save MOA" }))).ok).toBe("MOA saved.");
+    const b = (await recorded()).find((c) => c.name === `${TAG} B`);
+    expect([b?.city, b?.moa]).toEqual(["Los Baños", [{ status: "active", expiry_date: "2031-01-01" }]]);
   });
 
   for (const role of ["coordinator", "student"] as const) {
