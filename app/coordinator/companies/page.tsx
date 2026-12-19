@@ -20,9 +20,14 @@ export default async function CoordinatorCompaniesPage(props: PageProps) {
       <Card
         title="Partner companies (HTEs)"
         action={
-          <Link href="/coordinator/companies/ratings" className={`${BUTTON_BASE} ${BUTTON.secondary}`}>
-            Company ratings
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/coordinator/companies/upload" className={`${BUTTON_BASE} ${BUTTON.secondary}`}>
+              Upload a list
+            </Link>
+            <Link href="/coordinator/companies/ratings" className={`${BUTTON_BASE} ${BUTTON.secondary}`}>
+              Company ratings
+            </Link>
+          </div>
         }
       >
         <p className="mb-4 text-xs text-muted-light">

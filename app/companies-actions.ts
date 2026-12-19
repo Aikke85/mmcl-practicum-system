@@ -1,11 +1,12 @@
 "use server";
 
-import { db, getCompany } from "@/lib/db";
+import { db, getCompany, listCompanies } from "@/lib/db";
 import { requireCompanyStaff, requireMoaStaff } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { CLUSTERS } from "@/lib/constants";
 import { back as backPath, done, fail, num, optional, str, tags } from "@/lib/flash";
 import { closedByDate, coordinateProblem, nameTaken, slotsProblem } from "@/lib/company-rules";
+import { checkCompanyList, countCompanies, readCompanyList, type CheckedCompany } from "@/lib/company-list";
 import { todayManila } from "@/lib/time";
 import { isCalendarDate, tooLongProblem } from "@/lib/settings-rules";
 
@@ -203,4 +204,111 @@ export async function savePosting(form: FormData) {
   }
   const hidden = status === "open" && company.moa_status !== "active";
   done(back, hidden ? `${title} saved, but students won't see it until ${company.name} has an active MOA.` : `${title} saved.`);
+}
+
+export type CompanyListState = { error?: string; rows?: CheckedCompany[]; counts?: ReturnType<typeof countCompanies>; csv?: string; fileName?: string; saved?: string };
+
+/** Reads the file and checks every row against the recorded companies. Used by both the preview and the save. */
+async function checkCompanyUpload(form: FormData): Promise<{ rows: CheckedCompany[]; csv: string; fileName: string } | { error: string }> {
+  const tooBig = { error: "The file is over 1 MB. Split it into smaller lists." };
+  let csv = String(form.get("csv") ?? "");
+  let fileName = String(form.get("file_name") ?? "");
+  const file = form.get("file");
+  if (file instanceof File && file.size > 0) {
+    if (file.size > 1024 * 1024) return tooBig;
+    csv = await file.text();
+    fileName = file.name;
+  }
+  if (!csv.trim()) return { error: "Choose a CSV file." };
+  if (csv.length > 1024 * 1024) return tooBig;
+  const { rows, error } = readCompanyList(csv);
+  if (error) return { error };
+  const existing = (await listCompanies()).map((c) => ({
+    id: c.id,
+    name: c.name,
+    moa: c.moa_id ? { id: c.moa_id, status: c.moa_status, date_signed: c.moa_signed_on, expiry_date: c.moa_expires_on } : null,
+    fields: { ...c } as Record<string, unknown>,
+  }));
+  return { rows: checkCompanyList(rows, existing, todayManila()), csv, fileName: fileName.slice(0, 200) };
+}
+
+/** Partner list upload (DUR-14), step 1: the preview. Nothing is saved. */
+export async function previewCompanyList(_prev: CompanyListState, form: FormData): Promise<CompanyListState> {
+  await requireMoaStaff();
+  const result = await checkCompanyUpload(form);
+  if ("error" in result) return { error: result.error };
+  return { ...result, counts: countCompanies(result.rows) };
+}
+
+/** Step 2: checks every row again, adds new companies with their MOA and updates recorded ones. Never deletes. */
+export async function saveCompanyList(_prev: CompanyListState, form: FormData): Promise<CompanyListState> {
+  const me = await requireMoaStaff();
+  const result = await checkCompanyUpload(form);
+  if ("error" in result) return { error: result.error };
+  const { rows, fileName } = result;
+  const counts = countCompanies(rows);
+  const now = new Date().toISOString();
+  const problems: string[] = [];
+  const newMoas: { hte_id: string; status: string; expiry_date: string | null; updated_at: string }[] = [];
+
+  // New companies go in together. If their MOAs then fail, uploading the same file again adds only the MOAs.
+  const fresh = rows.filter((r) => r.verdict === "new");
+  if (fresh.length) {
+    const { data, error } = await db()
+      .from("hte_company")
+      .insert(
+        fresh.map(({ name, fields: f = {} }) => ({
+          name,
+          industry: f.industry ?? null,
+          address: f.address ?? null,
+          city: f.city ?? null,
+          lat: f.lat ?? null,
+          lng: f.lng ?? null,
+          contact_person: f.contact_person ?? null,
+          contact_position: f.contact_position ?? null,
+          contact_email: f.contact_email ?? null,
+          contact_number: f.contact_number ?? null,
+          description: f.description ?? null,
+          slots: f.slots ?? null,
+          skill_tags: f.skill_tags ?? [],
+        })),
+      )
+      .select("hte_id,name");
+    if (error) return { error: `Nothing was saved: ${error.message}` };
+    const idByName = new Map(data.map((c) => [c.name as string, c.hte_id as string]));
+    for (const r of fresh) newMoas.push({ hte_id: idByName.get(r.name)!, status: "active", expiry_date: r.moa?.expiry_date ?? null, updated_at: now });
+  }
+
+  let updated = 0;
+  const changed = rows.filter((r) => r.verdict === "updated");
+  const saveOne = async (r: CheckedCompany) => {
+    if (r.fields && Object.keys(r.fields).length) {
+      const { error } = await db().from("hte_company").update(r.fields).eq("hte_id", r.companyId!);
+      if (error) return void problems.push(`Line ${r.line}: ${error.message}`);
+    }
+    if (r.moa?.id) {
+      const { error } = await db().from("moa").update({ status: "active", expiry_date: r.moa.expiry_date, updated_at: now }).eq("moa_id", r.moa.id);
+      if (error) return void problems.push(`Line ${r.line}: ${error.message}`);
+    } else if (r.moa) newMoas.push({ hte_id: r.companyId!, status: "active", expiry_date: r.moa.expiry_date, updated_at: now });
+    updated += 1;
+  };
+  for (let i = 0; i < changed.length; i += 20) await Promise.all(changed.slice(i, i + 20).map(saveOne));
+
+  if (newMoas.length) {
+    const { error } = await db().from("moa").insert(newMoas);
+    if (error) problems.push(`The MOAs were not saved (${error.message}). Upload the same file again to add them`);
+  }
+
+  await audit(me, "company.list_uploaded", "hte_company", null, {
+    file_name: fileName,
+    ...counts,
+    updated_saved: updated,
+    problems: problems.length,
+    added_names: fresh.map((r) => r.name),
+    changes: changed.map((r) => `${r.name}: ${r.reason}`),
+  });
+  const skipped = counts.duplicate + counts.invalid;
+  return {
+    saved: `Saved: ${fresh.length} new, ${updated} updated, ${counts.unchanged} no change, ${counts.not_internship} not for internships${skipped ? `, ${skipped} skipped (duplicates or errors)` : ""}. No company was removed.${problems.length ? ` Problems: ${problems.slice(0, 5).join("; ")}` : ""}`,
+  };
 }

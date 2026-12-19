@@ -34,7 +34,7 @@ export function CompanyTable({ stats, back }: { stats: CompanyStats[]; back: str
           <Td>
             <p className="font-medium text-ink">{s.company.name}</p>
             <p className="text-[11px] text-muted-light">
-              {s.company.industry} · {s.company.city}
+              {[s.company.industry, s.company.city].filter(Boolean).join(" · ")}
             </p>
             <SkillTags tags={s.company.skill_tags} />
           </Td>
