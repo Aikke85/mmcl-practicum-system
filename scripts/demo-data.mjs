@@ -14,7 +14,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { buildDemoPlan, DEMO_MARKERS, PAST_TERM } from "./demo-data-plan.mjs";
 import { demoPdf } from "./demo-pdf.mjs";
-import { DEMO_PASSWORD } from "./demo-password.mjs";
+import { requireDemoPassword } from "./demo-password.mjs";
 import { encryptBytes, sealText } from "../lib/crypto.ts";
 import { addDays, todayManila } from "../lib/time.ts";
 
@@ -62,7 +62,7 @@ function summary(found) {
 // ------------------------------------------------------------------ apply
 
 async function createAccount(email, name, role, roleTable, roleRow) {
-  const created = await sb.auth.admin.createUser({ email, password: DEMO_PASSWORD, email_confirm: true });
+  const created = await sb.auth.admin.createUser({ email, password: requireDemoPassword(), email_confirm: true });
   if (created.error) throw new Error(`auth user ${email}: ${created.error.message}`);
   const userId = created.data.user.id;
   must(await sb.from("users").insert({ user_id: userId, name, email, role, status: "active" }), `users ${email}`);

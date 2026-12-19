@@ -130,6 +130,7 @@ export function RoleShell({
   unread,
   placed = false,
   bellItems,
+  canSwitchRole = false,
   children,
 }: {
   role: Role;
@@ -140,6 +141,8 @@ export function RoleShell({
   placed?: boolean;
   /** Student only: unread notices for the bell's pop-up. */
   bellItems?: BellItem[];
+  /** The person has more than one active role. */
+  canSwitchRole?: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -172,7 +175,7 @@ export function RoleShell({
     items[0];
 
   return (
-    <AppShell items={withBadges} roleTag={tag} title={pathname === "/student/updates" || pathname === "/faculty/updates" || pathname === "/hte/updates" ? "Updates" : current.label} name={name} sub={sub} bellItems={bellItems}>
+    <AppShell items={withBadges} roleTag={tag} title={pathname === "/student/updates" || pathname === "/faculty/updates" || pathname === "/hte/updates" ? "Updates" : current.label} name={name} sub={sub} bellItems={bellItems} canSwitchRole={canSwitchRole}>
       {children}
     </AppShell>
   );

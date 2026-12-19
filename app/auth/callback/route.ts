@@ -1,8 +1,10 @@
+import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/utils/supabase/server";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
+import { ROLE_COOKIE } from "@/lib/session";
 import { isSchoolEmail, loginMode, schoolTenantId } from "@/lib/login-config";
 import { safePath } from "@/lib/paths";
 
@@ -77,6 +79,7 @@ export async function GET(request: NextRequest) {
       await audit({ id: ids[0], email }, "auth.microsoft_linked", "users", ids[0], { roles: school.map((r) => r.role), moved_from_password: otherIds.length > 0 });
     }
   }
+  (await cookies()).delete(ROLE_COOKIE); // a new sign-in asks for the role again
   await audit(null, "auth.login", "auth", user.id, { method: "microsoft", email });
   // The root page reads the role from our records and sends the person to the right page.
   return NextResponse.redirect(`${origin}${next}`);

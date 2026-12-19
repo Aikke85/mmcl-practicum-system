@@ -40,6 +40,11 @@ Production build on localhost, synthetic accounts only, all deleted afterwards (
 - A registered student's first real Microsoft sign-in on localhost: the login was linked and the details confirmed (audit log `auth.microsoft_linked`).
 - `npm run build` OK, `npm test` 198/198. Existing e2e: accounts, staff-accounts, profile, dashboard pass; access passes except the two "[Carlo]" refusals, where the test is out of date: the page is a 404, but the adviser's and supervisor's own bell (2026-12-14) names their own student Gian.
 
+## Switch role, and the demo password out of the repository (2026-12-18, later)
+
+- **Switch role** in the menu (computer and phone), only for people registered with more than one role; also on the status page, so nobody is stuck on a student role that is off the list. Each new sign-in asks for the role again. 16/16 browser checks.
+- **Demo password:** the GitHub repository was made public for the Vercel deployment with the demo password in it. All 49 demo accounts got a new random password; the old one no longer signs in and their old sessions are closed. No app sign-in was recorded in between (audit log). The password is now `DEMO_PASSWORD` in `.env.local` on each machine, never in the repository.
+
 ## Not tested (say so in any demo)
 
 - A second role on Microsoft; refusal of another tenant or a non-school email. These need real Microsoft accounts.

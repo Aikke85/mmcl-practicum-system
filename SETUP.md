@@ -64,7 +64,7 @@ Open http://localhost:3000 and log in.
 
 ### Demo accounts (after `npm run seed:demo`)
 
-All demo accounts use the password `Practicum2026!`. Every person and company is invented.
+All demo accounts use the password in `.env.local`, `DEMO_PASSWORD`. Every person and company is invented.
 
 | Role | Email |
 |---|---|

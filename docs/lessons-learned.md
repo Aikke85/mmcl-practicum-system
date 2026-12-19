@@ -197,3 +197,10 @@ Areas used: `git`, `sessions`, `build`, `database`, `tests`, `print`, `map`.
 - **Cause (verified):** the `users` table was read from the base schema file (`20261005000001`), not from the live database; the constraint lives in a later migration.
 - **Fix:** `20261218013038_profile_login_link.sql` moves the rule to `auth_user_id` (a linked profile must point to a real login; deleting the login still deletes its profiles), applied on aike's OK after a backup.
 - **Rule:** before designing a change to a table, list its live constraints and triggers (`select conname, pg_get_constraintdef(oid) from pg_constraint where conrelid = 'public.<table>'::regclass`), not only the schema file that created it.
+
+## 2026-12-18: The demo password was in the repository when it went public (area: security, deployment)
+
+- **What happened:** the GitHub repository was made public to get past a blocked Vercel deployment. The password of all 49 demo accounts, the admin included, was in tracked files, and the live site uses the same accounts.
+- **Cause (verified):** the password was a constant in `scripts/demo-password.mjs` and written in five documents. Nobody checked the tracked files for secrets before the change.
+- **Fix:** new random password on every demo account (old sessions closed); it is read from `DEMO_PASSWORD` in `.env.local`.
+- **Rule:** no password in a tracked file, demo ones included. Before making a repository public, search it and its history for secrets and private documents.

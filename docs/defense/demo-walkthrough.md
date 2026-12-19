@@ -9,7 +9,7 @@ The story the panel will see: one BSIT intern's practicum from first sign-in to 
 
 Method: end to end (real browser, live site, live database), top down (from what the panel must see, digging into code only when a step fails). Each step: who signs in, what to do, what should appear, requirement IDs. During the dry run each step gets a mark: ✅ pass, ❌ fail, ⚠️ odd (works, but would confuse the panel).
 
-Password for every account: the seed password (in `scripts/demo-password.mjs`; not written here).
+Password for every account: the demo password (`DEMO_PASSWORD` in `.env.local`; not written here).
 
 ## Before (dry run and defense day)
 - `npm run backup`. No e2e run on the day; no `demo-data --remove` during the demo.

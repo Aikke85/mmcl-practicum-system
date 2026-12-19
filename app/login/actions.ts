@@ -1,6 +1,7 @@
 "use server";
 
-import { getSessionState } from "@/lib/session";
+import { cookies } from "next/headers";
+import { getSessionState, ROLE_COOKIE } from "@/lib/session";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
 
@@ -10,6 +11,7 @@ import { db } from "@/lib/db";
  * Returns false when the account may not use the system this way; the caller signs out.
  */
 export async function recordLogin(variant: "school" | "backup" = "school") {
+  (await cookies()).delete(ROLE_COOKIE); // a new sign-in asks for the role again
   const state = await getSessionState();
   // More than one role: the root page sends them to the role chooser.
   if (state.kind === "choose-role" && variant === "school") {

@@ -18,7 +18,7 @@ export default async function ChooseRolePage(props: { searchParams: Promise<{ er
   return (
     <LoginShell>
       <h2 className={css.title}>Choose a role</h2>
-      <p className={css.intro}>You are registered with more than one role. Choose the one you want to use now. To switch later, sign out and sign in again.</p>
+      <p className={css.intro}>You are registered with more than one role. Choose the one you want to use now. You can switch later from the menu.</p>
       {error && (
         <p role="alert" className={css.error}>
           {error}

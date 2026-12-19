@@ -38,7 +38,7 @@ Sync through GitHub: pull before work, push after. `.env.local` must be identica
 - **Defense demo data (PLT-3, 2026-12-08):** `npm run demo-data` (dry run), `-- --apply` (needs today's `npm run backup`; refuses if demo records exist), `-- --remove` (deletes only demo records). Adds 37 accounts (emails `2099demo.<first>@live.mcl.edu.ph` for school accounts, `demo.<first>@example.com` for supervisors, same password as the seed accounts), 6 companies, 25 placements (6 pre, 11 during, 5 finished, 3 in the past term `AY 2025-2026 Term 3`), 1,461 time records and 115 encrypted documents. The seed records are left alone. Plan: `scripts/demo-data-plan.mjs` (unit tested in `tests/demo-data.test.ts`).
 - **Test leftovers removed (2026-12-08):** `npm run cleanup-test-data` (dry run) / `-- --apply` (needs today's backup) removed the RETEST/UAT retest rows (4 test accounts, section RETEST, term RETEST Term 2099, department RTST, 3 test companies, announcements, notifications, Gian's retest rows), and 11 older "(test)" rows were deleted by hand. The Practicum Intent Form's blank form is now `Practicum-Intent-Form-sample.pdf` (synthetic sample, not the official OVPAA-030A). Gian's Resume is no longer uploaded. See `docs/changes/2026-12-08-test-data-cleanup.md`.
 
-## Demo accounts (password `Practicum2026!`)
+## Demo accounts (password in `.env.local`, `DEMO_PASSWORD`)
 
 | Role | Email |
 |---|---|

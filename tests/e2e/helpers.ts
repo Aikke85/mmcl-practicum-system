@@ -20,7 +20,7 @@ export const db = createClient(envValue("NEXT_PUBLIC_SUPABASE_URL")!, (envValue(
 });
 
 /**
- * The demo accounts' password. Against a local build (localhost) the tests take it from the seed file, so
+ * The demo accounts' password. Against a local build (localhost) the tests take it from .env.local (DEMO_PASSWORD), so
  * Claude can sign in to demo accounts itself (aike, 2026-12-13). Against any other host (the live site) it
  * must still be passed as E2E_PASSWORD, for one run only.
  */

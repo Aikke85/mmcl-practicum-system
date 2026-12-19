@@ -138,7 +138,7 @@ Partly done: on a laptop, an edit panel inside a wide table can still open to th
 
 The `practicum-dev` project is the database the deployed site also uses, so the role is already there. No existing rows were changed.
 
-Demo account added by `npm run seed:demo` (`scripts/seed.mjs`): **2099oospge@live.mcl.edu.ph**, password `Practicum2026!`, like every demo account.
+Demo account added by `npm run seed:demo` (`scripts/seed.mjs`): **2099oospge@live.mcl.edu.ph**, password in `.env.local`, `DEMO_PASSWORD`, like every demo account.
 
 To undo the role: deactivate or delete any OSPGE accounts, then restore the old check with the list `('student', 'faculty', 'coordinator', 'hte', 'admin')`.
 
@@ -158,7 +158,7 @@ All checks ran on 2026-11-10 on the PC, against a production build (`npm run bui
 | Clicking into a student: coordinator (Students list and dashboard), adviser, company supervisor | Opens in about 2 to 5 seconds |
 | Role name under each user's name | Practicum Adviser, Practicum Coordinator, Company Supervisor, OSPGE Staff, Administrator (students show their student number) |
 
-**How to check by hand:** run `npm run build` and `npm start`, then log in with the demo accounts (password `Practicum2026!`):
+**How to check by hand:** run `npm run build` and `npm start`, then log in with the demo accounts (password in `.env.local`, `DEMO_PASSWORD`):
 
 - Student Intern: `2099gstudent@live.mcl.edu.ph`
 - Practicum Adviser: `2099radviser@live.mcl.edu.ph`

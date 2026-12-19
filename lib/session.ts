@@ -43,13 +43,19 @@ const getSignInMethod = cache(async (): Promise<string | null> => {
 });
 
 /** The users rows linked to a sign-in. Accounts created by older code (user_id = sign-in id) are linked on the way. */
-export async function linkedRows(authUserId: string): Promise<LinkedRow[]> {
+export const linkedRows = cache(async (authUserId: string): Promise<LinkedRow[]> => {
   const { data } = await db().from("users").select(LINKED_COLUMNS).eq("auth_user_id", authUserId);
   if (data?.length) return data as LinkedRow[];
   const { data: legacy } = await db().from("users").select(LINKED_COLUMNS).eq("user_id", authUserId).is("auth_user_id", null).maybeSingle();
   if (!legacy) return [];
   await db().from("users").update({ auth_user_id: authUserId }).eq("user_id", authUserId);
   return [legacy as LinkedRow];
+});
+
+/** Whether the signed-in person has more than one active role (shows "Switch role" in the menu). */
+export async function hasSeveralRoles(): Promise<boolean> {
+  const user = await getAuthUser();
+  return Boolean(user) && (await linkedRows(user!.id)).filter((r) => r.status === "active").length > 1;
 }
 
 /**

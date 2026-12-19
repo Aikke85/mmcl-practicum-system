@@ -20,7 +20,7 @@ const supabase = createClient(url, key, { auth: { persistSession: false, autoRef
 const db = (table) => supabase.from(table);
 const DEMO = process.argv.includes("--demo");
 // Shared with scripts/demo-data.mjs, so every demo account signs in the same way.
-import { DEMO_PASSWORD } from "./demo-password.mjs";
+import { requireDemoPassword } from "./demo-password.mjs";
 
 const IRR = "2016 Practicum Supervision IRR, Rev 01";
 const IRR_STATUS = "Unconfirmed: 2016 IRR currency pending (matrix C-1)";
@@ -46,7 +46,7 @@ async function isEmpty(table) {
 async function ensureUser(email, name, role, roleRow = {}) {
   const { data: existing } = await db("users").select("user_id").eq("email", email).maybeSingle();
   if (existing) return existing.user_id;
-  const password = role === "admin" && process.env.SEED_ADMIN_PASSWORD && email === process.env.SEED_ADMIN_EMAIL ? process.env.SEED_ADMIN_PASSWORD : DEMO_PASSWORD;
+  const password = role === "admin" && process.env.SEED_ADMIN_PASSWORD && email === process.env.SEED_ADMIN_EMAIL ? process.env.SEED_ADMIN_PASSWORD : requireDemoPassword();
   let { data, error } = await supabase.auth.admin.createUser({ email, password, email_confirm: true });
   let id = data?.user?.id;
   if (error) {
@@ -340,7 +340,7 @@ async function seedDemo(pid) {
     ]),
     "student_hte_preference",
   );
-  console.log(`demo: seeded. Every demo account uses the password ${DEMO_PASSWORD}`);
+  console.log("demo: seeded. Every demo account uses DEMO_PASSWORD from .env.local.");
 }
 
 const pid = await seedReference();

@@ -1,7 +1,8 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import css from "@/app/login/login.module.css";
 import { LoginShell } from "@/app/login/LoginShell";
-import { getSessionState } from "@/lib/session";
+import { getSessionState, hasSeveralRoles } from "@/lib/session";
 import { stateHome } from "@/lib/auth";
 import { db, listPrograms } from "@/lib/db";
 import { getCurrentTerm } from "@/lib/practicum";
@@ -47,7 +48,8 @@ export default async function AccountStatusPage(props: { searchParams: Promise<{
     );
   }
 
-  // Not on the practicum list for this term.
+  // Not on the practicum list for this term (someone with another role can still switch to it).
+  const severalRoles = await hasSeveralRoles();
   const term = await getCurrentTerm();
   const canRequest = state.provider === "azure" && isSchoolEmail(state.email) && Boolean(term?.is_current);
   const [programs, { data: requests }] = await Promise.all([
@@ -130,6 +132,13 @@ export default async function AccountStatusPage(props: { searchParams: Promise<{
         </form>
       )}
       {!canRequest && <p className={css.hint}>If you are a student, sign in with your MCL Microsoft account to request access. Otherwise, contact your practicum coordinator.</p>}
+      {severalRoles && (
+        <p className={css.secondary}>
+          <Link href="/account/choose-role" prefetch={false} className={css.textLink}>
+            Switch role
+          </Link>
+        </p>
+      )}
       <SignOut />
     </LoginShell>
   );

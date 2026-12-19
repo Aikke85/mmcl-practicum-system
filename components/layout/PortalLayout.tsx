@@ -3,6 +3,7 @@ import { createAdminClient } from "@/utils/supabase/admin";
 import { MESSAGING_ENABLED, ROLE_LABEL } from "@/lib/constants";
 import { getCurrentTerm } from "@/lib/practicum";
 import { loadUpdates } from "@/lib/student-updates";
+import { hasSeveralRoles } from "@/lib/session";
 import type { Profile } from "@/lib/types";
 
 export async function PortalLayout({ profile, children }: { profile: Profile; children: React.ReactNode }) {
@@ -34,7 +35,7 @@ export async function PortalLayout({ profile, children }: { profile: Profile; ch
       : undefined;
 
   return (
-    <RoleShell role={profile.role} name={profile.full_name} sub={sub} unread={count ?? 0} placed={placed} bellItems={bellItems}>
+    <RoleShell role={profile.role} name={profile.full_name} sub={sub} unread={count ?? 0} placed={placed} bellItems={bellItems} canSwitchRole={await hasSeveralRoles()}>
       {children}
     </RoleShell>
   );

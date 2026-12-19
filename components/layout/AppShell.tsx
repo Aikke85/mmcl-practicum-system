@@ -5,7 +5,7 @@ import { NotificationBell, type BellItem } from "@/components/layout/Notificatio
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Bell, LogOut, MoreHorizontal, X } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, Bell, LogOut, MoreHorizontal, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 
@@ -32,6 +32,7 @@ export function AppShell({
   name,
   sub,
   bellItems,
+  canSwitchRole = false,
   children,
 }: {
   items: NavItem[];
@@ -41,6 +42,8 @@ export function AppShell({
   sub: string;
   /** Student only: the unread notices for the bell's pop-up. Other roles' bells link to their home. */
   bellItems?: BellItem[];
+  /** Shows "Switch role" above Log out, only for people registered with more than one role. */
+  canSwitchRole?: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -222,6 +225,11 @@ export function AppShell({
               <p className="text-[11px] leading-snug text-white/60">{sub}</p>
             </div>
           </div>
+          {canSwitchRole && (
+            <Link href="/account/choose-role" prefetch={false} aria-label="Switch role" className="mx-auto mt-3 flex w-fit items-center gap-3 text-sm font-medium text-white/65 hover:text-white lg:mx-0">
+              <ArrowLeftRight size={16} /> <span className="hidden lg:inline">Switch role</span>
+            </Link>
+          )}
           <button
             type="button"
             onClick={handleLogout}
@@ -235,7 +243,8 @@ export function AppShell({
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col pt-14 md:ml-[72px] md:pt-[92px] lg:ml-[248px] print:!m-0 print:!p-0">
+      {/* min-h-0: on phones the page area must not grow past the screen, or it can't scroll. */}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col pt-14 md:ml-[72px] md:pt-[92px] lg:ml-[248px] print:!m-0 print:!p-0">
         <main key={searchKey} className="flex-1 space-y-4 overflow-auto p-4 pb-24 sm:p-6 sm:pb-24 md:space-y-6 md:p-8 md:pb-8 print:overflow-visible print:!p-0">
           {children}
         </main>
@@ -304,6 +313,11 @@ export function AppShell({
               ))}
             </div>
             <div className="border-t border-border px-4 py-3">
+              {canSwitchRole && (
+                <Link href="/account/choose-role" prefetch={false} className="mb-4 flex w-fit items-center gap-2.5 text-sm font-medium text-action">
+                  <ArrowLeftRight size={16} /> Switch role
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={handleLogout}

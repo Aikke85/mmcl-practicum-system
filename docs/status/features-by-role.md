@@ -9,7 +9,7 @@ Checked 2026-11-21 on the PC's working tree (`uat/day2` @ `5facaa7` + uncommitte
 - **Retest note:** the code was reworked on 2026-11-06 (fix pass) and 2026-11-10 (roles and checklist). A feature last saved **before 2026-11-06** worked then, but has not been saved through the current code. Those are marked ✅ with "retest" in the notes.
 - **Page loads:** all 50 menu pages for all 6 roles loaded without errors on a production build on 2026-11-10 (`docs/changes/2026-11-10-system-improvements.md`, section 7).
 
-Demo accounts (password `Practicum2026!`) are listed in [system-facts.md](system-facts.md).
+Demo accounts (password in `.env.local`, `DEMO_PASSWORD`) are listed in [system-facts.md](system-facts.md).
 
 **Update 2026-11-17 (system review):** the whole system was re-tested end to end on a production build of `uat/day2` (lifecycle 44 of 44, access and tamper tests all refused, 0 WCAG 2.2 AA violations on 126 page views). Bugs B1–B11 are fixed and the adviser, company supervisor and coordinator detail pages were redesigned; nothing is committed. See [system-review/findings.md](system-review/findings.md) and [docs/changes/2026-11-16-system-review.md](../changes/2026-11-16-system-review.md). Rows changed by it say "system review".
 
