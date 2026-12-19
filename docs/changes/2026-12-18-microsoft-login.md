@@ -45,10 +45,15 @@ Production build on localhost, synthetic accounts only, all deleted afterwards (
 - **Switch role** in the menu (computer and phone), only for people registered with more than one role; also on the status page, so nobody is stuck on a student role that is off the list. Each new sign-in asks for the role again. 16/16 browser checks.
 - **Demo password:** the GitHub repository was made public for the Vercel deployment with the demo password in it. All 49 demo accounts got a new random password; the old one no longer signs in and their old sessions are closed. No app sign-in was recorded in between (audit log). The password is now `DEMO_PASSWORD` in `.env.local` on each machine, never in the repository.
 
+## Live site: Microsoft only (2026-12-19)
+
+- The live site's mode is `LIVE_LOGIN_MODE` in `lib/login-config.ts` (`microsoft`), not Vercel's `LOGIN_MODE`, so the team can change it with a push. To bring the password form back, set it to `both` and push. Localhost still uses `LOGIN_MODE` in `.env.local`.
+- Real Microsoft sign-in on the live site works, with the role chooser (owner, 2026-12-19).
+- No backup admin is set up yet.
+
 ## Not tested (say so in any demo)
 
 - A second role on Microsoft; refusal of another tenant or a non-school email. These need real Microsoft accounts.
-- Microsoft sign-in on the live site.
 - The other e2e files (lifecycle, handoffs, sweep and the rest).
 
 ## Manuscript parts that must change

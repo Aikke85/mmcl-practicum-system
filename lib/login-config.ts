@@ -8,7 +8,15 @@ import "server-only";
  */
 export type LoginMode = "password" | "both" | "microsoft";
 
+/**
+ * The live site's mode. Set here, not in Vercel, so it changes with a push (2026-12-19); LOGIN_MODE in
+ * Vercel's settings is ignored on the live site. Localhost and Vercel previews still use LOGIN_MODE.
+ * If Microsoft sign-in stops working: change this to "both" and push.
+ */
+const LIVE_LOGIN_MODE: LoginMode = "microsoft";
+
 export function loginMode(): LoginMode {
+  if (process.env.VERCEL && process.env.VERCEL_ENV !== "preview") return LIVE_LOGIN_MODE;
   const mode = (process.env.LOGIN_MODE ?? "").trim().toLowerCase();
   return mode === "both" || mode === "microsoft" ? mode : "password";
 }
