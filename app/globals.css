@@ -14,6 +14,29 @@ body {
   outline-offset: 2px;
 }
 
+/* Page changes (components/layout/NavProgress.tsx): a bar that keeps slowing down, and the clicked link fades. */
+.nav-progress-bar {
+  transform-origin: left;
+  animation: nav-progress 12s cubic-bezier(0.05, 0.75, 0.2, 1) forwards;
+}
+@keyframes nav-progress {
+  from {
+    transform: scaleX(0.08);
+  }
+  to {
+    transform: scaleX(0.95);
+  }
+}
+[data-loading] {
+  opacity: 0.55;
+  cursor: progress;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-progress-bar {
+    animation: none;
+  }
+}
+
 /* Scrollable without a visible scrollbar (used by the sidebar menu). */
 .no-scrollbar {
   scrollbar-width: none;
