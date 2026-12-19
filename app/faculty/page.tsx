@@ -1,154 +1,86 @@
-"use client";
-
-import {
-  LayoutDashboard,
-  Users,
-  MapPin,
-  ClipboardList,
-  FileBarChart2,
-  User,
-  Download,
-  Plus,
-  CalendarClock,
-  Eye,
-} from "lucide-react";
-import { AppShell, type NavItem } from "@/components/layout/AppShell";
+import Link from "next/link";
+import { BUTTON, BUTTON_BASE } from "@/components/ui/button-styles";
 import { Card, StatCard } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
-import { Bar } from "@/components/ui/Bar";
-import { MapPanel } from "@/components/ui/MapPanel";
-import { FACULTY, STATUS_TONE } from "@/lib/data";
+import { Empty, Flash, Table, Td } from "@/components/ui/Form";
+import { StatusPill } from "@/components/practicum/Tracker";
+import { db } from "@/lib/db";
+import { requireRole } from "@/lib/auth";
+import { getCurrentTerm, hoursPercent } from "@/lib/practicum";
+import { listPlacements } from "@/lib/lists";
+import { adviserCanReview } from "@/lib/journal-review";
+import type { PageProps } from "@/lib/flash";
 
-const NAV: NavItem[] = [
-  { label: "Dashboard", href: "/faculty", icon: LayoutDashboard, mobile: true },
-  { label: "My Practicumers", href: "/faculty/students", icon: Users, mobile: true },
-  { label: "Company Map", href: "/faculty/map", icon: MapPin, mobile: true },
-  { label: "Visit Logs", href: "/faculty/logs", icon: ClipboardList },
-  { label: "Reports & Analytics", href: "/faculty/reports", icon: FileBarChart2, mobile: true },
-  { label: "Profile", href: "/faculty/profile", icon: User },
-];
+export const dynamic = "force-dynamic";
 
-export default function FacultyDashboard() {
+export default async function FacultyHome(props: PageProps) {
+  const searchParams = await props.searchParams;
+  const me = await requireRole("faculty");
+  const term = await getCurrentTerm();
+  const rows = term && me.adviser_id ? await listPlacements(term.id, { adviserId: me.adviser_id }) : [];
+  const ids = rows.map((r) => r.id);
+  const [{ data: pending }, { data: visits }] = ids.length
+    ? await Promise.all([
+        db().from("daily_journal").select("placement_id, status, rep_status").in("placement_id", ids).eq("status", "submitted"),
+        db().from("progress_report").select("placement_id").in("placement_id", ids),
+      ])
+    : [{ data: [] }, { data: [] }];
+  // Only weeks the adviser can act on now (supervisor first), as on the student page (finding A2).
+  const hasSupervisor = new Map(rows.map((r) => [r.id, Boolean(r.supervisor_id)]));
+  const pendingBy = new Map<string, number>();
+  for (const r of pending ?? []) {
+    const id = r.placement_id as string;
+    if (!adviserCanReview(r as { status: string; rep_status: string }, hasSupervisor.get(id) ?? false)) continue;
+    pendingBy.set(id, (pendingBy.get(id) ?? 0) + 1);
+  }
+  const visited = new Set((visits ?? []).map((v) => v.placement_id as string));
+
   return (
-    <AppShell
-      items={NAV}
-      roleTag="Faculty Adviser Portal"
-      title="Faculty Dashboard"
-      name={FACULTY.name}
-      sub={FACULTY.sub}
-    >
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-5">
-        <StatCard label="Assigned Students" value="18" />
-        <StatCard label="Pending Reports" value="4" hint="Due this week" />
-        <StatCard label="Upcoming Visits" value="3" hint="Next: Jul 8" />
-        <StatCard label="Completion Rate" value="76%" hint="+6% vs last term" />
+    <>
+      <Flash searchParams={searchParams} />
+      <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-4">
+        <StatCard label="Advisees" value={String(rows.length)} hint={term?.name} />
+        <StatCard label="Journals to review" value={String(Array.from(pendingBy.values()).reduce((a, b) => a + b, 0))} />
+        <StatCard label="Visited" value={`${visited.size}/${rows.length}`} />
+        <StatCard label="Evaluated (P/F/C)" value={`${rows.filter((r) => r.adviser_eval).length}/${rows.length}`} />
       </div>
 
-      <Card
-        title="Faculty Supervision Management"
-        action={<Pill tone="navy">18 practicumers</Pill>}
-      >
-        {/* header row: desktop only */}
-        <div className="hidden md:grid grid-cols-12 text-xs font-medium px-3 pb-3 border-b border-border text-muted-light">
-          <span className="col-span-3">Student</span>
-          <span className="col-span-3">Company</span>
-          <span className="col-span-2">Status</span>
-          <span className="col-span-2">Progress</span>
-          <span className="col-span-1">Last Report</span>
-          <span className="col-span-1 text-right">Action</span>
-        </div>
-        {FACULTY.students.map((s) => (
-          <div
-            key={s.name}
-            className="grid grid-cols-2 md:grid-cols-12 items-center gap-y-2 px-3 py-3.5 text-sm border-b border-border"
-          >
-            <span className="col-span-2 md:col-span-3 font-medium text-ink">
-              {s.name}
-            </span>
-            <span className="col-span-2 md:col-span-3 text-xs text-muted">
-              {s.company}
-            </span>
-            <span className="md:col-span-2">
-              <Pill tone={STATUS_TONE[s.status]}>{s.status}</Pill>
-            </span>
-            <span className="md:col-span-2">
-              <Bar value={s.progress} tone="navy" />
-            </span>
-            <span className="hidden md:block md:col-span-1 text-xs text-muted-light">
-              {s.updated}
-            </span>
-            <span className="hidden md:flex md:col-span-1 justify-end">
-              <Eye size={16} className="text-muted-light" />
-            </span>
-          </div>
-        ))}
+      {/* Notices are under the header bell, as on the student Home (AD3, 2026-12-14), so the table has the full width. */}
+      <Card title="My students">
+          {rows.length === 0 ? (
+            <Empty>No students are assigned to you this term.</Empty>
+          ) : (
+            <Table head={["Student", "Section", "Company", "Status", "Hours", "To review", ""]}>
+              {rows.map((r) => {
+                const pct = hoursPercent(r.hours, r.required_hours);
+                return (
+                  <tr key={r.id}>
+                    <Td>
+                      <p className="font-medium text-ink">{r.student.full_name}</p>
+                      <p className="text-[11px] text-muted-light">{r.program?.code}</p>
+                    </Td>
+                    {/* This term's section (DUR-21). */}
+                    <Td className="whitespace-nowrap">{r.section?.name ?? "—"}</Td>
+                    <Td>{r.company?.name ?? <span className="text-muted-light">Not placed</span>}</Td>
+                    <Td>
+                      <StatusPill status={r.status} />
+                    </Td>
+                    <Td>
+                      {r.hours.toFixed(1)}
+                      {pct !== null && <span className="text-muted-light"> ({pct}%)</span>}
+                    </Td>
+                    <Td>{pendingBy.get(r.id) ? <Pill tone="amber">{pendingBy.get(r.id)}</Pill> : "—"}</Td>
+                    <Td>
+                      <Link href={`/faculty/students/${r.id}`} className={`${BUTTON_BASE} ${BUTTON.secondary} whitespace-nowrap`} aria-label={`Open ${r.student.full_name}`}>
+                        Open
+                      </Link>
+                    </Td>
+                  </tr>
+                );
+              })}
+            </Table>
+          )}
       </Card>
-
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
-        <Card title="Embedded Company Location Map" className="lg:col-span-3">
-          <MapPanel />
-        </Card>
-
-        <Card
-          title="Reports Generation & Analytics"
-          className="lg:col-span-2"
-          action={
-            <button className="text-xs font-semibold text-brand flex items-center gap-1">
-              <Download size={13} /> Generate
-            </button>
-          }
-        >
-          <p className="text-xs text-muted-light mb-4">
-            Completion status across all assigned practicumers.
-          </p>
-          <div className="space-y-3">
-            {FACULTY.chart.map((row) => (
-              <div key={row.label}>
-                <div className="flex justify-between text-xs mb-1">
-                  <span className="font-medium text-ink">{row.label}</span>
-                  <span className="text-muted-light">{row.value}%</span>
-                </div>
-                <Bar
-                  value={row.value}
-                  tone={
-                    row.label === "Deployed"
-                      ? "green"
-                      : row.label === "Under Review"
-                        ? "amber"
-                        : "navy"
-                  }
-                />
-              </div>
-            ))}
-          </div>
-        </Card>
-      </div>
-
-      <Card
-        title="Company Monitoring & Visit Observation Logs"
-        action={
-          <button className="text-xs font-semibold text-brand flex items-center gap-1">
-            <Plus size={13} /> Add Log
-          </button>
-        }
-      >
-        <div className="space-y-4">
-          {FACULTY.logs.map((l, i) => (
-            <div key={i} className="pl-4 py-1 border-l-2 border-brand">
-              <div className="flex flex-wrap items-center gap-2 mb-1">
-                <CalendarClock size={13} className="text-muted-light" />
-                <span className="text-xs font-semibold text-ink">
-                  {l.date}
-                </span>
-                <span className="text-xs text-muted-light">
-                  · {l.company}
-                </span>
-              </div>
-              <p className="text-xs leading-relaxed text-muted">{l.note}</p>
-            </div>
-          ))}
-        </div>
-      </Card>
-    </AppShell>
+    </>
   );
 }
