@@ -15,12 +15,13 @@ export function MoaCompanies({ companies, children }: { companies: Option[]; chi
   return <Companies.Provider value={companies}>{children}</Companies.Provider>;
 }
 
-export function MoaForm({ moa }: { moa?: Moa }) {
+export function MoaForm({ moa, back }: { moa?: Moa; back?: string }) {
   const companies = useContext(Companies);
   return (
     <form action={saveMoa} className="grid gap-3 md:grid-cols-3">
       <KeepDraft id={moa ? `moa-${moa.id}` : "moa-new"} selects />
       {moa && <input type="hidden" name="id" value={moa.id} />}
+      {back && <input type="hidden" name="back" value={back} />}
       <Field label="Company">
         <Select name="hte_id" required defaultValue={moa?.company_id ?? ""}>
           <option value="" disabled>
@@ -60,13 +61,13 @@ export function MoaForm({ moa }: { moa?: Moa }) {
 }
 
 /** One MOA's notes and edit form, opened from its row in the list. */
-export function MoaEdit({ moa }: { moa: Moa }) {
+export function MoaEdit({ moa, back }: { moa: Moa; back: string }) {
   return (
     <LazyDetails summary="Edit / renew" panelClass="sm:w-[min(80vw,820px)]">
       {() => (
         <>
           {moa.notes && <p className="mb-3 text-xs text-muted">Notes: {moa.notes}</p>}
-          <MoaForm moa={moa} />
+          <MoaForm moa={moa} back={back} />
         </>
       )}
     </LazyDetails>

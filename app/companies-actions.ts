@@ -101,7 +101,7 @@ export async function saveCompany(form: FormData) {
 // single MOA status on the company form.
 export async function saveMoa(form: FormData) {
   const me = await requireMoaStaff();
-  const back = "/coordinator/moa";
+  const back = backPath(form, "/coordinator/moa"); // the page and search the MOA was edited from
   const id = optional(form, "id");
   const hteId = str(form, "hte_id");
   const status = str(form, "status");

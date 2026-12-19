@@ -86,7 +86,7 @@ test("OSPGE 2+3 add a company and its MOA: a student finds it under Companies, t
     await shot(page, "2-2-student-finds-company");
 
     await actAs(page, "coordinator");
-    await page.goto("/coordinator/partners");
+    await page.goto(`/coordinator/partners?q=${encodeURIComponent("Lakeside Data Works")}`);
     await expect(page.locator("main")).toContainText(COMPANY);
     await shot(page, "2-3-coordinator-sees-partner");
   } finally {

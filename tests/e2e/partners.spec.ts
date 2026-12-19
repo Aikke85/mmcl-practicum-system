@@ -16,7 +16,7 @@ test.describe("coordinator Partner companies", () => {
     const pills = table.locator("tbody tr td:nth-child(4)");
     const n = await pills.count();
     for (let i = 0; i < n; i++) await expect(pills.nth(i)).toHaveText("MOA active");
-    await expect(page.locator("main form")).toHaveCount(0);
+    await expect(page.locator("main form:not([role=search])")).toHaveCount(0); // the search box only reads
     await expect(page.getByText(/Details \/ edit|Edit \/ renew/)).toHaveCount(0);
   });
 
@@ -24,7 +24,14 @@ test.describe("coordinator Partner companies", () => {
     const { count } = await db.from("hte_company").select("hte_id", { count: "exact", head: true });
     await page.goto("/coordinator/partners?show=all");
     await expect(page.getByRole("link", { name: `All (${count})` })).toHaveAttribute("aria-current", "page");
-    await expect(page.getByRole("region", { name: "Partner companies" }).locator("tbody tr")).toHaveCount(count!);
+    // Page by page (25 each), every company appears once.
+    const names: string[] = [];
+    for (let n = 1; n <= Math.ceil(count! / 25); n++) {
+      await page.goto(`/coordinator/partners?show=all&page=${n}`);
+      names.push(...(await page.getByRole("region", { name: "Partner companies" }).locator("tbody tr td:first-child p:first-child").allInnerTexts()));
+    }
+    expect(names).toHaveLength(count!);
+    expect(new Set(names).size).toBe(count!);
   });
 
   test("the menu links to it, and the OSPGE edit pages stay closed", async ({ page }) => {

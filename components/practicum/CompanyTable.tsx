@@ -25,8 +25,8 @@ function soon(date: string | null) {
 }
 
 /** Company master list with consolidated ratings; each row expands into an edit form. */
-export function CompanyTable({ stats, back }: { stats: CompanyStats[]; back: string }) {
-  if (!stats.length) return <Empty>No companies yet.</Empty>;
+export function CompanyTable({ stats, back, empty = "No companies yet." }: { stats: CompanyStats[]; back: string; empty?: string }) {
+  if (!stats.length) return <Empty>{empty}</Empty>;
   return (
     <Table head={["Company", "MOA", "Trainees", "Host rating", "Supervisor rating", "Adviser endorsement", ""]}>
       {stats.map((s) => (

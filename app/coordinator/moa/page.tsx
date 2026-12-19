@@ -2,11 +2,13 @@ import Link from "next/link";
 import { Card, StatCard } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
 import { Empty, Flash, Table, Td } from "@/components/ui/Form";
+import { ListSearch, Pagination } from "@/components/ui/Pagination";
 import { MoaCompanies, MoaEdit, MoaForm } from "@/components/practicum/MoaForm";
 import { db, listCompanies, mapMoa } from "@/lib/db";
 import { requireMoaStaff } from "@/lib/auth";
 import { MOA_TONE } from "@/lib/constants";
 import { formatDate, type PageProps } from "@/lib/flash";
+import { listHref, paginate, textMatches } from "@/lib/paging";
 import type { Moa } from "@/lib/types";
 import { todayManila } from "@/lib/time";
 
@@ -29,7 +31,9 @@ function daysLeft(date: string | null) {
 export default async function MoaPage(props: PageProps) {
   const searchParams = await props.searchParams;
   await requireMoaStaff();
+  const path = "/coordinator/moa";
   const filter = searchParams?.show ?? "all";
+  const q = (searchParams?.q ?? "").trim();
   const [companies, { data }] = await Promise.all([listCompanies(), db().from("moa").select("*").order("expiry_date", { ascending: true, nullsFirst: false })]);
   const names = new Map(companies.map((c) => [c.id, c.name]));
   const all = (data ?? []).map(mapMoa);
@@ -37,7 +41,10 @@ export default async function MoaPage(props: PageProps) {
     const d = daysLeft(m.expiry_date);
     return effectiveStatus(m) === "active" && d !== null && d <= SOON_DAYS;
   };
-  const rows = all.filter((m) => (filter === "soon" ? soon(m) : filter === "all" ? true : effectiveStatus(m) === filter));
+  const paged = paginate(
+    all.filter((m) => (filter === "soon" ? soon(m) : filter === "all" ? true : effectiveStatus(m) === filter) && textMatches(q, [names.get(m.company_id), m.document_url])),
+    searchParams?.page,
+  );
   const withoutMoa = companies.filter((c) => c.moa_status === "none");
 
   return (
@@ -51,6 +58,7 @@ export default async function MoaPage(props: PageProps) {
       </div>
 
       <Card title="Memoranda of agreement">
+        <ListSearch path={path} q={q} label="Search MOAs" placeholder="Search by company or document" keep={{ show: filter === "all" ? undefined : filter }} />
         <div className="mb-4 flex flex-wrap gap-2 text-xs">
           {[
             ["all", "All"],
@@ -61,7 +69,7 @@ export default async function MoaPage(props: PageProps) {
           ].map(([key, label]) => (
             <Link
               key={key}
-              href={`/coordinator/moa?show=${key}`}
+              href={listHref(path, { show: key, q })}
               aria-current={filter === key ? "page" : undefined}
               className={`inline-flex min-h-10 items-center rounded-full px-3 py-1.5 font-semibold ${filter === key ? "bg-navy text-white" : "border border-border bg-white text-ink hover:bg-surface"}`}
             >
@@ -69,11 +77,11 @@ export default async function MoaPage(props: PageProps) {
             </Link>
           ))}
         </div>
-        {rows.length === 0 ? (
-          <Empty>No MOAs match this filter.</Empty>
+        {paged.total === 0 ? (
+          <Empty>{q ? `No MOA matches "${q}" in this filter.` : "No MOAs match this filter."}</Empty>
         ) : (
           <Table head={["Company", "Status", "Signed", "Expires", "Document", ""]}>
-            {rows.map((m) => {
+            {paged.rows.map((m) => {
               const d = daysLeft(m.expiry_date);
               const status = effectiveStatus(m);
               return (
@@ -89,13 +97,14 @@ export default async function MoaPage(props: PageProps) {
                   </Td>
                   <Td className="max-w-[200px] break-words text-xs">{m.document_url ?? "—"}</Td>
                   <Td>
-                    <MoaEdit moa={m} />
+                    <MoaEdit moa={m} back={listHref(path, { show: filter === "all" ? undefined : filter, q, page: paged.page })} />
                   </Td>
                 </tr>
               );
             })}
           </Table>
         )}
+        <Pagination paged={paged} path={path} params={{ show: filter === "all" ? undefined : filter, q }} label="MOA pages" noun={paged.total === 1 ? "MOA" : "MOAs"} />
       </Card>
 
       <Card title="Add an MOA or a renewal">

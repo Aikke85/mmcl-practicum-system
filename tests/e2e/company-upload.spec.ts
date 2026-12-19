@@ -67,7 +67,7 @@ test.describe("OSPGE: company list upload", () => {
   // Each row builds its edit form when opened (2026-12-19); it must still save, with the row's own values in it.
   test("a company and its MOA are still edited from their rows", async ({ page }) => {
     await signIn(page, "ospge");
-    await page.goto("/coordinator/companies");
+    await page.goto(`/coordinator/companies?q=${TAG}`);
     const company = page.getByRole("row").filter({ hasText: `${TAG} B` });
     await company.locator("summary").click();
     await expect(company.locator("[name=city]")).toHaveValue("Calamba");
@@ -75,11 +75,14 @@ test.describe("OSPGE: company list upload", () => {
     expect((await submit(page, company.getByRole("button", { name: "Save changes" }))).ok).toContain("saved");
 
     await page.goto("/coordinator/moa");
+    await page.getByLabel("Search MOAs").fill(`${TAG} B`);
+    await page.getByRole("button", { name: "Search" }).click();
     const moa = page.getByRole("row").filter({ hasText: `${TAG} B` });
     await moa.locator("summary").click();
     await expect(moa.locator("[name=hte_id] option:checked")).toHaveText(`${TAG} B`);
     await moa.locator("[name=expiry_date]").fill("2031-01-01");
     expect((await submit(page, moa.getByRole("button", { name: "Save MOA" }))).ok).toBe("MOA saved.");
+    expect(new URL(page.url()).searchParams.get("q")).toBe(`${TAG} B`); // back to the same search
     const b = (await recorded()).find((c) => c.name === `${TAG} B`);
     expect([b?.city, b?.moa]).toEqual(["Los Baños", [{ status: "active", expiry_date: "2031-01-01" }]]);
   });

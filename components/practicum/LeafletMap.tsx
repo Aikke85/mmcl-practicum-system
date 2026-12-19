@@ -73,6 +73,19 @@ function FitBounds({ pins }: { pins: MapPin[] }) {
   return null;
 }
 
+/**
+ * Leaflet focuses the map on the first click, which made the portal's scrolling area jump to the map:
+ * the pin moved from under the mouse and the click was lost. Focus without scrolling instead.
+ */
+function FocusInPlace() {
+  const map = useMap();
+  useEffect(() => {
+    const el = map.getContainer();
+    el.focus = () => HTMLElement.prototype.focus.call(el, { preventScroll: true });
+  }, [map]);
+  return null;
+}
+
 function PinPopup({ pin, adviserNames, assign }: { pin: MapPin; adviserNames: Map<string, string>; assign?: AssignOptions }) {
   const unassigned = pin.students.filter((s) => !s.adviserId);
   const offer = assign ? assignableAdvisers(pin, assign.advisers) : [];
@@ -247,6 +260,7 @@ export default function LeafletMap({
       style={{ height }}
       className="z-0 w-full rounded-xl border border-border"
     >
+      <FocusInPlace />
       <TileLayer
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { Button, Flash, Input, Select } from "@/components/ui/Form";
 import { PracticumMap } from "@/components/practicum/PracticumMap";
+import { Pagination } from "@/components/ui/Pagination";
 import { EmptyLine, PageSection, Sheet, StatusText } from "@/components/practicum/StudentUi";
 import { requireRole } from "@/lib/auth";
 import { CLUSTER_LABEL, MOA_LABEL, OJT_TYPE_LABEL, levelWord } from "@/lib/constants";
@@ -9,6 +10,7 @@ import { alignment, compareFit, getLatestAssessment, recommend, topMatches, type
 import { ensureCurrentPlacement } from "@/lib/practicum";
 import { formatDate, type PageProps } from "@/lib/flash";
 import { getCompany, listCompanies, listPostings } from "@/lib/db";
+import { paginate } from "@/lib/paging";
 import { plainPins } from "@/lib/map";
 import { givesAllowance, postingMatches, searchCompanies } from "@/lib/company-search";
 import { studentCompanyRatings } from "@/lib/reports";
@@ -17,6 +19,9 @@ import { BUTTON, BUTTON_BASE } from "@/components/ui/button-styles";
 import { todayManila } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
+
+/** A short page, so the list stays about as tall as the map beside it. */
+const PAGE_SIZE = 10;
 
 const label = (k: string) => CLUSTER_LABEL[k] ?? k;
 
@@ -105,6 +110,14 @@ export default async function CompaniesPage(props: PageProps) {
     ...pin,
     href: `/student/companies?${new URLSearchParams({ ...keep, open: pin.companyId })}#company-${pin.companyId}`,
   }));
+
+  // One page of whatever the box lists; a map pin (?open=) goes to the page its company is on.
+  const items = filtered ? [...postings.map((r) => ({ companyId: r.company.id, posting: r, rec: null })), ...extras.map((rec) => ({ companyId: rec.company.id, posting: null, rec }))] : allRecs.map((rec) => ({ companyId: rec.company.id, posting: null, rec }));
+  const openAt = openId ? items.findIndex((x) => x.companyId === openId) : -1;
+  const paged = paginate(items, searchParams?.page ?? (openAt >= 0 ? Math.floor(openAt / PAGE_SIZE) + 1 : 1), PAGE_SIZE);
+  const pagePostings = paged.rows.flatMap((x) => (x.posting ? [x.posting] : []));
+  const pageCompanies = paged.rows.flatMap((x) => (x.rec ? [x.rec] : []));
+  const pager = <Pagination paged={paged} path="/student/companies" params={keep} label="Company pages" noun={filtered ? (paged.total === 1 ? "result" : "results") : paged.total === 1 ? "company" : "companies"} />;
 
   const requestLink = (companyId: string, fit: Alignment) => (
     <Link
@@ -258,11 +271,11 @@ export default async function CompaniesPage(props: PageProps) {
         <EmptyLine>{openings ? "No internship postings in the system yet. You can still ask any partner company for a letter." : "Nothing matches your search or filters."}</EmptyLine>
       ) : (
         <div className="space-y-4">
-          {postings.length > 0 && (
+          {pagePostings.length > 0 && (
             <Sheet className="lg:max-h-[640px] lg:overflow-y-auto">
-              {postings.map(({ posting: p, company: c, reqs, fit }, i) => {
+              {pagePostings.map(({ posting: p, company: c, reqs, fit }) => {
                 // The company's first posting carries its anchor, so a map pin opens it.
-                const first = postings.findIndex((r) => r.company.id === c.id) === i;
+                const first = postings.find((r) => r.company.id === c.id)?.posting.id === p.id;
                 return (
                   <li key={p.id} className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 px-4 py-4">
                     <details id={first ? `company-${c.id}` : undefined} open={first && openId === c.id} className="group min-w-0 flex-1 scroll-mt-4">
@@ -283,18 +296,20 @@ export default async function CompaniesPage(props: PageProps) {
               })}
             </Sheet>
           )}
-          {extras.length > 0 && (
+          {pageCompanies.length > 0 && (
             <div>
               <h3 className="mb-2 text-sm font-semibold text-ink">Partner companies matching &ldquo;{q}&rdquo;</h3>
-              <Sheet>{extras.map(companyRow)}</Sheet>
+              <Sheet>{pageCompanies.map(companyRow)}</Sheet>
             </div>
           )}
         </div>
       )}
+      {pager}
     </PageSection>
   ) : (
     <PageSection id="companies" title="Partner companies" help={fitHelp ?? "Every partner company of the school."}>
-      {allRecs.length === 0 ? <EmptyLine>No partner companies are listed yet.</EmptyLine> : <Sheet className="lg:max-h-[640px] lg:overflow-y-auto">{allRecs.map(companyRow)}</Sheet>}
+      {allRecs.length === 0 ? <EmptyLine>No partner companies are listed yet.</EmptyLine> : <Sheet className="lg:max-h-[640px] lg:overflow-y-auto">{pageCompanies.map(companyRow)}</Sheet>}
+      {pager}
     </PageSection>
   );
 
