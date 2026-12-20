@@ -52,6 +52,16 @@ export function formatDate(value: string | null | undefined) {
   return toDate(value).toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "numeric", timeZone: TIME_ZONE });
 }
 
+/**
+ * The end of a Memorandum of Agreement. An agreement in force (or one that has run out) with no
+ * expiry date lasts until either side ends it; one not yet in force simply has no date yet.
+ */
+export function agreementEnd(expiry: string | null | undefined, status: string) {
+  if (expiry) return formatDate(expiry);
+  if (status === "active" || status === "expired") return "Upon termination";
+  return status === "pending" ? "Not set" : "—";
+}
+
 /** "Sep 21, 2026, 3:33 PM" in Manila time; "—" when empty. */
 export function formatDateTime(value: string | null | undefined) {
   if (!value) return "—";

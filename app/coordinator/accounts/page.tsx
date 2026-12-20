@@ -13,7 +13,7 @@ import { requireStaff } from "@/lib/auth";
 import { loginMode } from "@/lib/login-config";
 import { ROLE_LABEL } from "@/lib/constants";
 import type { PageProps } from "@/lib/flash";
-import { createAccount, importStudents, resetPassword, setAccountActive, setEligibility } from "@/app/coordinator/actions";
+import { changeProgram, createAccount, importStudents, resetPassword, setAccountActive, setEligibility } from "@/app/coordinator/actions";
 import type { Role } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -167,6 +167,32 @@ export default async function AccountsPage(props: PageProps) {
                           {onList.has(p.student_id) ? "Remove from list" : "Add to list"}
                         </Button>
                       </form>
+                    )}
+                    {isAdmin && (p.role === "faculty" || p.role === "coordinator") && (
+                      <details>
+                        <summary className="cursor-pointer text-xs font-semibold text-info">Change program</summary>
+                        <form action={changeProgram} className="mt-2 flex flex-wrap gap-2">
+                          <input type="hidden" name="id" value={p.id} />
+                          <input type="hidden" name="back" value={back} />
+                          <Select aria-label={`New program for ${p.full_name}`} name="program_id" required defaultValue="" className="w-40">
+                            <option value="">Choose a program</option>
+                            {programs
+                              .filter((x) => x.id !== p.program_id)
+                              .map((x) => (
+                                <option key={x.id} value={x.id}>
+                                  {x.code}
+                                </option>
+                              ))}
+                          </Select>
+                          <Button
+                            variant="secondary"
+                            pendingText="Moving…"
+                            confirm={`Move ${p.full_name} to another program? They will see the new program's students and no longer the ${programCode.get(p.program_id ?? "") ?? "old"} ones.`}
+                          >
+                            Move
+                          </Button>
+                        </form>
+                      </details>
                     )}
                     {passwords && signedIn.has(p.id) && p.role !== "hte" && (
                     <details>

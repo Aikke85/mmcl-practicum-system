@@ -8,6 +8,7 @@ import { requireStaff } from "@/lib/auth";
 import { listCompanies } from "@/lib/db";
 import { MOA_LABEL, MOA_TONE } from "@/lib/constants";
 import { formatDate, type PageProps } from "@/lib/flash";
+import { agreementEnd } from "@/lib/time";
 import { listHref, paginate, textMatches } from "@/lib/paging";
 import type { MoaStatus } from "@/lib/types";
 
@@ -69,8 +70,8 @@ export default async function CoordinatorPartnersPage(props: PageProps) {
               <Td>
                 <Pill tone={MOA_TONE[c.moa_status]}>{MOA_LABEL[c.moa_status]}</Pill>
               </Td>
-              <Td>{formatDate(c.moa_signed_on)}</Td>
-              <Td>{formatDate(c.moa_expires_on)}</Td>
+              <Td>{c.moa_signed_on ? formatDate(c.moa_signed_on) : c.moa_status === "none" ? "—" : "Not recorded"}</Td>
+              <Td>{agreementEnd(c.moa_expires_on, c.moa_status)}</Td>
             </tr>
           ))}
         </Table>

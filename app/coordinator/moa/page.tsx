@@ -10,7 +10,7 @@ import { MOA_TONE } from "@/lib/constants";
 import { formatDate, type PageProps } from "@/lib/flash";
 import { listHref, paginate, textMatches } from "@/lib/paging";
 import type { Moa } from "@/lib/types";
-import { todayManila } from "@/lib/time";
+import { todayManila, agreementEnd } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
@@ -90,9 +90,9 @@ export default async function MoaPage(props: PageProps) {
                   <Td>
                     <Pill tone={MOA_TONE[status]}>{status.charAt(0).toUpperCase() + status.slice(1)}</Pill>
                   </Td>
-                  <Td>{formatDate(m.date_signed)}</Td>
+                  <Td>{m.date_signed ? formatDate(m.date_signed) : "Not recorded"}</Td>
                   <Td>
-                    {formatDate(m.expiry_date)}
+                    {agreementEnd(m.expiry_date, status)}
                     {status === "active" && d !== null && <p className={`text-[11px] ${d <= SOON_DAYS ? "text-warn" : "text-muted-light"}`}>{d} days left</p>}
                   </Td>
                   <Td className="max-w-[200px] break-words text-xs">{m.document_url ?? "—"}</Td>

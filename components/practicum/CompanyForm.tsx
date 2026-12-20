@@ -60,6 +60,7 @@ export function CompanyForm({ company, back }: { company?: Company; back: string
                 · {company.moa_status === "expired" ? "expired" : "expires"} {formatDate(company.moa_expires_on)}
               </span>
             )}
+            {company && !company.moa_expires_on && company.moa_status === "active" && <span className="text-muted"> · upon termination</span>}
           </p>
           <Link href="/coordinator/moa" className="text-xs font-semibold text-action hover:underline">
             {company?.moa_id ? "Edit or renew the agreement" : "Go to the Memorandum of Agreement page"}

@@ -331,6 +331,56 @@ export async function setAccountActive(form: FormData) {
 }
 
 /**
+ * Admin only: a coordinator or practicum adviser moves to another program. The same record is kept,
+ * so their past visits, grades and placements still name them.
+ */
+export async function changeProgram(form: FormData) {
+  const me = await requireRole("admin");
+  const back = backPath(form, "/coordinator/accounts");
+  const id = str(form, "id");
+  const programId = str(form, "program_id");
+  const target = await getProfile(id);
+  if (!target || (target.role !== "faculty" && target.role !== "coordinator")) fail(back, "Only a coordinator or practicum adviser has a program to change.");
+  const program = (await listPrograms()).find((p) => p.id === programId);
+  if (!program) fail(back, "Choose the new program.");
+  if (target.program_id === program.id) fail(back, `${target.full_name} is already in ${program.code}.`);
+  const term = await getCurrentTerm();
+  const table = target.role === "faculty" ? "faculty_adviser" : "practicum_coordinator";
+
+  if (target.role === "faculty" && term?.is_current && target.adviser_id) {
+    const { count, error } = await db()
+      .from("placement")
+      .select("placement_id", { count: "exact", head: true })
+      .eq("term_id", term.id)
+      .eq("adviser_id", target.adviser_id)
+      .not("status", "in", "(completed,withdrawn)");
+    if (error) fail(back, "Could not check their students. Try again.");
+    if (count) fail(back, `${target.full_name} still advises ${count} student${count === 1 ? "" : "s"} this term. Give them another adviser on the Advisers page first.`);
+  }
+
+  check(await db().from(table).update({ program_id: program.id }).eq("user_id", id), back);
+
+  // Students still on practicum pass to a coordinator who stays in the old program.
+  if (target.role === "coordinator" && term?.is_current && target.coordinator_id) {
+    const { data: stays } = target.program_id
+      ? await db().from("practicum_coordinator").select("coordinator_id").eq("program_id", target.program_id).limit(1).maybeSingle()
+      : { data: null };
+    check(
+      await db()
+        .from("placement")
+        .update({ coordinator_id: stays?.coordinator_id ?? null, updated_at: new Date().toISOString() })
+        .eq("term_id", term.id)
+        .eq("coordinator_id", target.coordinator_id)
+        .not("status", "in", "(completed,withdrawn)"),
+      back,
+    );
+  }
+
+  await audit(me, "account.program_change", "users", id, { from: target.program_id, to: program.id });
+  done(back, `${target.full_name} is now in ${program.code}.`);
+}
+
+/**
  * Test and demo accounts only. Never for a Microsoft sign-in (whoever set the password could sign in
  * as that person), nor for supervisors (they set their own with an activation code).
  */

@@ -47,7 +47,7 @@ export function MoaForm({ moa, back }: { moa?: Moa; back?: string }) {
       <Field label="Date signed">
         <Input type="date" name="date_signed" defaultValue={moa?.date_signed ?? ""} />
       </Field>
-      <Field label="Expiry date">
+      <Field label="Expiry date" hint="Leave empty if the agreement lasts until it is terminated.">
         <Input type="date" name="expiry_date" defaultValue={moa?.expiry_date ?? ""} />
       </Field>
       <Field label="Notes">

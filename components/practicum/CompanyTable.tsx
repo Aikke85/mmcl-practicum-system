@@ -45,6 +45,7 @@ export function CompanyTable({ stats, back, empty = "No companies yet." }: { sta
                 {s.company.moa_status === "expired" ? "Expired" : "Expires"} {formatDate(s.company.moa_expires_on)}
               </p>
             )}
+            {!s.company.moa_expires_on && s.company.moa_status === "active" && <p className="mt-1 text-[11px] text-muted-light">Upon termination</p>}
           </Td>
           <Td>{s.trainees}</Td>
           <Td>{s.hostAverage === null ? "—" : `${s.hostAverage.toFixed(2)} (${s.hostCount})`}</Td>
