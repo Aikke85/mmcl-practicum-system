@@ -1,6 +1,6 @@
 # Grades and evaluations stored encrypted (2026-12-20)
 
-**Not live yet.** The code is written and checked locally. It is committed but not deployed, and the database has not been changed.
+**Status (2026-12-20):** the four new columns are on `practicum-dev` (migration `20261220141130`, after a backup) and the code is pushed. Existing rows are not converted yet.
 
 Requirement: extends SEC-1 (Encrypt-then-MAC, manuscript objective 4). SEC-1's text is unchanged until aike agrees.
 Plan and rollout order: `docs/superpowers/plans/2026-12-20-encrypt-grades-evaluations.md`.
@@ -15,4 +15,5 @@ Plan and rollout order: `docs/superpowers/plans/2026-12-20-encrypt-grades-evalua
 
 ## Checked
 - Unit tests 224/224 (9 of them in `sealed.test.ts`), lint without errors, build.
-- Not checked: browser tests, which need the new columns, and the conversion script against the database.
+- Conversion dry run on the database: 8 final grades, 8 presentation scores, 8 adviser results and 8 supervisor evaluations to convert.
+- Not checked: browser tests, and saving a grade on the live site.

@@ -1,6 +1,6 @@
--- Undoes 20261220140000_seal_grades_evaluations.sql. Kept outside supabase/migrations so the CLI never runs it.
+-- Undoes 20261220141130_seal_grades_evaluations.sql. Kept outside supabase/migrations so the CLI never runs it.
 -- Refuses while any sealed value exists: dropping the columns would destroy those grades. Decrypt them back first.
--- After running: npx supabase migration repair --status reverted 20261220140000
+-- After running: npx supabase migration repair --status reverted 20261220141130
 
 begin;
 

@@ -1,6 +1,6 @@
 # Encrypt grades and evaluations
 
-**Status (2026-12-20):** approved. Code written and checked locally (tasks 1 to 7). Committed, not deployed; the database has not been changed. Browser tests have not been run: they need migration 1.
+**Status (2026-12-20):** approved. Code written and checked locally (tasks 1 to 7). Migration 1 applied and the code pushed (rollout steps 1 to 4). Existing rows not converted; browser tests not run.
 **Requirement:** extends SEC-1 (Encrypt-then-MAC on files and sensitive fields; manuscript objective 4). Changing SEC-1's text needs aike's OK.
 
 **Goal:** someone who can read the database sees no grade or evaluation result, and a value that was edited, or copied from another student, is refused.
