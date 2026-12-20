@@ -168,7 +168,7 @@ export default async function AccountsPage(props: PageProps) {
                         </Button>
                       </form>
                     )}
-                    {isAdmin && (p.role === "faculty" || p.role === "coordinator") && (
+                    {isAdmin && (p.role === "student" || p.role === "faculty" || p.role === "coordinator") && (
                       <details>
                         <summary className="cursor-pointer text-xs font-semibold text-info">Change program</summary>
                         <form action={changeProgram} className="mt-2 flex flex-wrap gap-2">
@@ -187,7 +187,11 @@ export default async function AccountsPage(props: PageProps) {
                           <Button
                             variant="secondary"
                             pendingText="Moving…"
-                            confirm={`Move ${p.full_name} to another program? They will see the new program's students and no longer the ${programCode.get(p.program_id ?? "") ?? "old"} ones.`}
+                            confirm={
+                              p.role === "student"
+                                ? `Move ${p.full_name} to another program? They get its checklist and required hours, and their section and adviser are cleared.`
+                                : `Move ${p.full_name} to another program? They will see the new program's students and no longer the ${programCode.get(p.program_id ?? "") ?? "old"} ones.`
+                            }
                           >
                             Move
                           </Button>

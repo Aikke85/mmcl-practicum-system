@@ -3,7 +3,7 @@
 Requirement: DUR-1 (staff accounts). The agreement wording is part of the DUR-14 pages (PLT-4).
 
 ## Change program (administrator only)
-The Accounts page has **Change program** on coordinator and practicum adviser rows.
+The Accounts page has **Change program** on student, coordinator and practicum adviser rows.
 
 - The same record moves to the new program, so past visits, grades and placements still name the person.
 - They see the new program's students and no longer the old program's.
@@ -12,7 +12,9 @@ The Accounts page has **Change program** on coordinator and practicum adviser ro
   (left empty if there is none).
 - Each move is in the audit log (`account.program_change`).
 
-Students have no such button: a change of program would also change their requirements and hours.
+A moved student (owner, 2026-12-20) gets the new program's checklist, required hours and coordinator,
+and their section and adviser are cleared, so assign both again. Approved files stay on record.
+A completed or withdrawn practicum is not changed.
 
 ## Memorandum of Agreement dates
 An active or expired agreement with no expiry date reads **Upon termination** instead of "—".

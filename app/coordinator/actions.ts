@@ -331,8 +331,8 @@ export async function setAccountActive(form: FormData) {
 }
 
 /**
- * Admin only: a coordinator or practicum adviser moves to another program. The same record is kept,
- * so their past visits, grades and placements still name them.
+ * Admin only: a student, coordinator or practicum adviser moves to another program. The same record
+ * is kept, so past visits, grades and placements still name them.
  */
 export async function changeProgram(form: FormData) {
   const me = await requireRole("admin");
@@ -340,12 +340,12 @@ export async function changeProgram(form: FormData) {
   const id = str(form, "id");
   const programId = str(form, "program_id");
   const target = await getProfile(id);
-  if (!target || (target.role !== "faculty" && target.role !== "coordinator")) fail(back, "Only a coordinator or practicum adviser has a program to change.");
+  if (!target || (target.role !== "student" && target.role !== "faculty" && target.role !== "coordinator")) fail(back, "Only a student, coordinator or practicum adviser has a program to change.");
   const program = (await listPrograms()).find((p) => p.id === programId);
   if (!program) fail(back, "Choose the new program.");
   if (target.program_id === program.id) fail(back, `${target.full_name} is already in ${program.code}.`);
   const term = await getCurrentTerm();
-  const table = target.role === "faculty" ? "faculty_adviser" : "practicum_coordinator";
+  const table = { student: "student", faculty: "faculty_adviser", coordinator: "practicum_coordinator" }[target.role];
 
   if (target.role === "faculty" && term?.is_current && target.adviser_id) {
     const { count, error } = await db()
@@ -359,6 +359,24 @@ export async function changeProgram(form: FormData) {
   }
 
   check(await db().from(table).update({ program_id: program.id }).eq("user_id", id), back);
+
+  // A student's section, adviser and coordinator belong to the old program; hours follow the new one.
+  // A finished or withdrawn practicum is history and stays as it was.
+  if (target.role === "student" && target.student_id) {
+    check(await db().from("student").update({ section: null }).eq("student_id", target.student_id), back);
+    if (term?.is_current) {
+      const { data: coordinator } = await db().from("practicum_coordinator").select("coordinator_id").eq("program_id", program.id).limit(1).maybeSingle();
+      check(
+        await db()
+          .from("placement")
+          .update({ section_id: null, adviser_id: null, coordinator_id: coordinator?.coordinator_id ?? null, required_hours: program.required_hours, updated_at: new Date().toISOString() })
+          .eq("term_id", term.id)
+          .eq("student_id", target.student_id)
+          .not("status", "in", "(completed,withdrawn)"),
+        back,
+      );
+    }
+  }
 
   // Students still on practicum pass to a coordinator who stays in the old program.
   if (target.role === "coordinator" && term?.is_current && target.coordinator_id) {
