@@ -72,13 +72,13 @@ test("with the waterfall on, only the current phase's documents count", () => {
     placement: { final_grade: null, required_hours: 300 },
     company: {},
     requirements: [
-      { requirement: { title: "Resume with recent photo", phase: "pre" as const }, latest: null },
+      { requirement: { title: "Resume (CV)", phase: "pre" as const }, latest: null },
       { requirement: { title: "Training Plan", phase: "deployment" as const }, latest: null },
       { requirement: { title: "Liability Waiver", phase: "deployment" as const }, latest: null },
     ],
     steps: [],
   };
-  assert.equal(nextAction(b, "pre", [], true).heading, "Upload your Resume with recent photo");
+  assert.equal(nextAction(b, "pre", [], true).heading, "Upload your Resume (CV)");
   assert.equal(nextAction(b, "deployment", [], true).heading, "Get your 2 remaining requirements approved");
   assert.equal(nextAction(b, "pre", []).heading, "Get your 3 remaining requirements approved");
 });

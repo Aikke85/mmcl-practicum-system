@@ -116,7 +116,7 @@ async function seedReference() {
     const rows = [
       step(null, "pre", 10, "Practicum orientation attended", "Program Chair", null, irr("p.2"), IRR_STATUS),
       doc(null, "pre", 20, "OVPAA-030A", "Practicum Intent Form", "Not specified in the IRR", { description: "Submit preferably one term before enrolling in the practicum course." }),
-      doc(null, "pre", 30, "RESUME", "Resume with recent photo", "Program Chair", { description: "Checked for appropriateness and correct format." }),
+      doc(null, "pre", 30, "RESUME", "Resume (CV)", "Program Chair", { description: "Checked for appropriateness and correct format." }),
       step(null, "pre", 40, "Endorsement letter issued", "Program Chair", "endorsement_issued", irr("p.2"), IRR_STATUS),
       step(null, "deployment", 10, "Enrolled in the practicum course", "Student", null, irr("p.3"), IRR_STATUS),
       step(null, "deployment", 20, "Faculty adviser assigned", "Coordinator / Program Chair", "adviser_assigned", irr("p.3"), IRR_STATUS),

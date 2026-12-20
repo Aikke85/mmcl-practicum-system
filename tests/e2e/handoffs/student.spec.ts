@@ -105,7 +105,7 @@ test("Student 8 requirements: an upload reaches the coordinator, a return reache
   const { data: me } = await db.from("users").select("user_id, name").eq("email", ANDREA).single();
   const { data: student } = await db.from("student").select("student_id").eq("user_id", me!.user_id).single();
   const { data: placement } = await db.from("placement").select("placement_id").eq("student_id", student!.student_id).single();
-  const { data: stage } = await db.from("pre_deployment_stage").select("stage_id, stage_name").eq("stage_name", "Resume with recent photo").single();
+  const { data: stage } = await db.from("pre_deployment_stage").select("stage_id, stage_name").eq("stage_name", "Resume (CV)").single();
   const { count } = await db.from("student_stage_submission").select("*", { count: "exact", head: true }).eq("placement_id", placement!.placement_id).eq("stage_id", stage!.stage_id);
   expect(count, "Andrea has no upload for this document yet").toBe(0);
   const since = await startHandoff();
@@ -131,7 +131,7 @@ test("Student 8 requirements: an upload reaches the coordinator, a return reache
     const review = formFor(page, "submission_id", sub!.submission_id);
     await expect(review).toBeVisible();
     await shot(page, "8-2-coordinator-sees-upload");
-    await review.locator("[name=remarks]").fill("[walk-test] The photo is missing.");
+    await review.locator("[name=remarks]").fill("[walk-test] The file is incomplete.");
     const back = await submit(page, review.locator("button[name=decision][value=rejected]"));
     expect(back.error).toBeNull();
 
@@ -139,7 +139,7 @@ test("Student 8 requirements: an upload reaches the coordinator, a return reache
     expect(await noticesFor(ANDREA, since)).toContain(`${stage!.stage_name} was returned for resubmission`);
     await actAs(page, ANDREA);
     await page.goto("/student/requirements");
-    await expect(page.locator(`#doc-${stage!.stage_id}`)).toContainText("The photo is missing.");
+    await expect(page.locator(`#doc-${stage!.stage_id}`)).toContainText("The file is incomplete.");
     await shot(page, "8-3-student-sees-return");
   } finally {
     const { data: rows } = await db.from("student_stage_submission").select("file_url").eq("placement_id", placement!.placement_id).eq("stage_id", stage!.stage_id);
