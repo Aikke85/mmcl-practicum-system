@@ -134,7 +134,7 @@ async function deleteWithFiles(table, placementId, fileColumn) {
     must(await sb.from("placement").update({
       status: "deployed", start_date: start, end_date: end, required_hours: 480,
       qualified_at: at(t.qualified), qualified_by: p.qualified_by ?? reviewer, acceptance_confirmed_at: at(t.acceptance),
-      adviser_eval: null, adviser_eval_notes: null, adviser_eval_at: null, presentation_at: null, presentation_score: null, presentation_comments: null,
+      adviser_eval: null, adviser_eval_notes: null, adviser_eval_enc: null, presentation_enc: null, adviser_eval_at: null, presentation_at: null, presentation_score: null, presentation_comments: null,
       updated_at: new Date().toISOString(),
     }).eq("placement_id", p.placement_id), "update Gian");
     must(await sb.from("student_hte_preference").update({ confirmed_at: at(t.requested, "14:00"), issued_at: at(t.issued), answered_at: at(t.answered, "10:00") }).eq("placement_id", p.placement_id).eq("status", "accepted"), "redate Gian's letter");
@@ -284,7 +284,7 @@ for (const [email, who] of [["2099bstudent@live.mcl.edu.ph", "Bea"], ["2099estud
   const dtrs = await byPlacement("dtr", "placement_id, date, status, review_reason, reviewed_at");
   const perf = await byPlacement("performance_evaluation", "placement_id, date_rated");
   const hostEvals = await byPlacement("hte_evaluation", "placement_id, created_at");
-  const grades = await byPlacement("final_grade", "placement_id, letter_grade, date_encoded");
+  const grades = await byPlacement("final_grade", "placement_id, date_encoded");
 
   const rows = [];
   const add = (who, when, title, body = null, link = null) => {
@@ -352,8 +352,8 @@ for (const [email, who] of [["2099bstudent@live.mcl.edu.ph", "Bea"], ["2099estud
       add([adviser], e.created_at, `${name} submitted the host evaluation`, null, `/faculty/students/${P}`);
       add(staff, e.created_at, `${name} submitted the host evaluation`, null, `/coordinator/students/${P}`);
     }
-    if (p.adviser_eval && p.adviser_eval_at) add(staff, p.adviser_eval_at, `Adviser evaluation for ${name}: ${p.adviser_eval}`, null, `/coordinator/students/${P}`);
-    for (const g of of(grades, p)) add([s.user_id], g.date_encoded, `Your practicum grade was encoded: ${g.letter_grade}`, null, "/student");
+    if (p.adviser_eval_at) add(staff, p.adviser_eval_at, `Adviser evaluation submitted for ${name}`, null, `/coordinator/students/${P}`);
+    for (const g of of(grades, p)) add([s.user_id], g.date_encoded, "Your practicum grade was encoded", null, "/student");
   }
   for (const a of kept) {
     let link = null;

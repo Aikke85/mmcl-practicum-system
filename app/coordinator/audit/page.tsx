@@ -4,6 +4,7 @@ import { Button, Empty, Input, Table, Td } from "@/components/ui/Form";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
 import { getCurrentTerm } from "@/lib/practicum";
+import { openAuditDetails } from "@/lib/sealed";
 import { formatDateTime, type PageProps } from "@/lib/flash";
 import type { Profile } from "@/lib/types";
 
@@ -70,6 +71,7 @@ export default async function AuditPage(props: PageProps) {
   if (!logins) query = query.neq("action", "auth.login");
   if (q) query = query.or(`action.ilike.%${q.replace(/[%,()]/g, "")}%,actor_email.ilike.%${q.replace(/[%,()]/g, "")}%`);
   const { data, count } = await query;
+  const entries = (data ?? []).map((row) => ({ ...row, details: openAuditDetails(row.action as string, row.entity_id as string | null, row.details) }) as typeof row);
   const pages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
   const link = (n: number) => `/coordinator/audit?${new URLSearchParams({ ...(q ? { q } : {}), ...(logins ? { logins: "1" } : {}), page: String(n) })}`;
 
@@ -91,7 +93,7 @@ export default async function AuditPage(props: PageProps) {
       ) : (
         <>
           <Table label="Audit log entries" head={["When", "Who", "Action", "Record", "Details"]}>
-            {(data ?? []).map((row) => (
+            {entries.map((row) => (
               <tr key={row.log_id as number}>
                 <Td className="whitespace-nowrap">{formatDateTime(row.created_at as string)}</Td>
                 <Td>{(row.actor_email as string) ?? "system"}</Td>

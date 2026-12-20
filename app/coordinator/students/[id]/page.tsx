@@ -1,3 +1,4 @@
+import { INTEGRITY_TEXT } from "@/lib/integrity-text";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Button, Empty, Field, Flash, Input, Select, Textarea } from "@/components/ui/Form";
@@ -54,7 +55,7 @@ export default async function CoordinatorStudentPage(props: PageProps & { params
     ...(waitingRequests.length ? [{ label: `Endorsement request${waitingRequests.length > 1 ? "s" : ""} waiting (${waitingRequests.length})`, href: "/coordinator/endorsements" }] : []),
     ...(!p.adviser_id ? [{ label: "Assign a practicum adviser", href: "#placement" }] : []),
     ...(p.company_id && !p.supervisor_id ? [{ label: "Assign the company supervisor", href: "#placement" }] : []),
-    ...(!gradeLocked && p.adviser_eval && !p.final_grade ? [{ label: "Encode the final grade", href: "#grade" }] : []),
+    ...(!gradeLocked && p.adviser_eval && !p.final_grade && !p.integrity_failed.includes("grade") ? [{ label: "Encode the final grade", href: "#grade" }] : []),
   ];
   const docsApproved = b.requirements.length - missingDocs.length;
 
@@ -68,7 +69,9 @@ export default async function CoordinatorStudentPage(props: PageProps & { params
         extra={
           <p className="mt-4 text-sm text-white/80">
             Documents: {docsApproved} of {b.requirements.length} approved ·{" "}
-            {p.final_grade ? (
+            {p.integrity_failed.includes("grade") ? (
+              `${INTEGRITY_TEXT} on the final grade`
+            ) : p.final_grade ? (
               <>
                 Final grade <strong className="text-white">{p.final_grade}</strong>
               </>
@@ -209,7 +212,9 @@ export default async function CoordinatorStudentPage(props: PageProps & { params
         <FormSheet>
           <p className="mb-3 text-sm text-ink">
             Adviser&apos;s evaluation:{" "}
-            {p.adviser_eval ? (
+            {p.integrity_failed.includes("adviser_eval") ? (
+              <span className="font-semibold text-brand">{INTEGRITY_TEXT}</span>
+            ) : p.adviser_eval ? (
               <strong>
                 {p.adviser_eval}
                 {p.adviser_eval_notes ? ` · ${p.adviser_eval_notes}` : ""}
@@ -218,6 +223,11 @@ export default async function CoordinatorStudentPage(props: PageProps & { params
               <span className="text-muted">not submitted yet</span>
             )}
           </p>
+          {p.integrity_failed.some((g) => g !== "adviser_eval") && (
+            <p role="alert" className="mb-3 text-sm font-semibold text-brand">
+              {INTEGRITY_TEXT}: the saved {p.integrity_failed.filter((g) => g !== "adviser_eval").join(" and ")} was changed outside the system. Saving is blocked until the administrator restores it from a backup.
+            </p>
+          )}
           <form action={encodeGrade} className="grid gap-3 md:grid-cols-3">
             <KeepDraft id="grade" />
             <input type="hidden" name="placement_id" value={p.id} />

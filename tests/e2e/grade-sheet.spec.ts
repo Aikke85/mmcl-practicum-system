@@ -68,7 +68,7 @@ test.describe("coordinator grade sheet", () => {
 
   test("saving one changed grade writes only that row (Gian cleared, then restored)", async ({ page }) => {
     const before = await gradeRow(gian);
-    const others = (await db.from("final_grade").select("placement_id, letter_grade").neq("placement_id", gian)).data;
+    const others = (await db.from("final_grade").select("placement_id, letter_grade, grade_enc").neq("placement_id", gian)).data;
     const since = new Date().toISOString();
     try {
       await seedGrade(gian);
@@ -82,7 +82,7 @@ test.describe("coordinator grade sheet", () => {
       await expect(page.getByRole("region", { name: "Grade sheet" }).locator("tr", { hasText: "Gian Student" })).toContainText("Saved");
 
       expect(await gradeRow(gian)).toBeNull();
-      expect((await db.from("final_grade").select("placement_id, letter_grade").neq("placement_id", gian)).data).toEqual(others);
+      expect((await db.from("final_grade").select("placement_id, letter_grade, grade_enc").neq("placement_id", gian)).data).toEqual(others);
       const { data: logs } = await db.from("audit_log").select("entity_id, details").eq("action", "placement.grade").eq("actor_email", ACCOUNTS.coordinator).gte("created_at", since);
       expect(logs?.map((l) => l.entity_id)).toEqual([gian]);
       const { data: told } = await db.from("notification").select("notification_id").eq("title", REMOVED).gte("created_at", since);

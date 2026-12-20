@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from "crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "crypto";
 
 // Encrypt-then-MAC (EtM): AES-256-CBC encryption, then HMAC-SHA256 over the
 // IV + ciphertext. Decryption refuses to run unless the HMAC verifies first,
@@ -68,6 +68,29 @@ export function openText(token: string) {
   const [version, body, hmac] = token.split(".");
   if (version !== "etm1" || !body || !hmac) throw new IntegrityError();
   return decryptBytes(Buffer.from(body, "base64"), hmac).toString("utf8");
+}
+
+// Same protection, with the record's identity (its column and id) included in the HMAC, so a valid token
+// copied to another record is refused. The context is hashed first to a fixed length, so it can't run
+// into the payload. It is not secret and is not stored in the token.
+function contextMac(context: string, payload: Buffer) {
+  return mac(Buffer.concat([createHash("sha256").update(`etm2:${context}`).digest(), payload]));
+}
+
+/** Encrypts a string for one record: "etm2.<base64 iv+ct>.<hex hmac>". Only opens with the same context. */
+export function sealFor(context: string, text: string) {
+  const { payload } = encryptBytes(Buffer.from(text, "utf8"));
+  return `etm2.${payload.toString("base64")}.${contextMac(context, payload).toString("hex")}`;
+}
+
+/** Verifies the HMAC for this record, then decrypts. Throws IntegrityError on any mismatch. */
+export function openFor(context: string, token: string) {
+  const [version, body, hmac, extra] = token.split(".");
+  if (version !== "etm2" || !body || !hmac || extra !== undefined) throw new IntegrityError();
+  const payload = Buffer.from(body, "base64");
+  if (!sameHash(contextMac(context, payload).toString("hex"), hmac)) throw new IntegrityError();
+  const decipher = createDecipheriv("aes-256-cbc", key("ENCRYPTION_KEY"), payload.subarray(0, 16));
+  return Buffer.concat([decipher.update(payload.subarray(16)), decipher.final()]).toString("utf8");
 }
 
 export function sealOptional(text: string | null | undefined) {

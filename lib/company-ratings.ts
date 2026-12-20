@@ -85,7 +85,7 @@ export function consolidateRatings(input: {
       const pids = new Set(input.placements.filter((p) => p.company_id === company.id).map((p) => p.id));
       const ev = input.evaluations.filter((e) => pids.has(e.placement_id));
       const host = ev.filter((e) => e.kind === "host");
-      const perf = ev.filter((e) => e.kind === "performance");
+      const perf = ev.filter((e) => e.kind === "performance" && !e.integrity_failed);
       const vs = input.visits.filter((v) => companyOf.get(v.placement_id) === company.id);
       return {
         company,

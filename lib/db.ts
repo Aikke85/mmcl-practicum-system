@@ -3,6 +3,7 @@
 
 import { cache } from "react";
 import { createAdminClient } from "@/utils/supabase/admin";
+import { openRecord } from "@/lib/sealed";
 import { todayManila } from "@/lib/time";
 import type {
   AdviserForm,
@@ -265,6 +266,17 @@ export async function getSection(id: string | null): Promise<Section | null> {
 // ------------------------------------------------------------------ placements
 
 export function mapPlacement(r: Row, grade?: Row): Placement {
+  // Sealed values (SEC-1). The old plain columns are only read for rows not converted yet.
+  const g = openRecord("final_grade.grade_enc", r.placement_id, grade?.grade_enc, { grade: grade?.letter_grade ?? null, notes: grade?.notes ?? null });
+  const presentation = openRecord("placement.presentation_enc", r.placement_id, r.presentation_enc, {
+    score: r.presentation_score === null || r.presentation_score === undefined ? null : Number(r.presentation_score),
+    comments: r.presentation_comments ?? null,
+  });
+  const adviser = openRecord("placement.adviser_eval_enc", r.placement_id, r.adviser_eval_enc, r.adviser_eval ? { result: r.adviser_eval, notes: r.adviser_eval_notes ?? null } : null);
+  const integrity_failed: Placement["integrity_failed"] = [];
+  if (g.failed) integrity_failed.push("grade");
+  if (presentation.failed) integrity_failed.push("presentation");
+  if (adviser.failed) integrity_failed.push("adviser_eval");
   return {
     id: r.placement_id,
     student_id: r.student_id,
@@ -284,15 +296,16 @@ export function mapPlacement(r: Row, grade?: Row): Placement {
     new_endorsement_allowed: Boolean(r.new_endorsement_allowed),
     qualified_at: r.qualified_at ?? null,
     qualified_by: r.qualified_by ?? null,
-    adviser_eval: r.adviser_eval ?? null,
-    adviser_eval_notes: r.adviser_eval_notes ?? null,
+    adviser_eval: adviser.value?.result ?? null,
+    adviser_eval_notes: adviser.value?.notes ?? null,
     adviser_eval_at: r.adviser_eval_at ?? null,
     presentation_at: r.presentation_at ?? null,
-    presentation_score: r.presentation_score === null || r.presentation_score === undefined ? null : Number(r.presentation_score),
-    presentation_comments: r.presentation_comments ?? null,
-    final_grade: grade?.letter_grade ?? null,
-    grade_notes: grade?.notes ?? null,
+    presentation_score: presentation.value?.score ?? null,
+    presentation_comments: presentation.value?.comments ?? null,
+    final_grade: g.value?.grade ?? null,
+    grade_notes: g.value?.notes ?? null,
     grade_encoded_at: grade?.date_encoded ?? null,
+    integrity_failed,
   };
 }
 
@@ -463,14 +476,22 @@ export function mapVisit(r: Row): Visit {
 }
 
 export function mapPerformance(r: Row): Evaluation {
+  // The app never saves an evaluation without a result, so an emptied one is a failed check, not a 0.00 average.
+  const emptied = (r.result_enc ?? null) === null && (r.score ?? null) === null;
+  const { value, failed } = openRecord("performance_evaluation.result_enc", r.placement_id, r.result_enc, {
+    ratings: r.ratings ?? {},
+    score: Number(r.score ?? 0),
+    remarks: r.remarks ?? null,
+  });
   return {
     id: r.eval_id,
     placement_id: r.placement_id,
     kind: "performance",
     evaluator_id: r.rep_id,
-    ratings: r.ratings ?? {},
-    average: Number(r.score ?? 0),
-    comments: r.remarks ?? null,
+    ratings: value?.ratings ?? {},
+    average: value?.score ?? 0,
+    comments: value?.remarks ?? null,
+    integrity_failed: failed || emptied,
     created_at: r.date_rated,
   };
 }

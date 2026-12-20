@@ -1,3 +1,4 @@
+import { INTEGRITY_TEXT } from "@/lib/integrity-text";
 import { db, listCompanies, listCriteria, listEvaluations, mapTimeRecord, mapVisit, profilesByEntity } from "@/lib/db";
 import { consolidateRatings, studentRatingSummary, type CompanyRating, type StudentRating } from "@/lib/company-ratings";
 import { listPlacements, type PlacementRow } from "@/lib/lists";
@@ -25,7 +26,7 @@ export function sipRows(rows: PlacementRow[]) {
     "Hours rendered (approved)": r.hours.toFixed(1),
     "Required hours": r.required_hours?.toString() ?? "",
     "Practicum adviser": r.adviser?.full_name ?? "",
-    "Final grade": r.final_grade ?? "",
+    "Final grade": r.integrity_failed.includes("grade") ? INTEGRITY_TEXT : (r.final_grade ?? ""),
   }));
 }
 
@@ -75,7 +76,7 @@ export async function companyStats(): Promise<CompanyStats[]> {
   return companies.map((company) => {
     const ev = evals.filter((e) => companyOf.get(e.placement_id) === company.id);
     const host = ev.filter((e) => e.kind === "host");
-    const perf = ev.filter((e) => e.kind === "performance");
+    const perf = ev.filter((e) => e.kind === "performance" && !e.integrity_failed);
     const vs = allVisits.filter((v) => companyOf.get(v.placement_id) === company.id);
     const avg = (list: typeof ev) => (list.length ? list.reduce((s, e) => s + e.average, 0) / list.length : null);
     const marks = endorsementMarks(termPlacementIds(company.id), vs);
@@ -176,8 +177,8 @@ export async function buildReport(key: ReportKey, termId: string, studentIds: st
         Late: String(own.filter((t) => t.attendance === "late").length),
         Absent: String(own.filter((t) => t.attendance === "absent").length),
         Status: STATUS_LABEL[r.status] ?? r.status,
-        "Adviser evaluation": r.adviser_eval ?? "",
-        "Final grade": r.final_grade ?? "",
+        "Adviser evaluation": r.integrity_failed.includes("adviser_eval") ? INTEGRITY_TEXT : (r.adviser_eval ?? ""),
+        "Final grade": r.integrity_failed.includes("grade") ? INTEGRITY_TEXT : (r.final_grade ?? ""),
       };
     });
   }
@@ -242,7 +243,7 @@ export async function buildReport(key: ReportKey, termId: string, studentIds: st
       const c = list[0].company!;
       const pids = new Set(list.map((r) => r.id));
       const host = evals.filter((e) => e.kind === "host" && pids.has(e.placement_id));
-      const perf = evals.filter((e) => e.kind === "performance" && pids.has(e.placement_id));
+      const perf = evals.filter((e) => e.kind === "performance" && !e.integrity_failed && pids.has(e.placement_id));
       const vs = visits.filter((v) => pids.has(v.placement_id));
       return {
         Company: c.name,

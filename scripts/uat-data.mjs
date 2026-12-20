@@ -137,6 +137,7 @@ const fs = await import("node:fs");
 const path = await import("node:path");
 const { randomBytes, randomUUID } = await import("node:crypto");
 const { encryptBytes } = await import("../lib/crypto.ts");
+const { sealRecord } = await import("../lib/sealed.ts");
 
 // Safety 1: a backup from today must exist (Supabase Free has no automatic backups).
 const backupRoot = process.env.BACKUP_DIR ?? path.resolve(import.meta.dirname, "..", "..", "backups");
@@ -267,8 +268,9 @@ const P = {
   ben: await placement(ben, { status: "endorsed", adviser_id: liza.adviser_id }),
   cara: await placement(cara, { status: "deployed", hte_id: ids.bayview, adviser_id: liza.adviser_id, rep_id: grace.rep_id, position: "Web Development Intern", ojt_type: "on-site", start_date: "2026-10-12", end_date: "2027-01-29", acceptance_confirmed_at: "2026-10-09T09:00:00+08:00" }),
   dan: await placement(dan, { status: "deployed", hte_id: ids.bayview, adviser_id: liza.adviser_id, rep_id: grace.rep_id, position: "QA Intern", ojt_type: "hybrid", start_date: "2026-09-07", end_date: "2026-11-27", acceptance_confirmed_at: "2026-09-04T09:00:00+08:00" }),
-  ella: await placement(ella, { status: "completed", hte_id: ids.lakeside, adviser_id: liza.adviser_id, rep_id: paolo.rep_id, position: "Network Operations Intern", ojt_type: "on-site", start_date: "2026-08-03", end_date: "2026-10-02", acceptance_confirmed_at: "2026-07-31T09:00:00+08:00", adviser_eval: "P", adviser_eval_notes: "UAT synthetic: completed all tasks.", adviser_eval_at: "2026-10-05T10:00:00+08:00" }),
+  ella: await placement(ella, { status: "completed", hte_id: ids.lakeside, adviser_id: liza.adviser_id, rep_id: paolo.rep_id, position: "Network Operations Intern", ojt_type: "on-site", start_date: "2026-08-03", end_date: "2026-10-02", acceptance_confirmed_at: "2026-07-31T09:00:00+08:00", adviser_eval_at: "2026-10-05T10:00:00+08:00" }),
 };
+must(await sb.from("placement").update({ adviser_eval_enc: sealRecord("placement.adviser_eval_enc", P.ella, { result: "P", notes: "UAT synthetic: completed all tasks." }) }).eq("placement_id", P.ella), "Ella's adviser evaluation");
 
 // Ben: a letter issued to Bayview (uses one reference number)
 const { data: ref } = await sb.rpc("next_endorsement_reference");
@@ -325,7 +327,7 @@ for (const s of stages) {
 const perf = must(await sb.from("evaluation_criterion").select("criterion_id").eq("kind", "performance").eq("active", true), "criteria");
 const host = must(await sb.from("evaluation_criterion").select("criterion_id").eq("kind", "host").eq("active", true), "criteria");
 const ratings = (list, v) => Object.fromEntries(list.map((c) => [c.criterion_id, v]));
-must(await sb.from("performance_evaluation").insert({ placement_id: P.ella, rep_id: paolo.rep_id, ratings: ratings(perf, 5), score: 5, remarks: "UAT synthetic: reliable and quick to learn.", date_rated: "2026-10-02" }), "performance evaluation");
+must(await sb.from("performance_evaluation").insert({ placement_id: P.ella, rep_id: paolo.rep_id, result_enc: sealRecord("performance_evaluation.result_enc", P.ella, { ratings: ratings(perf, 5), score: 5, remarks: "UAT synthetic: reliable and quick to learn." }), date_rated: "2026-10-02" }), "performance evaluation");
 must(await sb.from("hte_evaluation").insert({ placement_id: P.ella, evaluator_id: ella.uid, ratings: ratings(host, 4), rating: 4, comments: "UAT synthetic: supportive team." }), "host evaluation");
 
 // Account list for aike (outside the repo)

@@ -1,6 +1,7 @@
 // Company feedback (package 5: POST-8, POST-10, DUR-19, docs/system-definition.md 4.2 and 4.3).
 // The OSPGE's printable company ratings page, and the adviser's and coordinator's view of a
 // student's company evaluations. Read-only: the tests write nothing.
+import { openRecord } from "../../lib/sealed";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { DEMO, db, signIn } from "./helpers";
@@ -90,14 +91,16 @@ for (const [role, path] of [
 ] as const) {
   test(`${role} sees Gian's company evaluations`, async ({ page }) => {
     const [{ data: perf }, { data: host }] = await Promise.all([
-      db.from("performance_evaluation").select("score").eq("placement_id", DEMO.gian),
+      db.from("performance_evaluation").select("*").eq("placement_id", DEMO.gian),
       db.from("hte_evaluation").select("*").eq("placement_id", DEMO.gian),
     ]);
     expect(perf?.length && host?.length, "demo data: Gian has both evaluations").toBeTruthy();
+    const opened = openRecord("performance_evaluation.result_enc", DEMO.gian, perf![0].result_enc, { ratings: {}, score: Number(perf![0].score), remarks: null });
+    expect(opened.failed).toBe(false);
     await signIn(page, role);
     await page.goto(path);
     const sheet = (title: string) => page.locator("h3", { hasText: title }).locator("..");
-    await expect(sheet("Company supervisor's evaluation of the student")).toContainText(`Average ${Number(perf![0].score).toFixed(2)} / 5`);
+    await expect(sheet("Company supervisor's evaluation of the student")).toContainText(`Average ${opened.value!.score.toFixed(2)} / 5`);
     await expect(sheet("Student's rating of the company")).toContainText(`Average ${Number(host![0].rating).toFixed(2)} / 5`);
   });
 }

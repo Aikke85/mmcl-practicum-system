@@ -1,3 +1,4 @@
+import { INTEGRITY_TEXT } from "@/lib/integrity-text";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/Form";
@@ -42,6 +43,7 @@ export function NowBlock({
         </p>
         <h2 className="mt-2 text-2xl font-bold leading-tight sm:text-[32px]">{action.heading}</h2>
         <p className="mt-2 max-w-xl text-sm text-white/80">{action.why}</p>
+        {b.placement.integrity_failed.includes("grade") && <p className="mt-3 text-sm text-white/80">Final grade: <strong className="text-white">{INTEGRITY_TEXT}</strong></p>}
         {b.placement.final_grade && <p className="mt-3 text-sm text-white/80">Final grade: <strong className="text-white">{b.placement.final_grade}</strong></p>}
         <div className="mt-5 flex flex-wrap gap-3">
           {/* One button (aike 2026-12-12): both went to the same page. */}

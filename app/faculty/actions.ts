@@ -5,6 +5,7 @@ import { db, getPlacement, profilesByEntity, queryPlacements } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { announce, audit, notify } from "@/lib/audit";
 import { encryptBytes } from "@/lib/crypto";
+import { INTEGRITY_REFUSAL, sealRecord } from "@/lib/sealed";
 import { readUpload } from "@/lib/files";
 import { check, done, fail, formatDate, optional, str } from "@/lib/flash";
 import { getCurrentTerm, programNoticeReceivers } from "@/lib/practicum";
@@ -114,18 +115,25 @@ export async function submitAdviserEvaluation(form: FormData) {
   const placementId = str(form, "placement_id");
   const back = `/faculty/students/${placementId}`;
   const { me, placement, student } = await adviserPlacement(placementId, back);
+  if (placement.integrity_failed.includes("adviser_eval")) fail(back, INTEGRITY_REFUSAL);
   const result = str(form, "adviser_eval");
-  if (!["P", "F", "C"].includes(result)) fail(back, "Choose Pass, Fail, or Continuing.");
+  if (result !== "P" && result !== "F" && result !== "C") fail(back, "Choose Pass, Fail, or Continuing.");
   const longNotes = tooLongProblem([["Notes", optional(form, "adviser_eval_notes"), 2000]]);
   if (longNotes) fail(back, longNotes);
 
   const saved = await db()
     .from("placement")
-    .update({ adviser_eval: result, adviser_eval_notes: optional(form, "adviser_eval_notes"), adviser_eval_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+    .update({
+      adviser_eval_enc: sealRecord("placement.adviser_eval_enc", placement.id, { result, notes: optional(form, "adviser_eval_notes") }),
+      adviser_eval: null,
+      adviser_eval_notes: null,
+      adviser_eval_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    })
     .eq("placement_id", placement.id);
   check(saved, back);
-  await audit(me, "adviser_evaluation.submit", "placement", placement.id, { result });
-  await notify(await programNoticeReceivers(student.program_id), `Adviser evaluation for ${student.full_name}: ${result}`, undefined, `/coordinator/students/${placement.id}`);
+  await audit(me, "adviser_evaluation.submit", "placement", placement.id, undefined, { result, previous: placement.adviser_eval });
+  await notify(await programNoticeReceivers(student.program_id), `Adviser evaluation submitted for ${student.full_name}`, undefined, `/coordinator/students/${placement.id}`);
   done(back, "Evaluation submitted to the coordinator.");
 }
 

@@ -1,3 +1,4 @@
+import { INTEGRITY_TEXT } from "@/lib/integrity-text";
 import Link from "next/link";
 import { Download } from "lucide-react";
 import { BUTTON, BUTTON_BASE } from "@/components/ui/button-styles";
@@ -180,7 +181,7 @@ export default async function CoordinatorStudentsPage(props: PageProps) {
                   {r.docsApproved} of {r.docsRequired} approved
                   {missing > 0 && <p className="text-[11px] font-semibold text-warn">{missing} missing</p>}
                 </Td>
-                <Td>{r.final_grade ?? r.adviser_eval ?? "—"}</Td>
+                <Td>{r.integrity_failed.includes("grade") || (!r.final_grade && r.integrity_failed.includes("adviser_eval")) ? <span className="font-semibold text-brand">{INTEGRITY_TEXT}</span> : (r.final_grade ?? r.adviser_eval ?? "—")}</Td>
                 <Td>
                   <Link href={`/coordinator/students/${r.id}`} className={`${BUTTON_BASE} ${BUTTON.secondary} whitespace-nowrap`} aria-label={`Open ${r.student.full_name}`}>
                     Open

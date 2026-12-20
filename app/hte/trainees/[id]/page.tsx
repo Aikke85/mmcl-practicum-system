@@ -1,3 +1,4 @@
+import { INTEGRITY_TEXT } from "@/lib/integrity-text";
 import { notFound } from "next/navigation";
 import { Button, Field, Flash, Input, Select } from "@/components/ui/Form";
 import { KeepDraft } from "@/components/ui/KeepDraft";
@@ -205,7 +206,11 @@ export default async function TraineePage(props: PageProps & { params: Promise<{
       </Section>
 
       <Section id="evaluation" title="Performance evaluation" help="For the whole training period (1 = poor, 5 = excellent). The adviser and coordinator see it right away.">
-        {criteria.length === 0 ? (
+        {existing?.integrity_failed ? (
+          <p role="alert" className="text-sm font-semibold text-brand">
+            {INTEGRITY_TEXT}: the saved evaluation was changed outside the system. Ask the administrator to restore it from a backup.
+          </p>
+        ) : criteria.length === 0 ? (
           <EmptyLine>The school has not set up the evaluation criteria yet.</EmptyLine>
         ) : (
           <RatingForm

@@ -109,6 +109,8 @@ export type Placement = {
   final_grade: string | null;
   grade_notes: string | null;
   grade_encoded_at: string | null;
+  /** Sealed groups that failed their integrity check (SEC-1): their fields above are null but NOT empty. */
+  integrity_failed: ("grade" | "presentation" | "adviser_eval")[];
 };
 
 /** A checklist item: a document to upload (requires_file) or a step to tick. */
@@ -235,6 +237,8 @@ export type Evaluation = {
   comments: string | null;
   /** One comment per criterion section (host evaluation, OVPAA-030K); `comments` holds them joined. */
   section_comments?: Record<string, string> | null;
+  /** The sealed result failed its integrity check (SEC-1): leave it out of averages. */
+  integrity_failed?: boolean;
   created_at: string;
 };
 

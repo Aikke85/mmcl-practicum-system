@@ -1,3 +1,4 @@
+import { INTEGRITY_TEXT } from "@/lib/integrity-text";
 import { Pill } from "@/components/ui/Pill";
 import { Empty } from "@/components/ui/Form";
 import { formatDate, formatDateTime } from "@/lib/flash";
@@ -7,6 +8,7 @@ import type { Criterion, Evaluation, Visit } from "@/lib/types";
 
 export function EvaluationView({ evaluation, criteria, emptyText }: { evaluation: Evaluation | undefined; criteria: Criterion[]; emptyText: string }) {
   if (!evaluation) return <Empty>{emptyText}</Empty>;
+  if (evaluation.integrity_failed) return <p className="text-sm font-semibold text-brand">{INTEGRITY_TEXT}</p>;
   // Rated statements in the settings order, under their section headings; removed ones last.
   const rated = criteria.filter((c) => c.id in evaluation.ratings);
   const known = new Set(rated.map((c) => c.id));

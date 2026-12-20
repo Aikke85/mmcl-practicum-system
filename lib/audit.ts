@@ -1,13 +1,18 @@
 import { createAdminClient } from "@/utils/supabase/admin";
+import { sealAuditValues } from "@/lib/sealed";
 import type { Profile } from "@/lib/types";
 
-/** Appends an audit log entry. The table rejects updates and deletes. */
+/**
+ * Appends an audit log entry. The table rejects updates and deletes.
+ * `sealed`: values such as grades, stored encrypted and opened only on the Audit log page (SEC-1).
+ */
 export async function audit(
   actor: Pick<Profile, "id" | "email"> | null,
   action: string,
   entity?: string,
   entityId?: string | null,
   details?: Record<string, unknown>,
+  sealed?: Record<string, unknown>,
 ) {
   await createAdminClient()
     .from("audit_log")
@@ -17,7 +22,7 @@ export async function audit(
       action,
       entity: entity ?? null,
       entity_id: entityId ?? null,
-      details: details ?? null,
+      details: sealed ? { ...details, sealed: sealAuditValues(action, entityId, sealed) } : (details ?? null),
     });
 }
 

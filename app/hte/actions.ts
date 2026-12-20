@@ -5,6 +5,7 @@ import { requireRole } from "@/lib/auth";
 import { announce, audit, notify } from "@/lib/audit";
 import { check, done, fail, formatDate, num, optional, str } from "@/lib/flash";
 import { getCurrentTerm, programNoticeReceivers } from "@/lib/practicum";
+import { INTEGRITY_REFUSAL, openRecord, sealRecord } from "@/lib/sealed";
 import { todayManila } from "@/lib/time";
 import { isCalendarDate, tooLongProblem } from "@/lib/settings-rules";
 import type { Placement, Profile } from "@/lib/types";
@@ -251,17 +252,19 @@ export async function submitPerformanceEvaluation(form: FormData) {
   const average = Math.round((values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0) * 100) / 100;
   // Student walk S1/S6, same form: whole numbers only (above) and comments up to 4,000 characters.
   if ((optional(form, "comments") ?? "").length > 4000) fail(back, "Comments must be 4,000 characters or fewer.");
-  const row = { placement_id: placement.id, rep_id: me.rep_id, ratings, score: average, remarks: optional(form, "comments"), date_rated: todayManila() };
-  const { data: existing } = await db().from("performance_evaluation").select("eval_id").eq("placement_id", placement.id).maybeSingle();
+  const result_enc = sealRecord("performance_evaluation.result_enc", placement.id, { ratings, score: average, remarks: optional(form, "comments") });
+  const row = { placement_id: placement.id, rep_id: me.rep_id, result_enc, ratings: null, score: null, remarks: null, date_rated: todayManila() };
+  const { data: existing, error: readError } = await db().from("performance_evaluation").select("eval_id, result_enc").eq("placement_id", placement.id).maybeSingle();
+  if (readError) fail(back, readError.message);
+  if (existing && openRecord("performance_evaluation.result_enc", placement.id, existing.result_enc).failed) fail(back, INTEGRITY_REFUSAL);
   const { error } = existing
     ? await db().from("performance_evaluation").update(row).eq("eval_id", existing.eval_id)
     : await db().from("performance_evaluation").insert(row);
   if (error) fail(back, error.message);
-  await audit(me, "evaluation.performance", "placement", placement.id, { average });
+  await audit(me, "evaluation.performance", "placement", placement.id, undefined, { average });
   // Supervisor walk H3 (2026-12-10): link each role to the student, where the evaluation shows.
   const title = `Performance evaluation submitted for ${student.full_name}`;
-  const body = `Average ${average.toFixed(2)} / 5`;
-  await notify([adviserUserId], title, body, `/faculty/students/${placement.id}`);
-  await notify(await programNoticeReceivers(student.program_id), title, body, `/coordinator/students/${placement.id}`);
+  await notify([adviserUserId], title, undefined, `/faculty/students/${placement.id}`);
+  await notify(await programNoticeReceivers(student.program_id), title, undefined, `/coordinator/students/${placement.id}`);
   done(back, "Performance evaluation submitted. The adviser and coordinator can see it now.");
 }

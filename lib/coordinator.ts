@@ -1,3 +1,4 @@
+import { INTEGRITY_TEXT } from "@/lib/integrity-text";
 import { requireStaff } from "@/lib/auth";
 import { staffStudentFilter } from "@/lib/access";
 import { getCurrentTerm } from "@/lib/practicum";
@@ -102,19 +103,20 @@ export function monitoringCsvRows(rows: MonitoringRow[]): Record<string, string>
     "Documents approved": String(r.docsApproved),
     "Documents required": String(r.docsRequired),
     "Missing documents": r.missingDocs.map((s) => s.title).join("; "),
-    "Final grade": r.final_grade ?? "",
+    "Final grade": r.integrity_failed.includes("grade") ? INTEGRITY_TEXT : (r.final_grade ?? ""),
   }));
 }
 
-export type GradeSheetRow = MonitoringRow & { supervisorEval: number | null };
+export type GradeSheetRow = MonitoringRow & { supervisorEval: number | null; supervisorEvalFailed: boolean };
 
 /** The class grade sheet: the monitoring rows plus the company supervisor's performance evaluation. */
 export async function coordinatorGradeSheet() {
   const { me, term, rows } = await coordinatorMonitoring();
   const evals = rows.length ? await listEvaluations(rows.map((r) => r.id)) : [];
   const perf = new Map<string, number>();
-  for (const e of evals) if (e.kind === "performance") perf.set(e.placement_id, e.average);
-  return { me, term, rows: rows.map((r): GradeSheetRow => ({ ...r, supervisorEval: perf.get(r.id) ?? null })) };
+  const failed = new Set(evals.filter((e) => e.integrity_failed).map((e) => e.placement_id));
+  for (const e of evals) if (e.kind === "performance" && !e.integrity_failed) perf.set(e.placement_id, e.average);
+  return { me, term, rows: rows.map((r): GradeSheetRow => ({ ...r, supervisorEval: perf.get(r.id) ?? null, supervisorEvalFailed: failed.has(r.id) })) };
 }
 
 /** One CSV row per student for "Download grade sheet (CSV)". */
@@ -125,12 +127,12 @@ export function gradeSheetCsvRows(rows: GradeSheetRow[]): Record<string, string>
     Program: r.program?.code ?? "",
     Section: r.section?.name ?? "",
     "Practicum adviser": r.adviser?.full_name ?? "",
-    "Adviser evaluation": r.adviser_eval ?? "",
-    "Company supervisor evaluation": r.supervisorEval === null ? "" : r.supervisorEval.toFixed(2),
+    "Adviser evaluation": r.integrity_failed.includes("adviser_eval") ? INTEGRITY_TEXT : (r.adviser_eval ?? ""),
+    "Company supervisor evaluation": r.supervisorEvalFailed ? INTEGRITY_TEXT : r.supervisorEval === null ? "" : r.supervisorEval.toFixed(2),
     "Documents approved": String(r.docsApproved),
     "Documents required": String(r.docsRequired),
-    "Presentation score": r.presentation_score?.toString() ?? "",
-    "Final grade": r.final_grade ?? "",
-    "Grade notes": r.grade_notes ?? "",
+    "Presentation score": r.integrity_failed.includes("presentation") ? INTEGRITY_TEXT : (r.presentation_score?.toString() ?? ""),
+    "Final grade": r.integrity_failed.includes("grade") ? INTEGRITY_TEXT : (r.final_grade ?? ""),
+    "Grade notes": r.integrity_failed.includes("grade") ? INTEGRITY_TEXT : (r.grade_notes ?? ""),
   }));
 }

@@ -11,6 +11,7 @@ import { AUTO_KEYS, ensureCurrentPlacement, ensurePlacementsForTerm, getCurrentT
 import { emailProblem, isCalendarDate, isDateTimeLocal, settingsTooLong, taken, termDatesProblem, tooLongProblem, wholeNumberProblem } from "@/lib/settings-rules";
 import { randomUUID } from "node:crypto";
 import { encryptBytes, keyedHash } from "@/lib/crypto";
+import { INTEGRITY_REFUSAL, sealRecord } from "@/lib/sealed";
 import { codeMessage, expiryFrom, generateCode } from "@/lib/activation";
 import { checkList, countVerdicts, readList, type CheckedRow, type ExistingStudent, type ListContext } from "@/lib/student-list";
 import { loginMode, schoolDomains } from "@/lib/login-config";
@@ -687,6 +688,8 @@ export async function encodeGrade(form: FormData) {
   const placementId = str(form, "placement_id");
   const back = `/coordinator/students/${placementId}`;
   const { me, placement, student } = await staffPlacement(placementId, back);
+  // A record that failed its integrity check is never saved over: that would hide the change (SEC-1).
+  if (placement.integrity_failed.some((g) => g !== "adviser_eval")) fail(back, INTEGRITY_REFUSAL);
   const score = num(form, "presentation_score");
   if (score !== null && (score < 0 || score > 100)) fail(back, "Presentation score must be 0 to 100.");
   const presentationAt = optional(form, "presentation_at");
@@ -705,12 +708,14 @@ export async function encodeGrade(form: FormData) {
   });
   if (decision.kind === "refused" && decision.reason !== "not_coordinator") fail(back, decision.message);
 
+  const comments = optional(form, "presentation_comments");
   const saved = await db()
     .from("placement")
     .update({
       presentation_at: optional(form, "presentation_at"),
-      presentation_score: score,
-      presentation_comments: optional(form, "presentation_comments"),
+      presentation_enc: score === null && !comments ? null : sealRecord("placement.presentation_enc", placement.id, { score, comments }),
+      presentation_score: null,
+      presentation_comments: null,
       updated_at: new Date().toISOString(),
     })
     .eq("placement_id", placement.id);
@@ -719,7 +724,12 @@ export async function encodeGrade(form: FormData) {
   if (decision.kind === "refused") fail(back, `Presentation saved. ${decision.message}`);
   const error = await applyGrade(me, placement.id, student.id, decision);
   if (error) fail(back, `Could not save: ${error}`);
-  await audit(me, "placement.grade", "placement", placement.id, { final_grade: grade, presentation_score: score });
+  await audit(me, "placement.grade", "placement", placement.id, undefined, {
+    final_grade: grade,
+    previous: placement.final_grade,
+    presentation_score: score,
+    previous_presentation_score: placement.presentation_score,
+  });
   done(back, "Grade and presentation details saved.");
 }
 
@@ -741,11 +751,18 @@ async function applyGrade(me: Profile, placementId: string, studentUserId: strin
     const { error } = await db()
       .from("final_grade")
       .upsert(
-        { placement_id: placementId, coordinator_id: me.coordinator_id, letter_grade: decision.grade, notes: decision.notes, date_encoded: new Date().toISOString() },
+        {
+          placement_id: placementId,
+          coordinator_id: me.coordinator_id,
+          grade_enc: sealRecord("final_grade.grade_enc", placementId, { grade: decision.grade, notes: decision.notes }),
+          letter_grade: null,
+          notes: null,
+          date_encoded: new Date().toISOString(),
+        },
         { onConflict: "placement_id" },
       );
     if (error) return error.message;
-    if (decision.isNewGrade) await notify([studentUserId], `Your practicum grade was encoded: ${decision.grade}`, undefined, "/student");
+    if (decision.isNewGrade) await notify([studentUserId], "Your practicum grade was encoded", undefined, "/student");
   } else if (decision.kind === "clear") {
     const { error } = await db().from("final_grade").delete().eq("placement_id", placementId);
     if (error) return error.message;
@@ -779,6 +796,11 @@ export async function saveGradeSheet(form: FormData) {
       outside += 1;
       continue;
     }
+    if (row.integrity_failed.includes("grade")) {
+      results.push(`${id}:integrity`);
+      refusals.add("A saved grade failed its integrity check. Ask the administrator to restore it from a backup.");
+      continue;
+    }
     const grade = raw.trim() || null;
     const decision = decideGrade({
       current: { grade: row.final_grade, notes: row.grade_notes },
@@ -798,7 +820,7 @@ export async function saveGradeSheet(form: FormData) {
       refusals.add(`Could not save: ${error}`);
       continue;
     }
-    await audit(me, "placement.grade", "placement", id, { final_grade: grade, previous: row.final_grade, via: "grade_sheet" });
+    await audit(me, "placement.grade", "placement", id, { via: "grade_sheet" }, { final_grade: grade, previous: row.final_grade });
     results.push(`${id}:saved`);
     saved += 1;
   }

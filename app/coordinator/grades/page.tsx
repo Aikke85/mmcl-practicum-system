@@ -1,3 +1,4 @@
+import { INTEGRITY_TEXT } from "@/lib/integrity-text";
 import Link from "next/link";
 import { Download } from "lucide-react";
 import { BUTTON, BUTTON_BASE } from "@/components/ui/button-styles";
@@ -18,6 +19,7 @@ const RESULT: Record<string, { text: string; tone: string }> = {
   locked: { text: "Not saved: documents still missing", tone: "text-brand" },
   not_coordinator: { text: "Not saved: only the program's coordinator encodes grades", tone: "text-brand" },
   too_long: { text: `Not saved: at most ${MAX_GRADE} characters`, tone: "text-brand" },
+  integrity: { text: "Not saved: integrity check failed", tone: "text-brand" },
   error: { text: "Not saved: the database refused it", tone: "text-brand" },
 };
 
@@ -94,14 +96,16 @@ export default async function CoordinatorGradesPage(props: PageProps) {
                       {r.section ? ` · ${r.section.name}` : ""}
                     </p>
                   </Td>
-                  <Td>{r.adviser_eval ?? <span className="text-muted-light">Not yet</span>}</Td>
-                  <Td>{r.supervisorEval !== null ? `Submitted (${r.supervisorEval.toFixed(2)})` : <span className="text-muted-light">Not yet</span>}</Td>
+                  <Td>{r.integrity_failed.includes("adviser_eval") ? <span className="font-semibold text-brand">{INTEGRITY_TEXT}</span> : (r.adviser_eval ?? <span className="text-muted-light">Not yet</span>)}</Td>
+                  <Td>{r.supervisorEvalFailed ? <span className="font-semibold text-brand">{INTEGRITY_TEXT}</span> : r.supervisorEval !== null ? `Submitted (${r.supervisorEval.toFixed(2)})` : <span className="text-muted-light">Not yet</span>}</Td>
                   <Td>
                     {r.docsApproved} of {r.docsRequired} approved
                   </Td>
-                  <Td>{r.presentation_score ?? <span className="text-muted-light">—</span>}</Td>
+                  <Td>{r.integrity_failed.includes("presentation") ? <span className="font-semibold text-brand">{INTEGRITY_TEXT}</span> : (r.presentation_score ?? <span className="text-muted-light">—</span>)}</Td>
                   <Td>
-                    {canEncode ? (
+                    {r.integrity_failed.includes("grade") ? (
+                      <span className="font-semibold text-brand">{INTEGRITY_TEXT}</span>
+                    ) : canEncode ? (
                       <>
                         <input type="hidden" name="placement_id" value={r.id} />
                         <Input

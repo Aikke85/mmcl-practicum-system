@@ -1,3 +1,4 @@
+import { INTEGRITY_TEXT } from "@/lib/integrity-text";
 import { notFound } from "next/navigation";
 import { ReviewWord } from "@/components/practicum/Attendance";
 import { Button, Field, Flash, Input, Select, Textarea } from "@/components/ui/Form";
@@ -41,7 +42,7 @@ export default async function FacultyStudentPage(props: PageProps & { params: Pr
   const todos: Todo[] = [
     ...toReview.map((j) => ({ label: `Review the journal for the week of ${formatDate(j.week_date)}`, href: `#journal-${j.id}` })),
     ...(placed && b.visits.length === 0 ? [{ label: "Log your first company visit", href: "#visits" }] : []),
-    ...(placed && !b.placement.adviser_eval && ["completed", "not_completed"].includes(b.placement.status) ? [{ label: "Give your P / F / C evaluation", href: "#evaluation" }] : []),
+    ...(placed && !b.placement.adviser_eval && !b.placement.integrity_failed.includes("adviser_eval") && ["completed", "not_completed"].includes(b.placement.status) ? [{ label: "Give your P / F / C evaluation", href: "#evaluation" }] : []),
   ];
   const dayRow = (r: (typeof b.timeRecords)[number]) => (
     <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-2.5 text-sm sm:px-5">
@@ -176,6 +177,11 @@ export default async function FacultyStudentPage(props: PageProps & { params: Pr
       <Section id="evaluation" title="Your evaluation (P / F / C)" help="Based on the company supervisor's evaluation and the student's requirements. P = Pass, F = Fail, C = Continuing.">
         <FormSheet>
           {!placed && notPlaced}
+          {b.placement.integrity_failed.includes("adviser_eval") && (
+            <p role="alert" className="mb-3 text-sm font-semibold text-brand">
+              {INTEGRITY_TEXT}: your saved evaluation was changed outside the system. Saving is blocked until the administrator restores it from a backup.
+            </p>
+          )}
           <form action={submitAdviserEvaluation} className="grid gap-3 sm:grid-cols-[180px_1fr_auto] sm:items-end">
             <KeepDraft id="evaluation" />
             <input type="hidden" name="placement_id" value={b.placement.id} />

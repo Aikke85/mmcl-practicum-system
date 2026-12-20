@@ -190,7 +190,8 @@ test("Supervisor 10 performance evaluation: the adviser and the coordinator are 
 
     const title = "Performance evaluation submitted for Gian Student (demo)";
     const toRamon = (await noticesFor(RAMON, since)).find((n) => n.title === title);
-    expect(toRamon?.body).toBe("Average 4.00 / 5");
+    expect(toRamon, "the adviser is told").toBeTruthy();
+    expect(toRamon?.body, "no result in the notice (SEC-1)").toBeNull();
     expect(toRamon?.link).toBe(`/faculty/students/${DEMO.gian}`);
     expect((await noticesFor(MARIA, since)).find((n) => n.title === title)?.link).toBe(`/coordinator/students/${DEMO.gian}`);
     expect(await noticesFor(ADMIN, since), "the admin is not told (aike 2026-12-14)").toEqual([]);

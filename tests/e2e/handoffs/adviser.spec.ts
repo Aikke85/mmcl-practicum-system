@@ -103,7 +103,7 @@ test("Adviser 6 company visit: no notice is sent; the coordinator sees the visit
 test("Adviser 7 P/F/C evaluation: the coordinator is told, the notice opens the student, the result shows there", async ({ page }) => {
   test.setTimeout(240_000);
   page.on("dialog", (d) => d.accept());
-  const { data: before } = await db.from("placement").select("adviser_eval, adviser_eval_notes, adviser_eval_at, updated_at").eq("placement_id", DEMO.gian).single();
+  const { data: before } = await db.from("placement").select("adviser_eval, adviser_eval_notes, adviser_eval_enc, adviser_eval_at, updated_at").eq("placement_id", DEMO.gian).single();
   const { data: gian } = await db.from("users").select("name").eq("email", GIAN).single();
   const since = await startHandoff();
   try {
@@ -112,12 +112,12 @@ test("Adviser 7 P/F/C evaluation: the coordinator is told, the notice opens the 
     const form = page.locator("form", { has: page.locator("[name=adviser_eval]") });
     await form.locator("[name=adviser_eval]").selectOption("C");
     await form.locator("[name=adviser_eval_notes]").fill("[walk-test] Hours not complete yet.");
-    const sent = await submit(page, form.getByRole("button", { name: before!.adviser_eval ? "Update" : "Submit" }));
+    const sent = await submit(page, form.getByRole("button", { name: before!.adviser_eval_enc || before!.adviser_eval ? "Update" : "Submit" }));
     expect(sent.error).toBeNull();
     expect(sent.ok).toBe("Evaluation submitted to the coordinator.");
     await shot(page, "7-1-adviser-sent-evaluation");
 
-    const title = `Adviser evaluation for ${gian!.name}: C`;
+    const title = `Adviser evaluation submitted for ${gian!.name}`;
     const toMaria = (await noticesFor(MARIA, since)).find((n) => n.title === title);
     expect(toMaria?.link).toBe(`/coordinator/students/${DEMO.gian}`);
     // The program's coordinators are told, not the admin (aike 2026-12-14).

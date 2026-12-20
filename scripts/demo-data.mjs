@@ -16,6 +16,7 @@ import { buildDemoPlan, DEMO_MARKERS, PAST_TERM } from "./demo-data-plan.mjs";
 import { demoPdf } from "./demo-pdf.mjs";
 import { requireDemoPassword } from "./demo-password.mjs";
 import { encryptBytes, sealText } from "../lib/crypto.ts";
+import { sealRecord } from "../lib/sealed.ts";
 import { addDays, todayManila } from "../lib/time.ts";
 
 const MODE = process.argv.includes("--apply") ? "apply" : process.argv.includes("--remove") ? "remove" : "dry";
@@ -171,10 +172,17 @@ async function apply(found) {
       qualified_at: p.qualified ? `${s.timeline.qualified}T09:00:00+08:00` : null,
       qualified_by: p.qualified ? reviewer : null,
       ...(s.grade
-        ? { adviser_eval: s.grade.adviser_eval, adviser_eval_notes: "Met the practicum objectives.", adviser_eval_at: `${s.timeline.adviserEval}T15:00:00+08:00`, presentation_at: `${s.timeline.presentation}T10:00:00+08:00`, presentation_score: s.grade.presentation_score, presentation_comments: "Clear presentation of the work done." }
+        ? { adviser_eval_at: `${s.timeline.adviserEval}T15:00:00+08:00`, presentation_at: `${s.timeline.presentation}T10:00:00+08:00` }
         : {}),
     };
     const placementId = must(await sb.from("placement").insert(row).select("placement_id").single(), `placement ${s.email}`).placement_id;
+    if (s.grade) {
+      // Sealed values are tied to the placement id, so they are written once the row exists.
+      must(await sb.from("placement").update({
+        adviser_eval_enc: sealRecord("placement.adviser_eval_enc", placementId, { result: s.grade.adviser_eval, notes: "Met the practicum objectives." }),
+        presentation_enc: sealRecord("placement.presentation_enc", placementId, { score: s.grade.presentation_score, comments: "Clear presentation of the work done." }),
+      }).eq("placement_id", placementId), `evaluation ${s.email}`);
+    }
 
     if (s.endorsement) {
       const e = s.endorsement;
@@ -223,11 +231,11 @@ async function apply(found) {
       const perf = Object.fromEntries(criteria.filter((c) => c.kind === "performance").map((c) => [c.criterion_id, ev.performance]));
       const host = Object.fromEntries(criteria.filter((c) => c.kind === "host").map((c) => [c.criterion_id, /recommend/i.test(c.label) ? ev.recommend : ev.host]));
       const avg = (r) => Math.round((Object.values(r).reduce((a, b) => a + b, 0) / Math.max(1, Object.values(r).length)) * 100) / 100;
-      must(await sb.from("performance_evaluation").insert({ placement_id: placementId, rep_id: sup.roleId, ratings: perf, score: avg(perf), remarks: ev.performanceRemarks, date_rated: s.timeline.performance }), `performance ${s.email}`);
+      must(await sb.from("performance_evaluation").insert({ placement_id: placementId, rep_id: sup.roleId, result_enc: sealRecord("performance_evaluation.result_enc", placementId, { ratings: perf, score: avg(perf), remarks: ev.performanceRemarks ?? null }), date_rated: s.timeline.performance }), `performance ${s.email}`);
       must(await sb.from("hte_evaluation").insert({ placement_id: placementId, evaluator_id: acct.userId, ratings: host, rating: avg(host), comments: ev.hostComments, created_at: `${s.timeline.hostEval}T16:00:00+08:00` }), `host evaluation ${s.email}`);
     }
     if (s.grade) {
-      must(await sb.from("final_grade").insert({ placement_id: placementId, coordinator_id: coord.roleId, letter_grade: s.grade.letter, date_encoded: `${s.timeline.grade}T17:00:00+08:00` }), `grade ${s.email}`);
+      must(await sb.from("final_grade").insert({ placement_id: placementId, coordinator_id: coord.roleId, grade_enc: sealRecord("final_grade.grade_enc", placementId, { grade: s.grade.letter, notes: null }), date_encoded: `${s.timeline.grade}T17:00:00+08:00` }), `grade ${s.email}`);
     }
     if (s.assessment) {
       const instrument = assessments.find((a) => a.program_id === pid[s.program]);
