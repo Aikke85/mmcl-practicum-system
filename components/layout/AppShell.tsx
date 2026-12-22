@@ -192,18 +192,20 @@ export function AppShell({
 
       {/* ---- Sidebar: icon rail at md, full grouped menu at lg ---- */}
       <aside className={`fixed bottom-0 left-0 top-[92px] z-10 hidden print:!hidden w-[72px] flex-col bg-navy md:flex ${x("lg:w-[248px]")}`}>
-        <nav aria-label="Main" className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-3 py-4">
+        {/* Desktop: fold or open the menu. Outside the scrolling list, so it stays put; its name shows on hover. */}
+        <div className={`hidden shrink-0 px-3 pt-3 lg:flex ${collapsed ? "justify-center" : "justify-end"}`}>
           <button
             type="button"
             onClick={toggleSidebar}
             aria-label={collapsed ? "Expand the menu" : "Collapse the menu"}
             aria-expanded={!collapsed}
             title={collapsed ? "Expand the menu" : "Collapse the menu"}
-            className={`mb-2 hidden min-h-9 w-full items-center gap-3 rounded-md py-2 text-xs font-semibold text-[#8597BA] hover:bg-white/10 hover:text-white lg:flex ${collapsed ? "justify-center" : "px-3.5"}`}
+            className="flex h-9 w-9 items-center justify-center rounded-md text-[#8597BA] hover:bg-white/10 hover:text-white"
           >
             {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
-            {!collapsed && <span>Collapse menu</span>}
           </button>
+        </div>
+        <nav aria-label="Main" className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-3 py-4">
           {groups.map((g, gi) => (
             <div key={g.name ?? gi} className={gi ? `mt-3 border-t border-white/10 pt-3 ${x("lg:mt-2.5")} ${x("lg:border-0")} ${x("lg:pt-0")}` : ""}>
               {g.name && <p className={`mb-1 mt-2 hidden px-3.5 text-xs font-semibold text-[#8597BA] ${x("lg:block")}`}>{g.name}</p>}
