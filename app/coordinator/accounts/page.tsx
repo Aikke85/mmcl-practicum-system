@@ -76,7 +76,8 @@ export default async function AccountsPage(props: PageProps) {
           <Input type="search" aria-label="Search accounts" name="q" defaultValue={q} placeholder="Search name, email, student number, program or company" maxLength={200} className="max-w-sm" />
           <Select aria-label="Role filter" name="role" defaultValue={roleFilter} className="max-w-xs">
             <option value="">All roles</option>
-            {(Object.keys(ROLE_LABEL) as Role[]).map((r) => (
+            {/* Coordinators can only filter by the roles they can see (lib/access.ts visibleAccountIds). */}
+            {(isAdmin ? (Object.keys(ROLE_LABEL) as Role[]) : (["student", "faculty", "coordinator", "hte"] as Role[])).map((r) => (
               <option key={r} value={r}>
                 {ROLE_LABEL[r]}
               </option>
