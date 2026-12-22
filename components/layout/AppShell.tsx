@@ -5,7 +5,7 @@ import { NotificationBell, type BellItem } from "@/components/layout/Notificatio
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowLeftRight, Bell, LogOut, MoreHorizontal, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, Bell, LogOut, ChevronLeft, ChevronRight, Menu, MoreHorizontal, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 
@@ -181,15 +181,17 @@ export function AppShell({
           aria-label={collapsed ? "Expand the menu" : "Collapse the menu"}
           aria-expanded={!collapsed}
           title={collapsed ? "Expand the menu" : "Collapse the menu"}
-          className="-ml-2 mr-3 hidden h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface hover:text-ink lg:flex"
+          className="-ml-2 mr-3 hidden h-[46px] w-[46px] shrink-0 items-center justify-center rounded-md text-navy hover:bg-surface lg:flex"
         >
-          {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+          {/* A burger with an arrow: which way the menu will move. */}
+          <Menu size={24} aria-hidden="true" />
+          {collapsed ? <ChevronRight size={14} strokeWidth={3} aria-hidden="true" className="-ml-0.5" /> : <ChevronLeft size={14} strokeWidth={3} aria-hidden="true" className="-ml-0.5" />}
         </button>
         {/* The logo goes to the role's home. Phones have no logo; their bottom bar has the home item. */}
         <Link href={homeHref} className="hidden shrink-0 rounded-md md:block">
           <Image src="/images/mmcl-logo.webp" alt="Mapúa Malayan Colleges Laguna, home" width={154} height={46} priority className="h-[46px] w-auto" />
         </Link>
-        <div className={`min-w-0 flex-1 md:ml-6 ${x("lg:ml-[10px]")} ${parent ? "" : "pl-1"} md:pl-0`}>
+        <div className={`min-w-0 flex-1 md:ml-6 lg:ml-0 ${parent ? "" : "pl-1"} md:pl-0`}>
           {/* Desktop: the way back from a detail page (phones have the arrow on the left). */}
           {parent && (
             <Link href={parent.href} className="hidden items-center gap-1 text-xs font-semibold text-muted hover:text-action md:inline-flex">
