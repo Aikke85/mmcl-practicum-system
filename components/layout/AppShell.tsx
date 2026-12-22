@@ -174,11 +174,22 @@ export function AppShell({
             <ArrowLeft size={19} />
           </Link>
         )}
+        {/* Desktop: fold or open the sidebar; its name shows on hover. In the top bar so the sidebar keeps every row. */}
+        <button
+          type="button"
+          onClick={toggleSidebar}
+          aria-label={collapsed ? "Expand the menu" : "Collapse the menu"}
+          aria-expanded={!collapsed}
+          title={collapsed ? "Expand the menu" : "Collapse the menu"}
+          className="-ml-2 mr-3 hidden h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface hover:text-ink lg:flex"
+        >
+          {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+        </button>
         {/* The logo goes to the role's home. Phones have no logo; their bottom bar has the home item. */}
         <Link href={homeHref} className="hidden shrink-0 rounded-md md:block">
           <Image src="/images/mmcl-logo.webp" alt="Mapúa Malayan Colleges Laguna, home" width={154} height={46} priority className="h-[46px] w-auto" />
         </Link>
-        <div className={`min-w-0 flex-1 md:ml-6 ${x("lg:ml-[90px]")} ${parent ? "" : "pl-1"} md:pl-0`}>
+        <div className={`min-w-0 flex-1 md:ml-6 ${x("lg:ml-[50px]")} ${parent ? "" : "pl-1"} md:pl-0`}>
           {/* Desktop: the way back from a detail page (phones have the arrow on the left). */}
           {parent && (
             <Link href={parent.href} className="hidden items-center gap-1 text-xs font-semibold text-muted hover:text-action md:inline-flex">
@@ -192,19 +203,6 @@ export function AppShell({
 
       {/* ---- Sidebar: icon rail at md, full grouped menu at lg ---- */}
       <aside className={`fixed bottom-0 left-0 top-[92px] z-10 hidden print:!hidden w-[72px] flex-col bg-navy md:flex ${x("lg:w-[248px]")}`}>
-        {/* Desktop: fold or open the menu. Outside the scrolling list, so it stays put; its name shows on hover. */}
-        <div className={`hidden shrink-0 px-3 pt-3 lg:flex ${collapsed ? "justify-center" : "justify-end"}`}>
-          <button
-            type="button"
-            onClick={toggleSidebar}
-            aria-label={collapsed ? "Expand the menu" : "Collapse the menu"}
-            aria-expanded={!collapsed}
-            title={collapsed ? "Expand the menu" : "Collapse the menu"}
-            className="flex h-9 w-9 items-center justify-center rounded-md text-[#8597BA] hover:bg-white/10 hover:text-white"
-          >
-            {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
-          </button>
-        </div>
         <nav aria-label="Main" className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-3 py-4">
           {groups.map((g, gi) => (
             <div key={g.name ?? gi} className={gi ? `mt-3 border-t border-white/10 pt-3 ${x("lg:mt-2.5")} ${x("lg:border-0")} ${x("lg:pt-0")}` : ""}>
