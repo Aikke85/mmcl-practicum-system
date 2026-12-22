@@ -13,7 +13,7 @@ import { visibleAccountIds } from "@/lib/access";
 import { loginMode } from "@/lib/login-config";
 import { ROLE_LABEL } from "@/lib/constants";
 import type { PageProps } from "@/lib/flash";
-import { changeProgram, createAccount, resetPassword, setAccountActive, setEligibility } from "@/app/coordinator/actions";
+import { changeProgram, createAccount, updateAccount, resetPassword, setAccountActive, setEligibility } from "@/app/coordinator/actions";
 import type { Role } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -143,6 +143,18 @@ export default async function AccountsPage(props: PageProps) {
                     )}
                     </div>
                     <div className="flex flex-wrap gap-x-4 gap-y-1 empty:hidden">
+                    <details>
+                      <summary className="cursor-pointer text-xs font-semibold text-info">Edit details</summary>
+                      <form action={updateAccount} className="mt-2 grid w-72 gap-2">
+                        <input type="hidden" name="id" value={p.id} />
+                        <input type="hidden" name="back" value={back} />
+                        <Input aria-label={`Full name of ${p.full_name}`} name="full_name" defaultValue={p.full_name} required maxLength={150} />
+                        <Input aria-label={`Email of ${p.full_name}`} type="email" name="email" defaultValue={p.email} required maxLength={200} />
+                        {p.role === "student" && <Input aria-label={`Student number of ${p.full_name}`} name="student_no" defaultValue={p.student_no ?? ""} required maxLength={40} />}
+                        {signedIn.has(p.id) && p.role !== "hte" && <p className="text-[11px] text-muted">A new email takes effect at their next Microsoft sign-in.</p>}
+                        <Button variant="secondary" pendingText="Saving…" className="!min-h-8 !py-1 !text-xs">Save</Button>
+                      </form>
+                    </details>
                     {isAdmin && (p.role === "student" || p.role === "faculty" || p.role === "coordinator") && (
                       <details>
                         <summary className="cursor-pointer text-xs font-semibold text-info">Change program</summary>

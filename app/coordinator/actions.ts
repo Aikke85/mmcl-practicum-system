@@ -14,7 +14,7 @@ import { encryptBytes, keyedHash } from "@/lib/crypto";
 import { INTEGRITY_REFUSAL, sealRecord } from "@/lib/sealed";
 import { codeMessage, expiryFrom, generateCode } from "@/lib/activation";
 import { checkList, countVerdicts, readList, type CheckedRow, type ExistingStudent, type ListContext } from "@/lib/student-list";
-import { loginMode, schoolDomains } from "@/lib/login-config";
+import { isSchoolEmail, loginMode, schoolDomains } from "@/lib/login-config";
 import { readUpload } from "@/lib/files";
 import { isManualStep } from "@/lib/steps";
 import { parseQualifiedChoice } from "@/lib/pre-practicum";
@@ -161,6 +161,8 @@ export async function createAccount(form: FormData) {
   if (longField) fail(back, longField);
   const badEmail = emailProblem(email);
   if (badEmail) fail(back, badEmail);
+  const notSchool = schoolEmailProblem(role, email);
+  if (notSchool) fail(back, notSchool);
   const pwError = checkPassword(password);
   if (pwError) fail(back, pwError);
 
@@ -307,6 +309,70 @@ async function canManageAccount(me: Profile, target: Profile | null) {
   if (target.role === "admin" || target.role === "coordinator") return false;
   if (target.role === "hte") return supervisesProgram(target.rep_id, me.program_id);
   return Boolean(me.program_id) && target.program_id === me.program_id;
+}
+
+/**
+ * School users sign in with Microsoft, which finds their account by email, so a typo locks them out.
+ * Their email must end with a school domain (as the CSV upload already checks). Company supervisors use
+ * their company's address. Not checked where only passwords are used (local testing).
+ */
+function schoolEmailProblem(role: Role, email: string): string | null {
+  if (role === "hte" || loginMode() === "password" || isSchoolEmail(email)) return null;
+  return `Use the school email (it must end with @${schoolDomains().join(" or @")}).`;
+}
+
+/**
+ * Corrects an account's name, email and (students) student number: an administrator for anyone, a
+ * coordinator for the accounts they may manage (canManageAccount). The old and new values are kept,
+ * sealed, in the audit log. A changed email unlinks the old Microsoft sign-in so the next sign-in
+ * links the new address; a company supervisor's own sign-in email changes with it.
+ */
+export async function updateAccount(form: FormData) {
+  const me = await requireStaff();
+  const back = backPath(form, "/coordinator/accounts");
+  const id = str(form, "id");
+  const target = await getProfile(id);
+  if (!target || !(await canManageAccount(me, target))) fail(back, "You can't change that account.");
+  const name = str(form, "full_name");
+  const email = str(form, "email").toLowerCase();
+  const studentNo = target.role === "student" ? str(form, "student_no") : null;
+  if (!name || !email) fail(back, "Name and email are required.");
+  if (target.role === "student" && !studentNo) fail(back, "Students need a student number.");
+  const longField = tooLongProblem([["Full name", name, 150], ["Email", email, 200], ["Student number", studentNo, 40]]);
+  if (longField) fail(back, longField);
+  const badEmail = emailProblem(email) ?? schoolEmailProblem(target.role, email);
+  if (badEmail) fail(back, badEmail);
+
+  const emailChanged = email !== target.email.toLowerCase();
+  const numberChanged = target.role === "student" && studentNo !== target.student_no;
+  if (name === target.full_name && !emailChanged && !numberChanged) done(back, "Nothing changed.");
+  if (emailChanged) {
+    const { count } = await db().from("users").select("user_id", { count: "exact", head: true }).ilike("email", email.replace(/[\\%_]/g, "\\$&")).eq("role", target.role).neq("user_id", id);
+    if (count) fail(back, "Another account with this role already uses that email.");
+  }
+  if (numberChanged) {
+    const { data: other } = await db().from("student").select("student_id").eq("student_number", studentNo).maybeSingle();
+    if (other) fail(back, "Another student already has that student number.");
+  }
+
+  const { data: row } = await db().from("users").select("auth_user_id").eq("user_id", id).maybeSingle();
+  const loginId = (row?.auth_user_id as string | null) ?? null;
+  if (emailChanged && loginId && target.role === "hte") {
+    const { error } = await db().auth.admin.updateUserById(loginId, { email, email_confirm: true });
+    if (error) fail(back, error.message);
+  }
+  const unlink = emailChanged && loginId && target.role !== "hte";
+  check(
+    await db()
+      .from("users")
+      .update({ name, email, updated_at: new Date().toISOString(), ...(unlink ? { auth_user_id: null } : {}) })
+      .eq("user_id", id),
+    back,
+  );
+  if (numberChanged) check(await db().from("student").update({ student_number: studentNo }).eq("user_id", id), back);
+  const changed = [name !== target.full_name && "name", emailChanged && "email", numberChanged && "student number"].filter(Boolean);
+  await audit(me, "account.edit", "users", id, { changed }, { before: { name: target.full_name, email: target.email, student_no: target.student_no }, after: { name, email, student_no: studentNo ?? target.student_no } });
+  done(back, unlink ? `Saved. ${name} signs in next time with the new email.` : "Saved.");
 }
 
 export async function setAccountActive(form: FormData) {
