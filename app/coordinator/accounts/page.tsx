@@ -108,13 +108,16 @@ export default async function AccountsPage(props: PageProps) {
               <Td>{signedIn.has(p.id) ? "Yes" : <span className="text-muted">Not yet</span>}</Td>
               <Td>
                 {p.id !== me.id && manageable(p.role, p.program_id) && (
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="space-y-2">
+                    {/* Row 1: the buttons, side by side. Row 2: the drop-down links. */}
+                    <div className="flex items-start gap-2">
                     <form action={setAccountActive}>
                       <input type="hidden" name="id" value={p.id} />
                       <input type="hidden" name="back" value={back} />
                       <input type="hidden" name="active" value={p.active ? "0" : "1"} />
                       <Button
                         variant={p.active ? "danger" : "secondary"}
+                        className="whitespace-nowrap !px-2 !text-xs"
                         pendingText={p.active ? "Deactivating…" : "Reactivating…"}
                         confirm={p.active ? `Deactivate ${p.full_name}? They will not be able to sign in until the account is reactivated.` : undefined}
                       >
@@ -137,6 +140,8 @@ export default async function AccountsPage(props: PageProps) {
                         </Button>
                       </form>
                     )}
+                    </div>
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 empty:hidden">
                     {isAdmin && (p.role === "student" || p.role === "faculty" || p.role === "coordinator") && (
                       <details>
                         <summary className="cursor-pointer text-xs font-semibold text-info">Change program</summary>
@@ -178,6 +183,7 @@ export default async function AccountsPage(props: PageProps) {
                       </form>
                     </details>
                     )}
+                    </div>
                   </div>
                 )}
               </Td>

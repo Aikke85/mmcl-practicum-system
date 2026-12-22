@@ -57,7 +57,7 @@ export function AccountForm({
   const show = FIELDS[role];
 
   return (
-    <form action={action} className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <form action={action} className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-4 [&_input]:h-10 [&_select]:h-10">
       <KeepDraft id="account" />
       <div>
         <Field label="Role">
