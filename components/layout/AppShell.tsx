@@ -181,25 +181,21 @@ export function AppShell({
           aria-label={collapsed ? "Expand the menu" : "Collapse the menu"}
           aria-expanded={!collapsed}
           title={collapsed ? "Expand the menu" : "Collapse the menu"}
-          className="-ml-2 mr-3 hidden h-[46px] w-[46px] shrink-0 items-center justify-center rounded-md text-navy hover:bg-surface lg:flex"
+          className={`relative mr-3 hidden h-10 w-10 shrink-0 items-center justify-center rounded-md text-navy hover:bg-surface lg:flex ${collapsed ? "-ml-4" : "-ml-5"}`}
         >
           {/* A burger with an arrow: which way the menu will move. */}
-          <Menu size={24} aria-hidden="true" />
-          {collapsed ? <ChevronRight size={14} strokeWidth={3} aria-hidden="true" className="-ml-0.5" /> : <ChevronLeft size={14} strokeWidth={3} aria-hidden="true" className="-ml-0.5" />}
+          {/* The burger sits in the button's centre, over the sidebar's icon column; the arrow is tucked at its right. */}
+          <Menu size={20} aria-hidden="true" />
+          {collapsed ? <ChevronRight size={11} strokeWidth={3} aria-hidden="true" className="absolute right-0.5" /> : <ChevronLeft size={11} strokeWidth={3} aria-hidden="true" className="absolute right-0.5" />}
         </button>
         {/* The logo goes to the role's home. Phones have no logo; their bottom bar has the home item. */}
         <Link href={homeHref} className="hidden shrink-0 rounded-md md:block">
           <Image src="/images/mmcl-logo.webp" alt="Mapúa Malayan Colleges Laguna, home" width={154} height={46} priority className="h-[46px] w-auto" />
         </Link>
-        <div className={`min-w-0 flex-1 md:ml-6 lg:ml-0 ${parent ? "" : "pl-1"} md:pl-0`}>
-          {/* Desktop: the way back from a detail page (phones have the arrow on the left). */}
-          {parent && (
-            <Link href={parent.href} className="hidden items-center gap-1 text-xs font-semibold text-muted hover:text-action md:inline-flex">
-              <ArrowLeft size={14} aria-hidden="true" /> Back to {parent.label}
-            </Link>
-          )}
-          <h1 className="truncate text-base font-bold leading-tight text-ink md:mt-1 md:text-2xl">{title}</h1>
+        <div className={`min-w-0 flex-1 md:hidden ${parent ? "" : "pl-1"}`}>
+          <h1 className="truncate text-base font-bold leading-tight text-ink">{title}</h1>
         </div>
+        <div className="hidden flex-1 md:block" />
         {bell}
       </header>
 
@@ -267,6 +263,15 @@ export function AppShell({
       {/* min-h-0: on phones the page area must not grow past the screen, or it can't scroll. */}
       <div className={`flex min-h-0 min-w-0 flex-1 flex-col pt-14 md:ml-[72px] md:pt-[92px] ${x("lg:ml-[208px]")} print:!m-0 print:!p-0`}>
         <main key={searchKey} className="flex-1 space-y-4 overflow-auto p-4 pb-24 sm:p-6 sm:pb-24 md:space-y-6 md:p-8 md:pb-8 print:overflow-visible print:!p-0">
+          {/* Tablet and desktop: the page title (and the way back from a detail page) heads the page body. */}
+          <div className="hidden md:block print:hidden">
+            {parent && (
+              <Link href={parent.href} className="inline-flex items-center gap-1 text-xs font-semibold text-muted hover:text-action">
+                <ArrowLeft size={14} aria-hidden="true" /> Back to {parent.label}
+              </Link>
+            )}
+            <h1 className="mt-1 text-2xl font-bold leading-tight text-ink">{title}</h1>
+          </div>
           {children}
         </main>
 
