@@ -117,7 +117,7 @@ export default async function AccountsPage(props: PageProps) {
                       <input type="hidden" name="active" value={p.active ? "0" : "1"} />
                       <Button
                         variant={p.active ? "danger" : "secondary"}
-                        className="whitespace-nowrap !min-h-8 !px-2 !py-1 !text-xs"
+                        className="whitespace-nowrap !min-h-7 !px-2 !py-0.5 !text-xs"
                         pendingText={p.active ? "Deactivating…" : "Reactivating…"}
                         confirm={p.active ? `Deactivate ${p.full_name}? They will not be able to sign in until the account is reactivated.` : undefined}
                       >
@@ -133,7 +133,7 @@ export default async function AccountsPage(props: PageProps) {
                         <Button
                           variant="secondary"
                           pendingText="Saving…"
-                          className="whitespace-nowrap !min-h-8 !px-2 !py-1 !text-xs"
+                          className="whitespace-nowrap !min-h-7 !px-2 !py-0.5 !text-xs"
                           confirm={onList.has(p.student_id) ? `Remove ${p.full_name} from the ${term.name} practicum list? They can't open the practicum pages until you add them back. Their records are kept.` : undefined}
                         >
                           {onList.has(p.student_id) ? "Remove from list" : "Add to list"}
