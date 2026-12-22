@@ -12,7 +12,7 @@ export function ActivationCodeButton({ id, name }: { id: string; name: string })
     <div className="space-y-1">
       <form action={action}>
         <input type="hidden" name="id" value={id} />
-        <Button variant="secondary" pendingText="Creating…" confirm={`Create a new activation code for ${name}? Any earlier unused code stops working.`}>
+        <Button variant="secondary" pendingText="Creating…" className="whitespace-nowrap !min-h-8 !px-2 !py-1 !text-xs" confirm={`Create a new activation code for ${name}? Any earlier unused code stops working.`}>
           {state.code ? "New code" : "Activation code"}
         </Button>
       </form>

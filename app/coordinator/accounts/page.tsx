@@ -90,22 +90,22 @@ export default async function AccountsPage(props: PageProps) {
         <Table head={["Name", "Role", "Email", "Program / company", "Status", "Signed in", "Actions"]}>
           {paged.rows.map((p) => (
             <tr key={p.id}>
-              <Td className="font-medium text-ink">
+              <Td className="whitespace-nowrap font-medium text-ink">
                 {p.full_name}
                 {p.student_no && <span className="block text-[11px] font-normal text-muted-light">{p.student_no}</span>}
               </Td>
-              <Td>{ROLE_LABEL[p.role] ?? p.role}</Td>
-              <Td>{p.email}</Td>
-              <Td>{where(p) ?? "—"}</Td>
-              <Td>
+              <Td className="whitespace-nowrap">{ROLE_LABEL[p.role] ?? p.role}</Td>
+              <Td className="whitespace-nowrap">{p.email}</Td>
+              <Td className="whitespace-nowrap">{where(p) ?? "—"}</Td>
+              <Td className="whitespace-nowrap">
                 {p.active ? <Pill tone="green">Active</Pill> : <Pill>Inactive</Pill>}
                 {p.role === "student" && term?.is_current && p.student_id && !onList.has(p.student_id) && (
-                  <span className="mt-1 block">
+                  <span className="ml-1">
                     <Pill tone="amber">Not on list</Pill>
                   </span>
                 )}
               </Td>
-              <Td>{signedIn.has(p.id) ? "Yes" : <span className="text-muted">Not yet</span>}</Td>
+              <Td className="whitespace-nowrap">{signedIn.has(p.id) ? "Yes" : <span className="text-muted">Not yet</span>}</Td>
               <Td>
                 {p.id !== me.id && manageable(p.role, p.program_id) && (
                   <div className="space-y-2">
@@ -117,7 +117,7 @@ export default async function AccountsPage(props: PageProps) {
                       <input type="hidden" name="active" value={p.active ? "0" : "1"} />
                       <Button
                         variant={p.active ? "danger" : "secondary"}
-                        className="whitespace-nowrap !px-2 !text-xs"
+                        className="whitespace-nowrap !min-h-8 !px-2 !py-1 !text-xs"
                         pendingText={p.active ? "Deactivating…" : "Reactivating…"}
                         confirm={p.active ? `Deactivate ${p.full_name}? They will not be able to sign in until the account is reactivated.` : undefined}
                       >
@@ -133,7 +133,7 @@ export default async function AccountsPage(props: PageProps) {
                         <Button
                           variant="secondary"
                           pendingText="Saving…"
-                          className="whitespace-nowrap !px-2 !text-xs"
+                          className="whitespace-nowrap !min-h-8 !px-2 !py-1 !text-xs"
                           confirm={onList.has(p.student_id) ? `Remove ${p.full_name} from the ${term.name} practicum list? They can't open the practicum pages until you add them back. Their records are kept.` : undefined}
                         >
                           {onList.has(p.student_id) ? "Remove from list" : "Add to list"}
