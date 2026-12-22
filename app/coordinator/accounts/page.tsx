@@ -130,6 +130,7 @@ export default async function AccountsPage(props: PageProps) {
                         <Button
                           variant="secondary"
                           pendingText="Saving…"
+                          className="whitespace-nowrap !px-2 !text-xs"
                           confirm={onList.has(p.student_id) ? `Remove ${p.full_name} from the ${term.name} practicum list? They can't open the practicum pages until you add them back. Their records are kept.` : undefined}
                         >
                           {onList.has(p.student_id) ? "Remove from list" : "Add to list"}

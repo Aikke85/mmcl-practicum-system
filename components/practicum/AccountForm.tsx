@@ -57,10 +57,10 @@ export function AccountForm({
   const show = FIELDS[role];
 
   return (
-    <form action={action} className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <form action={action} className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <KeepDraft id="account" />
       <div>
-        <Field label="Role" hint={ROLE_HINT[role]}>
+        <Field label="Role">
           <Select name="role" value={role} onChange={(e) => setRole(e.target.value as Role)}>
             {roles.map((r) => (
               <option key={r} value={r}>
@@ -77,10 +77,7 @@ export function AccountForm({
         <Input type="email" name="email" required maxLength={200} />
       </Field>
       {passwords && (
-      <Field
-        label="Temporary password (optional)"
-        hint="Leave it empty: school users sign in with their MCL Microsoft account, and company supervisors with an activation code you issue from the list. A password is only for test accounts."
-      >
+      <Field label="Temporary password (optional)">
         <Input name="password" minLength={8} maxLength={72} />
       </Field>
       )}
@@ -107,7 +104,7 @@ export function AccountForm({
           <Field label="Student number">
             <Input name="student_no" required maxLength={40} />
           </Field>
-          <Field label="Section / year level" hint={sections.length ? undefined : "No sections this term yet: add them on the Sections page."}>
+          <Field label="Section / year level">
             <div className="flex gap-2">
               <Select aria-label="Section" name="section_id" defaultValue="">
                 <option value="">No section</option>
@@ -124,7 +121,7 @@ export function AccountForm({
       )}
 
       {show.adviser && (
-        <Field label="Maximum advisees" hint="Default 5 (2016 IRR, unconfirmed).">
+        <Field label="Maximum advisees">
           <Input type="number" name="max_load" min={1} max={50} placeholder="5" />
         </Field>
       )}
@@ -146,6 +143,14 @@ export function AccountForm({
           </Field>
         </>
       )}
+
+      {/* Hints sit in one line under the fields so every input lines up. */}
+      <ul className="space-y-1 text-[13px] text-muted sm:col-span-2 lg:col-span-4">
+        {ROLE_HINT[role] && <li>{ROLE_HINT[role]}</li>}
+        {passwords && <li>Temporary password: leave it empty. School users sign in with their MCL Microsoft account, and company supervisors with an activation code you issue from the list. A password is only for test accounts.</li>}
+        {show.student && !sections.length && <li>No sections this term yet: add them on the Sections page.</li>}
+        {show.adviser && <li>Maximum advisees: default 5 (2016 IRR, unconfirmed).</li>}
+      </ul>
 
       <div className="sm:col-span-2 lg:col-span-4">
         <Button>Create {ROLE_LABEL[role]} account</Button>
