@@ -5,7 +5,7 @@ import { NotificationBell, type BellItem } from "@/components/layout/Notificatio
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowLeftRight, Bell, LogOut, MoreHorizontal, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, Bell, LogOut, MoreHorizontal, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 
@@ -53,18 +53,6 @@ export function AppShell({
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const [moreOpen, setMoreOpen] = useState(false);
-  // Desktop only: the sidebar can fold to the icon rail; the choice is kept in this browser.
-  const [collapsed, setCollapsed] = useState(false);
-  useEffect(() => {
-    setCollapsed(localStorage.getItem("sidebar-collapsed") === "1");
-  }, []);
-  const toggleSidebar = () =>
-    setCollapsed((c) => {
-      localStorage.setItem("sidebar-collapsed", c ? "0" : "1");
-      return !c;
-    });
-  /** A desktop (lg) class that applies only while the sidebar is open. */
-  const x = (cls: string) => (collapsed ? "" : cls);
   const homeHref = items[0]?.href ?? "/";
   const unread = items[0]?.badge ?? 0;
 
@@ -174,22 +162,11 @@ export function AppShell({
             <ArrowLeft size={19} />
           </Link>
         )}
-        {/* Desktop: fold or open the sidebar; its name shows on hover. In the top bar so the sidebar keeps every row. */}
-        <button
-          type="button"
-          onClick={toggleSidebar}
-          aria-label={collapsed ? "Expand the menu" : "Collapse the menu"}
-          aria-expanded={!collapsed}
-          title={collapsed ? "Expand the menu" : "Collapse the menu"}
-          className="-ml-2 mr-3 hidden h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface hover:text-ink lg:flex"
-        >
-          {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
-        </button>
         {/* The logo goes to the role's home. Phones have no logo; their bottom bar has the home item. */}
         <Link href={homeHref} className="hidden shrink-0 rounded-md md:block">
           <Image src="/images/mmcl-logo.webp" alt="Mapúa Malayan Colleges Laguna, home" width={154} height={46} priority className="h-[46px] w-auto" />
         </Link>
-        <div className={`min-w-0 flex-1 md:ml-6 ${x("lg:ml-[50px]")} ${parent ? "" : "pl-1"} md:pl-0`}>
+        <div className={`min-w-0 flex-1 md:ml-6 lg:ml-[50px] ${parent ? "" : "pl-1"} md:pl-0`}>
           {/* Desktop: the way back from a detail page (phones have the arrow on the left). */}
           {parent && (
             <Link href={parent.href} className="hidden items-center gap-1 text-xs font-semibold text-muted hover:text-action md:inline-flex">
@@ -202,11 +179,11 @@ export function AppShell({
       </header>
 
       {/* ---- Sidebar: icon rail at md, full grouped menu at lg ---- */}
-      <aside className={`fixed bottom-0 left-0 top-[92px] z-10 hidden print:!hidden w-[72px] flex-col bg-navy md:flex ${x("lg:w-[248px]")}`}>
+      <aside className="fixed bottom-0 left-0 top-[92px] z-10 hidden print:!hidden w-[72px] flex-col bg-navy md:flex lg:w-[208px]">
         <nav aria-label="Main" className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-3 py-4">
           {groups.map((g, gi) => (
-            <div key={g.name ?? gi} className={gi ? `mt-3 border-t border-white/10 pt-3 ${x("lg:mt-2.5")} ${x("lg:border-0")} ${x("lg:pt-0")}` : ""}>
-              {g.name && <p className={`mb-1 mt-2 hidden px-3.5 text-xs font-semibold text-[#8597BA] ${x("lg:block")}`}>{g.name}</p>}
+            <div key={g.name ?? gi} className={gi ? "mt-3 border-t border-white/10 pt-3 lg:mt-2.5 lg:border-0 lg:pt-0" : ""}>
+              {g.name && <p className="mb-1 mt-2 hidden px-3 text-xs font-semibold text-[#8597BA] lg:block">{g.name}</p>}
               <div className="space-y-0.5">
                 {g.items.map((it) => (
                   <Link
@@ -214,7 +191,7 @@ export function AppShell({
                     href={it.href}
                     title={it.label}
                     aria-current={isActive(it.href) ? "page" : undefined}
-                    className={`relative flex min-h-10 items-center justify-center gap-3 rounded-md py-2 text-sm ${x("lg:justify-start")} ${x("lg:px-3.5")} ${
+                    className={`relative flex min-h-9 items-center justify-center gap-2.5 rounded-md py-1.5 text-[13px] lg:justify-start lg:px-3 ${
                       isActive(it.href)
                         ? "bg-white font-bold text-navy before:absolute before:-left-3 before:inset-y-1.5 before:w-1 before:rounded-r before:bg-action"
                         : "font-medium text-[#C9D3E6] hover:bg-white/10 hover:text-white"
@@ -222,9 +199,9 @@ export function AppShell({
                   >
                     <it.icon size={17} className="shrink-0" />
                     {/* Long labels wrap instead of being cut ("Checklist and documents"; sweep, 2026-12-13). */}
-                    <span className={`hidden leading-tight ${x("lg:inline")}`}>{it.label}</span>
+                    <span className="hidden leading-tight lg:inline">{it.label}</span>
                     {Boolean(it.badge) && !it.quietBadge && (
-                      <span className={`absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-action px-1 text-[10px] font-bold text-white ring-2 ring-navy ${x("lg:static")} ${x("lg:ml-auto")} ${x("lg:ring-0")}`}>
+                      <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-action px-1 text-[10px] font-bold text-white ring-2 ring-navy lg:static lg:ml-auto lg:ring-0">
                         {it.badge}
                       </span>
                     )}
@@ -234,19 +211,19 @@ export function AppShell({
             </div>
           ))}
         </nav>
-        <div className={`shrink-0 border-t border-white/10 px-3 py-4 ${x("lg:px-5")}`} title={`${name} · ${sub}`}>
-          <div className={`flex items-center justify-center gap-3 ${x("lg:justify-start")}`}>
+        <div className="shrink-0 border-t border-white/10 px-3 py-4 lg:px-4" title={`${name} · ${sub}`}>
+          <div className="flex items-center justify-center gap-3 lg:justify-start">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-action text-xs font-bold text-white">
               {initials}
             </div>
-            <div className={`hidden min-w-0 ${x("lg:block")}`}>
+            <div className="hidden min-w-0 lg:block">
               <p className="text-xs font-semibold leading-snug text-white">{name}</p>
               <p className="text-[11px] leading-snug text-white/60">{sub}</p>
             </div>
           </div>
           {canSwitchRole && (
-            <Link href="/account/choose-role" prefetch={false} aria-label="Switch role" className={`mx-auto mt-3 flex w-fit items-center gap-3 text-sm font-medium text-white/65 hover:text-white ${x("lg:mx-0")}`}>
-              <ArrowLeftRight size={16} /> <span className={`hidden ${x("lg:inline")}`}>Switch role</span>
+            <Link href="/account/choose-role" prefetch={false} aria-label="Switch role" className="mx-auto mt-3 flex w-fit items-center gap-3 text-sm font-medium text-white/65 hover:text-white lg:mx-0">
+              <ArrowLeftRight size={16} /> <span className="hidden lg:inline">Switch role</span>
             </Link>
           )}
           <button
@@ -254,16 +231,16 @@ export function AppShell({
             onClick={handleLogout}
             disabled={isLoggingOut}
             aria-label="Log out"
-            className={`mx-auto mt-3 flex items-center gap-3 text-sm font-medium text-white/65 hover:text-white disabled:cursor-wait disabled:opacity-50 ${x("lg:mx-0")}`}
+            className="mx-auto mt-3 flex items-center gap-3 text-sm font-medium text-white/65 hover:text-white disabled:cursor-wait disabled:opacity-50 lg:mx-0"
           >
-            <LogOut size={16} /> <span className={`hidden ${x("lg:inline")}`}>{isLoggingOut ? "Logging out..." : "Log out"}</span>
+            <LogOut size={16} /> <span className="hidden lg:inline">{isLoggingOut ? "Logging out..." : "Log out"}</span>
           </button>
-          {logoutError && <p className={`mt-2 hidden text-[11px] text-red-200 ${x("lg:block")}`}>{logoutError}</p>}
+          {logoutError && <p className="mt-2 hidden text-[11px] text-red-200 lg:block">{logoutError}</p>}
         </div>
       </aside>
 
       {/* min-h-0: on phones the page area must not grow past the screen, or it can't scroll. */}
-      <div className={`flex min-h-0 min-w-0 flex-1 flex-col pt-14 md:ml-[72px] md:pt-[92px] ${x("lg:ml-[248px]")} print:!m-0 print:!p-0`}>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col pt-14 md:ml-[72px] md:pt-[92px] lg:ml-[208px] print:!m-0 print:!p-0">
         <main key={searchKey} className="flex-1 space-y-4 overflow-auto p-4 pb-24 sm:p-6 sm:pb-24 md:space-y-6 md:p-8 md:pb-8 print:overflow-visible print:!p-0">
           {children}
         </main>
