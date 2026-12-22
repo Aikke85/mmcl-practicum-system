@@ -3,17 +3,17 @@ import { Card } from "@/components/ui/Card";
 import { ActivationCodeButton } from "@/components/practicum/ActivationCodeButton";
 import { AccountForm } from "@/components/practicum/AccountForm";
 import { Pill } from "@/components/ui/Pill";
-import { KeepDraft } from "@/components/ui/KeepDraft";
-import { Button, Empty, Field, Flash, Input, Select, Table, Td, Textarea } from "@/components/ui/Form";
+import { Button, Empty, Flash, Input, Select, Table, Td } from "@/components/ui/Form";
 import { Pagination } from "@/components/ui/Pagination";
 import { listHref, paginate, textMatches } from "@/lib/paging";
 import { db, listCompanies, listPrograms, listProfiles, listSections } from "@/lib/db";
 import { getCurrentTerm } from "@/lib/practicum";
 import { requireStaff } from "@/lib/auth";
+import { visibleAccountIds } from "@/lib/access";
 import { loginMode } from "@/lib/login-config";
 import { ROLE_LABEL } from "@/lib/constants";
 import type { PageProps } from "@/lib/flash";
-import { changeProgram, createAccount, importStudents, resetPassword, setAccountActive, setEligibility } from "@/app/coordinator/actions";
+import { changeProgram, createAccount, resetPassword, setAccountActive, setEligibility } from "@/app/coordinator/actions";
 import type { Role } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -30,7 +30,9 @@ export default async function AccountsPage(props: PageProps) {
   const programCode = new Map(programs.map((p) => [p.id, p.code]));
   const companyName = new Map(companies.map((c) => [c.id, c.name]));
   const creatable: Role[] = isAdmin ? ["student", "faculty", "coordinator", "hte", "ospge", "admin"] : ["student", "faculty", "hte"];
-  const visible = people.filter((p) => isAdmin || p.role === "hte" || p.role === "admin" || p.role === "ospge" || p.role === "coordinator" || p.program_id === me.program_id);
+  // Coordinators see only their own program's people and its supervisors (lib/access.ts).
+  const allowed = await visibleAccountIds(me, people);
+  const visible = people.filter((p) => !allowed || allowed.has(p.id));
   const where = (p: (typeof people)[number]) => (p.role === "hte" ? companyName.get(p.company_id ?? "") : programCode.get(p.program_id ?? "")) ?? null;
   const paged = paginate(visible.filter((p) => textMatches(q, [p.full_name, p.email, p.student_no, where(p)])), searchParams?.page);
   // Saving a row comes back to the same page, search and role.
@@ -46,62 +48,28 @@ export default async function AccountsPage(props: PageProps) {
   const onList = new Set((listed ?? []).filter((l) => !l.removed_at).map((l) => l.student_id));
   const manageable = (role: Role, programId: string | null) => isAdmin || role === "hte" || ((role === "student" || role === "faculty") && programId === me.program_id);
 
-  const programSelect = isAdmin ? (
-    <Select name="program_id" defaultValue="">
-      <option value="">Choose a program</option>
-      {programs.map((p) => (
-        <option key={p.id} value={p.id}>
-          {p.code} · {p.name}
-        </option>
-      ))}
-    </Select>
-  ) : (
-    <Input value={programCode.get(me.program_id ?? "") ?? "Your program"} disabled />
-  );
-
   return (
     <>
       <Flash searchParams={searchParams} />
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Card title="Create an account">
-          <AccountForm
-            action={createAccount}
-            passwords={passwords}
-            roles={creatable}
-            programs={programs.map((p) => ({ id: p.id, label: `${p.code} · ${p.name}` }))}
-            companies={companies.map((c) => ({ id: c.id, label: c.name }))}
-            sections={sections.map((s) => ({ id: s.id, label: isAdmin ? `${programCode.get(s.program_id) ?? "?"} · ${s.name}` : s.name }))}
-            fixedProgram={isAdmin ? null : (programCode.get(me.program_id ?? "") ?? "Your program")}
-          />
-        </Card>
-
-        <Card title="Practicum list and requests">
-          <div className="mb-4 flex flex-wrap gap-2 text-sm">
-            <Link href="/coordinator/accounts/upload" className="rounded-md bg-action px-3 py-2 font-semibold text-white hover:bg-action-hover">
-              Upload the practicum list (CSV)
-            </Link>
-            <Link href="/coordinator/access" className="rounded-md border border-border px-3 py-2 font-semibold text-action hover:bg-surface">
-              Access requests and corrections
-            </Link>
-          </div>
-          <p className="mb-3 text-xs text-muted">Quick import (older): pasted lines, no preview.</p>
-          <form action={importStudents} className="space-y-3">
-            <KeepDraft id="import" />
-            <Field label="One student per line: full name, email, student number, section" hint="The section is optional and must already exist on the Sections page for this term.">
-              <Textarea name="rows" rows={6} required placeholder={"Juan Dela Cruz, juan@example.com, 2022-100001, BSIT-4A"} />
-            </Field>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Program">{programSelect}</Field>
-              {passwords && (
-                <Field label="Temporary password for all (optional)" hint="Leave empty: students sign in with Microsoft.">
-                  <Input name="password" minLength={8} maxLength={72} />
-                </Field>
-              )}
-            </div>
-            <Button>Import</Button>
-          </form>
-        </Card>
-      </div>
+      <Card title="Create an account">
+        <div className="mb-4 flex flex-wrap gap-2 text-sm">
+          <Link href="/coordinator/accounts/upload" className="rounded-md bg-action px-3 py-2 font-semibold text-white hover:bg-action-hover">
+            Upload the practicum list (CSV)
+          </Link>
+          <Link href="/coordinator/access" className="rounded-md border border-border px-3 py-2 font-semibold text-action hover:bg-surface">
+            Access requests and corrections
+          </Link>
+        </div>
+        <AccountForm
+          action={createAccount}
+          passwords={passwords}
+          roles={creatable}
+          programs={programs.map((p) => ({ id: p.id, label: `${p.code} · ${p.name}` }))}
+          companies={companies.map((c) => ({ id: c.id, label: c.name }))}
+          sections={sections.map((s) => ({ id: s.id, label: isAdmin ? `${programCode.get(s.program_id) ?? "?"} · ${s.name}` : s.name }))}
+          fixedProgram={isAdmin ? null : (programCode.get(me.program_id ?? "") ?? "Your program")}
+        />
+      </Card>
 
       <Card title={`Accounts (${paged.total})`}>
         <form method="get" role="search" className="mb-3 flex flex-wrap gap-2">

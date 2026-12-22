@@ -15,6 +15,7 @@
     "backup-admin": "node --env-file=.env.local scripts/backup-admin.mjs",
     "uat-data": "node --env-file=.env.local scripts/uat-data.mjs",
     "demo-data": "node --experimental-strip-types --env-file=.env.local scripts/demo-data.mjs",
+    "setup-live": "node --experimental-strip-types scripts/setup-live.mjs",
     "upload-forms": "node --experimental-strip-types --env-file=.env.local scripts/upload-forms.mjs",
     "encrypt-evaluations": "node --experimental-strip-types --env-file=.env.local scripts/encrypt-evaluations.mjs",
     "cleanup-test-data": "node --experimental-strip-types --env-file=.env.local scripts/cleanup-test-data.mjs",

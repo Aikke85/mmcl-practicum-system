@@ -1,6 +1,7 @@
 import { db, getProfilesByUserIds, listProfiles, profilesByEntity, queryPlacements } from "@/lib/db";
 import { getCurrentTerm, staffUserIdsFor } from "@/lib/practicum";
 import type { Profile } from "@/lib/types";
+import { visibleAccountIds } from "@/lib/access";
 
 /** People a user may message, based on their role and current-term assignments. */
 export async function getContacts(me: Profile): Promise<Profile[]> {
@@ -13,9 +14,10 @@ export async function getContacts(me: Profile): Promise<Profile[]> {
   }
 
   if (me.role === "coordinator") {
-    // Everyone in their program, plus company supervisors, admins and OSPGE staff.
+    // Same people as their Accounts page (lib/access.ts).
     const all = await listProfiles({ activeOnly: true });
-    return all.filter((p) => p.id !== me.id && (p.role === "hte" || p.role === "admin" || p.role === "ospge" || p.role === "coordinator" || p.program_id === me.program_id));
+    const allowed = await visibleAccountIds(me, all);
+    return all.filter((p) => p.id !== me.id && (!allowed || allowed.has(p.id)));
   }
 
   const ids = new Set<string>();

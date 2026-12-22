@@ -156,7 +156,7 @@ export default async function CoordinatorStudentPage(props: PageProps & { params
               <Select name="supervisor_id" defaultValue={p.supervisor_id ?? ""}>
                 <option value="">Unassigned</option>
                 {supervisors
-                  .filter((s) => s.rep_id && (!p.company_id || s.company_id === p.company_id))
+                  .filter((s) => s.rep_id && p.company_id && s.company_id === p.company_id)
                   .map((s) => (
                     <option key={s.id} value={s.rep_id!}>
                       {s.full_name}

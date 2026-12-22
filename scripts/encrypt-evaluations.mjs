@@ -11,6 +11,7 @@ import { createClient } from "@supabase/supabase-js";
 import fs from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import { openText } from "../lib/crypto.ts";
 import { openRecord, sealRecord } from "../lib/sealed.ts";
 import { todayManila } from "../lib/time.ts";
 
@@ -33,6 +34,17 @@ const must = (res, what) => {
   if (res.error) throw new Error(`${what}: ${res.error.message}`);
   return res.data;
 };
+
+// These keys must be the live site's: rows sealed with other keys would show "Integrity check failed" there.
+// On 2026-12-20 one PC's .env.local had keys that opened nothing in the database.
+const known = must(await sb.from("assessment_result").select("result_enc").not("result_enc", "is", null).order("taken_at", { ascending: false }).limit(1), "read a sealed record");
+try {
+  if (!known.length) throw new Error("none");
+  openText(known[0].result_enc);
+} catch {
+  console.error("Refused: ENCRYPTION_KEY and HMAC_KEY in .env.local can't open what the site already saved (or there is nothing to test them on). Use the live site's keys.");
+  process.exit(1);
+}
 
 const GROUPS = [
   { table: "final_grade", id: "grade_id", enc: "grade_enc", plain: ["letter_grade", "notes"], value: (r) => ({ grade: r.letter_grade, notes: r.notes }) },

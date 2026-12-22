@@ -57,9 +57,9 @@ export function AccountForm({
   const show = FIELDS[role];
 
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-2">
+    <form action={action} className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <KeepDraft id="account" />
-      <div className="sm:col-span-2">
+      <div>
         <Field label="Role" hint={ROLE_HINT[role]}>
           <Select name="role" value={role} onChange={(e) => setRole(e.target.value as Role)}>
             {roles.map((r) => (
@@ -147,7 +147,7 @@ export function AccountForm({
         </>
       )}
 
-      <div className="sm:col-span-2">
+      <div className="sm:col-span-2 lg:col-span-4">
         <Button>Create {ROLE_LABEL[role]} account</Button>
       </div>
     </form>
