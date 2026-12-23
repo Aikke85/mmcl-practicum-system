@@ -21,8 +21,19 @@ export default async function StudentDashboard(props: PageProps) {
   const searchParams = await props.searchParams;
   const { bundle } = await getStudentBundle();
 
+  const testBanner = (
+    <p className="mb-3 rounded-lg border border-action/30 bg-action/5 px-3 py-1.5 text-xs font-medium text-action">
+      Deployment test active — Antigravity connected (reversible)
+    </p>
+  );
+
   if (!bundle) {
-    return <Empty>No practicum term is open yet. Your coordinator will set one up.</Empty>;
+    return (
+      <>
+        {testBanner}
+        <Empty>No practicum term is open yet. Your coordinator will set one up.</Empty>
+      </>
+    );
   }
 
   const showAllSteps = searchParams.steps === "all";
@@ -46,6 +57,7 @@ export default async function StudentDashboard(props: PageProps) {
 
   return (
     <>
+      {testBanner}
       <Flash searchParams={searchParams} />
       <NowBlock b={bundle} current={current} action={nextAction(bundle, current, returned, waterfall)} uploadsOpen={uploadsOpen} />
       <ReturnedStrip items={returned} />
