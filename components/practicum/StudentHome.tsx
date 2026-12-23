@@ -140,9 +140,8 @@ function stepHref(s: StepState): string | null {
 type Hours = { approved: number; required: number | null };
 
 function StepStatus({ s, doc, locked, hours }: { s: StepState; doc: DocStatus; locked: boolean; hours?: Hours }) {
-  // Waterfall (aike 2026-12-12/13): a phase that has not opened yet keeps the four words, in grey
-  // and without a link; the line above its list says when it opens.
-  if (locked) return <span className="text-muted">To submit</span>;
+  // Waterfall (aike 2026-12-23): locked future phases show "Upcoming" to match the phase bar.
+  if (locked) return <span className="text-muted">Upcoming</span>;
   const latest = doc.get(s.id)?.status;
   if (s.done) {
     return (
@@ -160,11 +159,16 @@ function StepStatus({ s, doc, locked, hours }: { s: StepState; doc: DocStatus; l
       </span>
     );
   }
-  // Same words as the Requirements task list and docs/design/style-guide.md (section 3).
-  // Four states (aike 2026-12-13): To submit, For review, For revision (remark under the title), Completed.
+  // Submission states apply only to document upload steps (aike 2026-12-23):
+  // To submit, For review, For revision (remark under the title), Completed.
   if (s.requires_file) {
     if (latest === "rejected") return <Link href="/student/requirements" className="font-semibold text-warn hover:underline">For revision</Link>;
     if (latest === "pending") return <span className="text-muted">For review</span>;
+    return (
+      <Link href="/student/requirements" className="font-semibold text-action hover:underline">
+        To submit
+      </Link>
+    );
   }
   // The hours step ticks itself; until then it shows progress, not "To submit" (aike, 2026-12-13).
   if (s.auto_key === "hours_completed" && hours && hours.required !== null) {
@@ -175,16 +179,16 @@ function StepStatus({ s, doc, locked, hours }: { s: StepState; doc: DocStatus; l
       </Link>
     );
   }
-  // Blue and a link when the student can do it now; grey when someone else completes it (aike, 2026-12-13).
+  // Non-upload student actions show "To complete"; office/staff-marked steps show "Pending" (aike, 2026-12-23).
   const href = stepHref(s);
   if (href) {
     return (
       <Link href={href} className="font-semibold text-action hover:underline">
-        To submit
+        To complete
       </Link>
     );
   }
-  return <span className="text-muted" title="Someone else completes this step">To submit</span>;
+  return <span className="text-muted" title="Someone else completes this step">Pending</span>;
 }
 
 /**
