@@ -5,7 +5,7 @@ import { NotificationBell, type BellItem } from "@/components/layout/Notificatio
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowLeftRight, Bell, LogOut, ChevronLeft, ChevronRight, Menu, MoreHorizontal, X } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, Bell, LogOut, ChevronDown, ChevronLeft, ChevronRight, Menu, MoreHorizontal, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 
@@ -70,6 +70,21 @@ export function AppShell({
 
   const sheetRef = useRef<HTMLDivElement>(null);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const [hasMoreBelow, setHasMoreBelow] = useState(false);
+
+  useEffect(() => {
+    const el = navRef.current;
+    if (!el) return;
+    const check = () => setHasMoreBelow(el.scrollHeight - el.scrollTop - el.clientHeight > 6);
+    check();
+    el.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check);
+    return () => {
+      el.removeEventListener("scroll", check);
+      window.removeEventListener("resize", check);
+    };
+  }, [items.length, collapsed]);
 
   useEffect(() => setMoreOpen(false), [pathname]);
   // The "More" sheet is a modal: focus moves into it, Tab stays inside it,
@@ -200,8 +215,9 @@ export function AppShell({
       </header>
 
       {/* ---- Sidebar: icon rail at md, full grouped menu at lg ---- */}
-      <aside className={`fixed bottom-0 left-0 top-[92px] z-10 hidden print:!hidden w-[72px] flex-col overflow-hidden bg-navy transition-[width] duration-200 ease-out md:flex ${x("lg:w-[228px]")}`}>
-        <nav aria-label="Main" className="no-scrollbar min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-4">
+      <aside className={`fixed bottom-0 left-0 top-[92px] z-10 hidden print:!hidden w-[72px] flex-col overflow-hidden bg-navy transition-[width] duration-200 ease-out md:flex ${x("lg:w-[248px]")}`}>
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <nav ref={navRef} aria-label="Main" className="sidebar-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-4">
           {groups.map((g, gi) => (
             <div key={g.name ?? gi} className={gi ? "mt-2" : ""}>
               {g.name && (
@@ -237,13 +253,21 @@ export function AppShell({
               </div>
             </div>
           ))}
-        </nav>
+          </nav>
+          {/* Subtle fade + arrow when more tabs exist below the visible menu area. */}
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-x-0 bottom-0 flex h-8 items-end justify-center bg-gradient-to-t from-navy via-navy/85 to-transparent pb-1 transition-opacity duration-150 ${hasMoreBelow ? "opacity-100" : "opacity-0"}`}
+          >
+            <ChevronDown size={14} className="text-white/75" />
+          </div>
+        </div>
         <div className="shrink-0 overflow-hidden border-t border-white/10 px-3 py-4" title={`${name} · ${sub}`}>
           <div className="flex h-9 items-center justify-start gap-3 overflow-hidden px-[6px]">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-action text-xs font-bold text-white">
               {initials}
             </div>
-            <div className={`w-[144px] shrink-0 transition-opacity duration-150 ${collapsed ? "pointer-events-none opacity-0" : "pointer-events-none opacity-0 lg:pointer-events-auto lg:opacity-100"}`}>
+            <div className={`w-[164px] shrink-0 transition-opacity duration-150 ${collapsed ? "pointer-events-none opacity-0" : "pointer-events-none opacity-0 lg:pointer-events-auto lg:opacity-100"}`}>
               <p className="truncate whitespace-nowrap text-xs font-semibold leading-snug text-white">{name}</p>
               <p className="truncate whitespace-nowrap text-[11px] leading-snug text-white/60">{sub}</p>
             </div>
@@ -267,7 +291,7 @@ export function AppShell({
       </aside>
 
       {/* min-h-0: on phones the page area must not grow past the screen, or it can't scroll. */}
-      <div className={`flex min-h-0 min-w-0 flex-1 flex-col pt-14 transition-[margin] duration-200 ease-out md:ml-[72px] md:pt-[92px] ${x("lg:ml-[228px]")} print:!m-0 print:!p-0`}>
+      <div className={`flex min-h-0 min-w-0 flex-1 flex-col pt-14 transition-[margin] duration-200 ease-out md:ml-[72px] md:pt-[92px] ${x("lg:ml-[248px]")} print:!m-0 print:!p-0`}>
         <main key={searchKey} className="flex-1 space-y-4 overflow-auto p-4 pb-24 sm:p-6 sm:pb-24 md:space-y-6 md:p-8 md:pb-8 print:overflow-visible print:!p-0">
           {/* Tablet and desktop: the page title (and the way back from a detail page) heads the page body. */}
           <div className="hidden md:block print:hidden">
