@@ -48,11 +48,12 @@ function Task({ item, lockedBy, upload }: { item: RequirementState; lockedBy: Ph
 
   // Cannot start yet: shown, but not a link (GOV.UK).
   if (lockedBy && !latest) {
+    const prevPhase = PHASES[PHASES.indexOf(r.phase) - 1] ?? lockedBy;
     return (
       <li className="flex items-start justify-between gap-4 px-4 py-3.5">
         <span className="min-w-0">
           {title}
-          <span className="mt-0.5 block text-xs text-muted">Opens after you finish {PHASE_LABEL[lockedBy]}.</span>
+          <span className="mt-0.5 block text-xs text-muted">Opens after you finish {PHASE_LABEL[prevPhase]}.</span>
         </span>
         <span className={`shrink-0 text-sm ${s.className}`}>{s.label}</span>
       </li>

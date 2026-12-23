@@ -73,11 +73,16 @@ export default async function TimeAndJournalPage(props: PageProps) {
         </div>
       </div>
 
+      {!placed && (
+        <p className="rounded-[8px] border border-border bg-white px-4 py-3 text-sm text-muted">
+          You can log time and submit weekly journals once you are placed with a company.
+        </p>
+      )}
+
       <div className="grid gap-8 lg:grid-cols-2">
         <PageSection id="log-day" title={editing ? `Fix ${formatDate(editing.date)}` : "Log a day"} help={editing?.review_reason ? `Supervisor: ${editing.review_reason}` : undefined}>
           <FormSheet>
             <DtrForm action={addTimeRecord} today={today} editing={editing ? { id: editing.id, date: editing.date, time_in: editing.time_in, time_out: editing.time_out, hours: editing.hours } : null} disabled={!placed} />
-            {!placed && <p className="mt-2 text-xs text-muted">You can log time once you are placed with a company.</p>}
           </FormSheet>
         </PageSection>
 
@@ -102,7 +107,7 @@ export default async function TimeAndJournalPage(props: PageProps) {
 
       <PageSection id="time-records" title="Your time records">
         {weeks.size === 0 ? (
-          <EmptyLine>No days logged yet. Log your first day above.</EmptyLine>
+          <EmptyLine>{placed ? "No days logged yet. Log your first day above." : "Your time records will appear here once you are placed with a company."}</EmptyLine>
         ) : (
           <div className="space-y-4">
             {Array.from(weeks.entries()).map(([week, rows], i) => {
@@ -163,7 +168,7 @@ export default async function TimeAndJournalPage(props: PageProps) {
 
       <PageSection id="journals" title="Your journals">
         {bundle.journals.length === 0 ? (
-          <EmptyLine>No journals yet. Write this week&apos;s above.</EmptyLine>
+          <EmptyLine>{placed ? "No journals yet. Write this week's above." : "Your weekly journals will appear here once you are placed with a company."}</EmptyLine>
         ) : (
           <Sheet>
             {bundle.journals.map((j) => {

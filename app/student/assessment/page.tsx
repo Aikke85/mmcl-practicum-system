@@ -166,9 +166,10 @@ export default async function AssessmentPage(props: PageProps) {
           )}
         </>
       ) : (
-        <PageSection id="assessment" title="Skill assessment" help="Rate yourself honestly. Your answers decide which companies are shown as a good fit.">
+        <section id="assessment" aria-label="Skill assessment">
+          <p className="mb-3 text-sm text-muted">Rate yourself honestly. Your answers decide which companies are shown as a good fit.</p>
           {form}
-        </PageSection>
+        </section>
       )}
     </>
   );

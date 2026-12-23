@@ -30,15 +30,18 @@ export default async function RateCompanyPage(props: PageProps) {
       {/* The form on the left; the answered count, the 030K copy and who sees the answers on the right
           (function 11 review, aike 2026-12-13: "online plus 030K copy"). Stacked on a phone, the form first. */}
       <div className={ready ? "grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start" : ""}>
+      {!open ? (
+        <div className="max-w-3xl">
+          <EmptyLine>Opens once you are placed and deployed with a company.</EmptyLine>
+        </div>
+      ) : (
       <PageSection
         id="rate"
-        title={bundle.company ? `Rate ${bundle.company.name}` : "Rate your company"}
-        help={open ? (existing ? `This is form OVPAA-030K. You rated it on ${formatDate(existing.created_at)}. Sending again replaces your rating.` : "This is form OVPAA-030K. Answer every statement, add your comments, then send.") : undefined}
+        title={bundle.company ? `Rate ${bundle.company.name}` : "Host company evaluation"}
+        help={existing ? `This is form OVPAA-030K. You rated it on ${formatDate(existing.created_at)}. Sending again replaces your rating.` : "This is form OVPAA-030K. Answer every statement, add your comments, then send."}
         className={ready ? "" : "max-w-3xl"}
       >
-        {!open ? (
-          <EmptyLine>Opens when your practicum is underway.</EmptyLine>
-        ) : criteria.length === 0 ? (
+        {criteria.length === 0 ? (
           <EmptyLine>The questions aren&apos;t set up yet. Check back later.</EmptyLine>
         ) : (
           <FormSheet>
@@ -55,6 +58,7 @@ export default async function RateCompanyPage(props: PageProps) {
           </FormSheet>
         )}
       </PageSection>
+      )}
       {ready && (
         <aside className="space-y-6 lg:sticky lg:top-4">
           <PageSection id="progress" title="Your answers">

@@ -244,10 +244,11 @@ export function PracticumSteps({ steps, current, doc, showAll, locks, hours }: {
         const ordered = [...(p === current ? leftovers : []), ...list];
         // The first unfinished step gets a light highlight so it is easy to spot.
         const firstOpen = p === current ? ordered.find((s) => !s.done)?.id : undefined;
+        const prevPhase = phases[phases.indexOf(p) - 1] ?? locks.get(p);
         return (
           <div key={p} className="mb-4">
             {showAll && <h3 className="mb-2 text-sm font-semibold text-ink">{PHASE_LABEL[p]}</h3>}
-            {locks.has(p) && <p className="mb-2 text-xs text-muted">Upcoming: opens when {PHASE_LABEL[locks.get(p)!]} is done.</p>}
+            {locks.has(p) && prevPhase && <p className="mb-2 text-xs text-muted">Upcoming: opens when {PHASE_LABEL[prevPhase]} is done.</p>}
             <ul className="divide-y divide-border rounded-[8px] border border-border bg-white">
               {ordered.map((s) => (
                 <li key={s.id} className={`flex items-start gap-3 px-4 py-3 ${s.id === firstOpen ? "bg-navy-soft" : ""}`} aria-current={s.id === firstOpen ? "step" : undefined}>

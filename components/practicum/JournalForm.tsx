@@ -57,10 +57,10 @@ export function JournalForm({
     <form id={ID} action={formAction} noValidate className="space-y-3" key={fixing?.id ?? "new"}>
       <ErrorSummary state={state} formId={ID} />
       <Field label="Week starting (Monday)" error={<FieldError formId={ID} name="week_date" state={state} />}>
-        <Input type="date" max={today} defaultValue={v?.week_date ?? fixing?.week_date ?? weekDefault} onChange={(e) => pickWeek(e.target.value)} {...fieldProps(ID, "week_date", state)} />
+        <Input type="date" max={today} disabled={!placed} defaultValue={v?.week_date ?? fixing?.week_date ?? weekDefault} onChange={(e) => pickWeek(e.target.value)} {...fieldProps(ID, "week_date", state)} />
       </Field>
       <Field label="What you did" hint="Day by day, at least a few sentences." error={<FieldError formId={ID} name="content" state={state} />}>
-        <Textarea rows={5} maxLength={8000} placeholder={"Mon: ...\nTue: ..."} value={text} onChange={(e) => setText(e.target.value)} {...fieldProps(ID, "content", state)} />
+        <Textarea rows={5} maxLength={8000} disabled={!placed} placeholder={"Mon: ...\nTue: ..."} value={text} onChange={(e) => setText(e.target.value)} {...fieldProps(ID, "content", state)} />
       </Field>
       {already && (
         <p className="text-sm text-warn" role="status">
@@ -83,7 +83,6 @@ export function JournalForm({
           </Link>
         )}
       </div>
-      {!placed && <p className="text-xs text-muted">You can submit journals once you are placed with a company.</p>}
     </form>
   );
 }
