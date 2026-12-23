@@ -46,7 +46,7 @@ export function nextAction(b: NextActionInput, current: Phase | undefined, retur
   if (open.length) {
     const waiting = open.filter((r) => r.latest?.status === "pending").length;
     return {
-      heading: `Get your ${open.length} remaining requirement${open.length === 1 ? "" : "s"} approved`,
+      heading: `Get your ${open.length} remaining document${open.length === 1 ? "" : "s"} approved`,
       // Before placement the final grade is far off, so it is not mentioned (finding F14).
       why: `${onlyCurrent && current && current !== "evaluation" ? "The next phase opens once these are approved." : b.placement.final_grade ? "Upload the rest so your practicum record is complete." : b.company ? "Your final grade unlocks once every requirement is approved." : "Upload each one; your coordinator reviews it."}${waiting ? ` ${waiting} ${waiting === 1 ? "is" : "are"} already waiting for review.` : ""}`,
     };
@@ -74,5 +74,5 @@ export function nextAction(b: NextActionInput, current: Phase | undefined, retur
     const tick = step.auto_key ? "It ticks itself once it's done." : "Your coordinator ticks it off once it's done.";
     return { heading: `Next: ${step.title}`, why: who + tick, link: step.auto_key ? STEP_LINKS[step.auto_key] : undefined };
   }
-  return { heading: "Every step is done", why: "Your coordinator will encode your final grade." };
+  return { heading: "Every step is done", why: b.placement.final_grade ? "Your practicum is complete." : "Your coordinator will encode your final grade." };
 }

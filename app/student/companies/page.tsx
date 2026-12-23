@@ -370,7 +370,19 @@ export default async function CompaniesPage(props: PageProps) {
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
         {companyList}
         <div className="lg:sticky lg:top-4">
-          <PageSection id="map" title="Where they are" help={filtered ? "The companies in your list." : undefined}>
+          <PageSection
+            id="map"
+            title="Where they are"
+            help={
+              pins.length < shown.size
+                ? filtered
+                  ? "Pinned companies from your search; all matching companies are listed on the left."
+                  : "Only partner companies with pinned map locations appear here; all partner companies are listed on the left."
+                : filtered
+                  ? "The companies in your list."
+                  : undefined
+            }
+          >
             <div className="overflow-hidden rounded-[8px] border border-border bg-white p-3">
               <PracticumMap
                 views={[{ key: "plain", label: "Map", pins: pins }]}

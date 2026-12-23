@@ -31,7 +31,12 @@ export function EndorsementForm({
   const [state, formAction] = useActionState(action, EMPTY_FORM);
   const v = state.values;
   const [choice, setChoice] = useState(v?.choice ?? (companies.some((c) => c.id === preselect) ? preselect : ""));
+  const [query, setQuery] = useState("");
   const other = choice === OTHER;
+  const q = query.trim().toLowerCase();
+  const visibleCompanies = q
+    ? companies.filter((c) => c.id === choice || c.name.toLowerCase().includes(q) || c.location.toLowerCase().includes(q))
+    : companies;
   const contactOf = (id: string) => companies.find((c) => c.id === id);
   // Student review F6 (2026-12-13): a partner company's contact person (shown on Companies) fills
   // "Address the letter to" and "Their position". A field the student typed into is left alone.
@@ -55,6 +60,24 @@ export function EndorsementForm({
         <input type="hidden" name="company_id" value={other ? "" : choice} />
         <div className="md:col-span-2">
           <Field label="Company" error={<FieldError formId={ID} name="choice" state={state} />}>
+            {companies.length > 15 && (
+              <div className="mb-2">
+                <Input
+                  type="search"
+                  aria-label="Filter partner companies"
+                  placeholder="Filter partner companies by name or city..."
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+                {q && (
+                  <p className="mt-1 text-xs text-muted">
+                    {visibleCompanies.length === 0
+                      ? `No partner companies match "${query.trim()}". Choose "Other company" below.`
+                      : `Showing ${visibleCompanies.length} of ${companies.length} partner companies.`}
+                  </p>
+                )}
+              </div>
+            )}
             {/* React resets a form after its action returns. A controlled select then shows its first option
                 while `choice` (and the hidden company_id) keep the old company, so a refused request looked
                 like "Choose a company" but sent the earlier one. As defaultValue, keyed on what came back,
@@ -71,7 +94,7 @@ export function EndorsementForm({
               <option value="" disabled>
                 Choose a company
               </option>
-              {companies.map((c) => (
+              {visibleCompanies.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
                 </option>

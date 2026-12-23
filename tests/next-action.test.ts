@@ -60,13 +60,17 @@ test("a placed student still learns that the final grade waits on the requiremen
   assert.equal(a.why, "Your final grade unlocks once every requirement is approved.");
 });
 
-test("'every step is done' only when no step is open", () => {
+test("'every step is done' only when no step is open, and stops saying the grade is pending once encoded (F13)", () => {
   const b = bundle(480, [step("monitoring", "Required hours are reached", true, "hours_completed"), step("evaluation", "Presentation", true)]);
-  assert.equal(nextAction(b, "evaluation", []).heading, "Every step is done");
+  const ungraded = nextAction(b, "evaluation", []);
+  assert.equal(ungraded.heading, "Every step is done");
+  assert.equal(ungraded.why, "Your coordinator will encode your final grade.");
+  const graded = nextAction({ ...b, placement: { ...b.placement, final_grade: "P" } }, "evaluation", []);
+  assert.equal(graded.why, "Your practicum is complete.");
 });
 
 // Walkthrough with aike (2026-12-12): with the waterfall on, the next step counts only the current
-// phase's documents, so "7 remaining requirements" no longer mixes in later phases.
+// phase's documents, so "7 remaining documents" no longer mixes in later phases.
 test("with the waterfall on, only the current phase's documents count", () => {
   const b = {
     placement: { final_grade: null, required_hours: 300 },
@@ -79,6 +83,6 @@ test("with the waterfall on, only the current phase's documents count", () => {
     steps: [],
   };
   assert.equal(nextAction(b, "pre", [], true).heading, "Upload your Resume (CV)");
-  assert.equal(nextAction(b, "deployment", [], true).heading, "Get your 2 remaining requirements approved");
-  assert.equal(nextAction(b, "pre", []).heading, "Get your 3 remaining requirements approved");
+  assert.equal(nextAction(b, "deployment", [], true).heading, "Get your 2 remaining documents approved");
+  assert.equal(nextAction(b, "pre", []).heading, "Get your 3 remaining documents approved");
 });
