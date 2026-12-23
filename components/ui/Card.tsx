@@ -36,12 +36,15 @@ export function StatCard({
   value,
   hint,
   href,
+  subLink,
 }: {
   label: string;
   value: string;
   hint?: string;
   /** When set, the whole card is a link to the list behind the number. */
   href?: string;
+  /** Optional secondary link inside the card footer (kept outside the main link so anchors never nest). */
+  subLink?: { label: string; href: string };
 }) {
   const body = (
     <>
@@ -53,7 +56,36 @@ export function StatCard({
     </>
   );
   const box = "min-w-0 bg-white border border-border rounded-xl p-3.5 sm:p-5";
-  if (!href) return <div className={box}>{body}</div>;
+  if (href && subLink) {
+    return (
+      <div className={`${box} transition-colors hover:border-action`}>
+        <Link
+          href={href}
+          className="block rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy"
+        >
+          {body}
+        </Link>
+        <Link
+          href={subLink.href}
+          className="mt-1 inline-block text-xs font-semibold text-action hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy"
+        >
+          {subLink.label}
+        </Link>
+      </div>
+    );
+  }
+  if (!href) {
+    return (
+      <div className={box}>
+        {body}
+        {subLink && (
+          <Link href={subLink.href} className="mt-1 inline-block text-xs font-semibold text-action hover:underline">
+            {subLink.label}
+          </Link>
+        )}
+      </div>
+    );
+  }
   return (
     <Link
       href={href}

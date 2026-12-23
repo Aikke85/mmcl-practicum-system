@@ -160,8 +160,9 @@ export function AppShell({
     return acc;
   }, []);
 
+  const updatesHref = homeHref.startsWith("/coordinator") ? "/coordinator/updates" : `${homeHref}/updates`;
   const bell = bellItems ? (
-    <NotificationBell unread={unread} items={bellItems} allHref={`${homeHref}/updates`} />
+    <NotificationBell unread={unread} items={bellItems} allHref={updatesHref} />
   ) : (
     <Link
       href={`${homeHref}#notifications`}
@@ -308,7 +309,7 @@ export function AppShell({
         {/* ---- Mobile bottom nav (below md): up to 4 tabs plus More ---- */}
         <nav aria-label="Main" className="fixed bottom-0 left-0 right-0 z-30 flex bg-navy pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
           {tabs.map((it) => (
-            <Link key={it.label} href={it.href} aria-current={isActive(it.href) ? "page" : undefined} className={`flex min-h-14 min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2 ${isActive(it.href) ? "shadow-[inset_0_3px_0_#D0141B]" : ""}`}>
+            <Link key={it.label} href={it.href} aria-current={isActive(it.href) ? "page" : undefined} className={`flex min-h-14 min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2 ${isActive(it.href) ? "shadow-[inset_0_3px_0_#1F5BB0]" : ""}`}>
               <it.icon size={19} className={isActive(it.href) ? "text-white" : "text-[#C9D3E6]"} />
               <span className={`max-w-full truncate text-xs ${isActive(it.href) ? "font-semibold text-white" : "font-medium text-[#C9D3E6]"}`}>{it.short ?? it.label}</span>
             </Link>
@@ -319,7 +320,7 @@ export function AppShell({
             onClick={() => setMoreOpen(true)}
             aria-expanded={moreOpen}
             aria-haspopup="dialog"
-            className={`flex min-h-14 min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2 ${moreActive ? "shadow-[inset_0_3px_0_#D0141B]" : ""}`}
+            className={`flex min-h-14 min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2 ${moreActive ? "shadow-[inset_0_3px_0_#1F5BB0]" : ""}`}
           >
             <MoreHorizontal size={19} className={moreActive ? "text-white" : "text-[#C9D3E6]"} />
             <span className={`text-xs ${moreActive ? "font-semibold text-white" : "font-medium text-[#C9D3E6]"}`}>More</span>

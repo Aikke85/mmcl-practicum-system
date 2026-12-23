@@ -20,8 +20,8 @@ function journalStatus(j: Journal): { label: string; tone: Tone; note: string | 
   if (j.status === "returned") return { label: "Returned by adviser", tone: "amber", note: j.adviser_remarks, fix: true };
   if (j.rep_status === "rejected") return { label: "Rejected by supervisor", tone: "amber", note: j.rep_reason, fix: true };
   if (j.status === "acknowledged") return { label: "Approved", tone: "green", note: j.adviser_remarks, fix: false };
-  if (j.rep_status === "approved") return { label: "Waiting for adviser", tone: "amber", note: null, fix: false };
-  return { label: "Waiting for supervisor", tone: "amber", note: null, fix: false };
+  if (j.rep_status === "approved") return { label: "Waiting for adviser", tone: "neutral", note: null, fix: false };
+  return { label: "Waiting for supervisor", tone: "neutral", note: null, fix: false };
 }
 
 function JournalText({ text }: { text: string }) {
@@ -66,7 +66,7 @@ export default async function TimeAndJournalPage(props: PageProps) {
         <p className="text-sm text-ink">
           <strong className="text-2xl font-bold text-navy">{fmtHours(bundle.hours).replace(" h", "")}</strong>
           <span className="text-muted">{required !== null ? ` of ${required} hours approved${pct !== null ? ` (${pct}%)` : ""}` : " hours approved (required hours not set for your program yet)"}</span>
-          {bundle.pendingHours > 0 && <span className="text-warn">. {fmtHours(bundle.pendingHours)} waiting for your supervisor</span>}
+          {bundle.pendingHours > 0 && <span className="text-muted">. {fmtHours(bundle.pendingHours)} waiting for your supervisor</span>}
         </p>
         <div className="mt-2 h-2 overflow-hidden rounded bg-track" role="img" aria-label={pct === null ? "Required hours not set" : `${pct} percent of required hours`}>
           <div className="h-full bg-action" style={{ width: `${pct ?? 0}%` }} />
@@ -135,7 +135,7 @@ export default async function TimeAndJournalPage(props: PageProps) {
                         <span className="w-14 shrink-0 font-semibold text-ink">{fmtHours(r.hours)}</span>
                         <span className="min-w-0 flex-1 text-right sm:text-left">
                           {/* Approved days are plain; only days that need attention say so. */}
-                          {r.status === "pending" && <StatusText tone="amber">Waiting</StatusText>}
+                          {r.status === "pending" && <StatusText tone="neutral">Waiting</StatusText>}
                           {r.status === "rejected" && (
                             <span className="text-xs">
                               <StatusText tone="red">Rejected{r.review_reason ? `: ${r.review_reason}` : ""}</StatusText>{" "}

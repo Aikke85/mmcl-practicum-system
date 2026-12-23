@@ -291,6 +291,7 @@ test("Student 11 rate your company: the adviser and the coordinator are told", a
     // The coordinator clicks the notice in the bell and lands on the student's page.
     await actAs(page, "coordinator");
     await page.goto("/coordinator");
+    await page.getByRole("button", { name: /^Notifications/ }).click();
     await page.getByRole("link", { name: new RegExp(title.replace(/[()]/g, "\\$&")) }).first().click();
     await expect(page).toHaveURL(new RegExp(`/coordinator/students/${p!.placement_id}`));
     await expect(page.locator("main")).toContainText(me!.name);

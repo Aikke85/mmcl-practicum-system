@@ -175,7 +175,7 @@ export function RoleShell({
     items[0];
 
   return (
-    <AppShell items={withBadges} roleTag={tag} title={pathname === "/student/updates" || pathname === "/faculty/updates" || pathname === "/hte/updates" ? "Updates" : current.label} name={name} sub={sub} bellItems={bellItems} canSwitchRole={canSwitchRole}>
+    <AppShell items={withBadges} roleTag={tag} title={pathname === "/student/updates" || pathname === "/faculty/updates" || pathname === "/hte/updates" || pathname === "/coordinator/updates" ? "Updates" : current.label} name={name} sub={sub} bellItems={bellItems} canSwitchRole={canSwitchRole}>
       {children}
     </AppShell>
   );

@@ -37,6 +37,13 @@ test("a manual step says the coordinator ticks it; an automatic one says it tick
   assert.equal(nextAction(bundle(480, [step("evaluation", "Rate the company", false, "host_evaluated")]), "evaluation", []).why, "It ticks itself once it's done.");
 });
 
+test("endorsement and acceptance steps link the Home button directly to Endorsements", () => {
+  const e = nextAction(bundle(480, [step("pre", "Endorsement letter issued", false, "endorsement_issued")]), "pre", []);
+  assert.equal(e.link?.href, "/student/endorsements");
+  const a = nextAction(bundle(480, [step("pre", "Company acceptance confirmed", false, "acceptance_confirmed")]), "pre", []);
+  assert.equal(a.link?.href, "/student/endorsements");
+});
+
 test("the current stage's open step comes first", () => {
   const b = bundle(480, [step("monitoring", "Weekly journal", false), step("evaluation", "Presentation", false)]);
   assert.equal(nextAction(b, "evaluation", []).heading, "Next: Presentation");

@@ -105,7 +105,13 @@ export default async function CompaniesPage(props: PageProps) {
   const extras = q ? allRecs.filter((r) => !postingIds.has(r.company.id) && searchCompanies([r.company], open, q).length > 0) : [];
   const shown = new Set(filtered ? [...postingIds, ...extras.map((r) => r.company.id)] : allRecs.map((r) => r.company.id));
   // A pin's company name opens that company's row in the box, keeping the search.
-  const keep = { ...(q ? { q } : {}), ...(type ? { type } : {}), ...(allow ? { allow } : {}), ...(openings ? { openings: "1" } : {}) };
+  const baseFilters = { ...(q ? { q } : {}), ...(type ? { type } : {}), ...(allow ? { allow } : {}) };
+  const keep = { ...baseFilters, ...(openings ? { openings: "1" } : {}) };
+  const openingsToggleHref = openings
+    ? Object.keys(baseFilters).length
+      ? `/student/companies?${new URLSearchParams(baseFilters)}`
+      : "/student/companies"
+    : `/student/companies?${new URLSearchParams({ ...baseFilters, openings: "1" })}`;
   const pins = plainPins(companies.filter((c) => shown.has(c.id)), filtered ? postings.map((r) => r.posting) : open).map((pin) => ({
     ...pin,
     href: `/student/companies?${new URLSearchParams({ ...keep, open: pin.companyId })}#company-${pin.companyId}`,
@@ -340,6 +346,7 @@ export default async function CompaniesPage(props: PageProps) {
         role="search"
         className="grid gap-2 rounded-[8px] border border-border bg-white p-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_13rem_11rem_auto] lg:items-center"
       >
+        {openings && <input type="hidden" name="openings" value="1" />}
         <Input aria-label="Search companies" name="q" defaultValue={q} placeholder="Search by city, company name or skill" className="min-w-0 sm:col-span-2 lg:col-span-1" />
         <Select aria-label="Allowance" name="allow" defaultValue={allow}>
           <option value="">Any allowance</option>
@@ -360,7 +367,11 @@ export default async function CompaniesPage(props: PageProps) {
           <Link href="/student/companies" className={`${BUTTON_BASE} ${BUTTON.secondary}`}>
             Clear all
           </Link>
-          <Link href="/student/companies?openings=1" className={`${BUTTON_BASE} ${BUTTON.secondary}`}>
+          <Link
+            href={openingsToggleHref}
+            aria-current={openings ? "true" : undefined}
+            className={`${BUTTON_BASE} ${openings ? BUTTON.primary : BUTTON.secondary}`}
+          >
             Companies with openings
           </Link>
         </div>

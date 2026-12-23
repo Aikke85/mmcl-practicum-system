@@ -27,10 +27,10 @@ export async function PortalLayout({ profile, children }: { profile: Profile; ch
     }
   }
 
-  // Students, advisers and supervisors: the bell opens a pop-up with the unread notices (walkthrough with aike,
-  // 2026-12-12; advisers AD3 and supervisors HF1, 2026-12-14).
+  // Every role's bell opens a pop-up with the unread notices (students 2026-12-12; advisers AD3 and
+  // supervisors HF1, 2026-12-14; coordinators, admins and OSPGE 2026-12-23).
   const bellItems =
-    profile.role === "student" || profile.role === "faculty" || profile.role === "hte"
+    profile.role === "student" || profile.role === "faculty" || profile.role === "hte" || profile.role === "coordinator" || profile.role === "admin" || profile.role === "ospge"
       ? (await loadUpdates(profile.id, 8, true)).items.map(({ id, at, title, from, link }) => ({ id, at, title, from, link }))
       : undefined;
 

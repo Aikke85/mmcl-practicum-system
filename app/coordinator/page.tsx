@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Card, StatCard } from "@/components/ui/Card";
 import { Bar } from "@/components/ui/Bar";
 import { Empty, Flash, Table, Td } from "@/components/ui/Form";
-import { Notifications } from "@/components/practicum/Notifications";
 import { StatusPill } from "@/components/practicum/Tracker";
 import { db } from "@/lib/db";
 import { coordinatorRows } from "@/lib/coordinator";
@@ -22,10 +21,16 @@ export default async function CoordinatorDashboard(props: PageProps) {
     return (
       <Empty>
         No practicum term exists yet.{" "}
-        <Link href="/coordinator/settings" className="font-semibold text-action">
-          Create one in Settings
-        </Link>
-        .
+        {me.role === "admin" ? (
+          <>
+            <Link href="/coordinator/settings" className="font-semibold text-action">
+              Create one in Settings
+            </Link>
+            .
+          </>
+        ) : (
+          "The administrator sets one in Settings."
+        )}
       </Empty>
     );
   }
@@ -68,7 +73,12 @@ export default async function CoordinatorDashboard(props: PageProps) {
       <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-4">
         <StatCard label="Students this term" value={String(rows.length)} hint={term.name} href="/coordinator/students" />
         <StatCard label="With a company" value={String(placed.length)} hint={`${unplaced.length} still without a company`} href={studentsLink({ company: "with" })} />
-        <StatCard label="Documents to review" value={String(toReview)} hint={`${endorsementRequests ?? 0} endorsement requests`} href="/coordinator/requirements" />
+        <StatCard
+          label="Documents to review"
+          value={String(toReview)}
+          href="/coordinator/requirements"
+          subLink={{ label: `${endorsementRequests ?? 0} endorsement ${endorsementRequests === 1 ? "request" : "requests"}`, href: "/coordinator/endorsements" }}
+        />
         <StatCard
           label="Completed"
           value={String(rows.filter((r) => r.status === "completed").length)}
@@ -77,56 +87,54 @@ export default async function CoordinatorDashboard(props: PageProps) {
         />
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-3">
-        <Card title="Status overview" className="lg:col-span-2">
-          <div className="grid gap-6 sm:grid-cols-2">
-            <div className="space-y-3">
-              {byStatus.map(({ s, n }) => (
-                <div key={s}>
-                  <div className="mb-1 flex justify-between text-xs">
-                    <Link href={studentsLink({ status: s })} className="text-ink hover:text-action">
-                      {STATUS_LABEL[s]}
-                    </Link>
-                    <span className="text-muted-light">{n}</span>
-                  </div>
-                  <Bar value={rows.length ? (n / rows.length) * 100 : 0} tone="navy" />
+      {/* Notices are under the header bell, as on the student, adviser and supervisor homes, so Status overview takes the full width. */}
+      <Card title="Status overview">
+        <div className="grid gap-6 sm:grid-cols-2">
+          <div className="space-y-3">
+            {byStatus.map(({ s, n }) => (
+              <div key={s}>
+                <div className="mb-1 flex justify-between text-xs">
+                  <Link href={studentsLink({ status: s })} className="text-ink hover:text-action">
+                    {STATUS_LABEL[s]}
+                  </Link>
+                  <span className="text-muted-light">{n}</span>
                 </div>
-              ))}
-            </div>
-            <div className="space-y-3">
-              <p className="text-xs font-medium text-muted">Placed per company</p>
-              {perCompany.length === 0 ? (
-                <p className="text-xs text-muted-light">No student has a company yet.</p>
-              ) : (
-                <ul className="divide-y divide-border text-sm">
-                  {perCompany.map((c) => (
-                    <li key={c.id} className="flex items-center justify-between gap-3 py-1.5">
-                      <Link href={studentsLink({ company: "with", q: c.name })} className="min-w-0 truncate text-ink hover:text-action">
-                        {c.name}
-                      </Link>
-                      <span className="shrink-0 text-xs tabular-nums text-muted-light">
-                        {c.n} {c.n === 1 ? "student" : "students"}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <p className="pt-2 text-xs font-medium text-muted">Type of OJT (placed students)</p>
-              {byType.map(({ t, n }) => (
-                <div key={t}>
-                  <div className="mb-1 flex justify-between text-xs">
-                    <span className="text-ink">{OJT_TYPE_LABEL[t]}</span>
-                    <span className="text-muted-light">{n}</span>
-                  </div>
-                  <Bar value={placed.length ? (n / placed.length) * 100 : 0} tone="amber" />
-                </div>
-              ))}
-              <p className="text-[11px] text-muted-light">{placed.filter((r) => !r.ojt_type).length} placed students have no OJT type recorded.</p>
-            </div>
+                <Bar value={rows.length ? (n / rows.length) * 100 : 0} tone="navy" />
+              </div>
+            ))}
           </div>
-        </Card>
-        <Notifications userId={me.id} back="/coordinator" />
-      </div>
+          <div className="space-y-3">
+            <p className="text-xs font-medium text-muted">Placed per company</p>
+            {perCompany.length === 0 ? (
+              <p className="text-xs text-muted-light">No student has a company yet.</p>
+            ) : (
+              <ul className="divide-y divide-border text-sm">
+                {perCompany.map((c) => (
+                  <li key={c.id} className="flex items-center justify-between gap-3 py-1.5">
+                    <Link href={studentsLink({ company: "with", q: c.name })} className="min-w-0 truncate text-ink hover:text-action">
+                      {c.name}
+                    </Link>
+                    <span className="shrink-0 text-xs tabular-nums text-muted-light">
+                      {c.n} {c.n === 1 ? "student" : "students"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="pt-2 text-xs font-medium text-muted">Type of OJT (placed students)</p>
+            {byType.map(({ t, n }) => (
+              <div key={t}>
+                <div className="mb-1 flex justify-between text-xs">
+                  <span className="text-ink">{OJT_TYPE_LABEL[t]}</span>
+                  <span className="text-muted-light">{n}</span>
+                </div>
+                <Bar value={placed.length ? (n / placed.length) * 100 : 0} tone="amber" />
+              </div>
+            ))}
+            <p className="text-[11px] text-muted-light">{placed.filter((r) => !r.ojt_type).length} placed students have no OJT type recorded.</p>
+          </div>
+        </div>
+      </Card>
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title="Students without a company">

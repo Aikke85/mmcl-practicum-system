@@ -13,6 +13,8 @@ const STEP_LINKS: Record<string, { href: string; label: string }> = {
   hours_completed: { href: "/student/reports", label: "Open Time & Journal" },
   weekly_reports: { href: "/student/reports", label: "Open Time & Journal" },
   host_evaluated: { href: "/student/evaluation", label: "Rate your company" },
+  endorsement_issued: { href: "/student/endorsements", label: "Open Endorsements" },
+  acceptance_confirmed: { href: "/student/endorsements", label: "Open Endorsements" },
 };
 
 type StepLike = { phase: Phase; title: string; responsible: string | null; auto_key: string | null; done: boolean };
