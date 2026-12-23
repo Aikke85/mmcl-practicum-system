@@ -41,7 +41,8 @@ test("Student 7 endorsement: the request reaches the coordinators only, the lett
     // 1. The student asks for a letter.
     await actAs(page, ANDREA);
     await page.goto("/student/endorsements");
-    await page.locator(`select[name="choice"]`).selectOption({ label: COMPANY });
+    await page.getByRole("combobox", { name: "Company" }).fill(COMPANY);
+    await page.getByRole("option", { name: COMPANY }).first().click();
     const location = page.locator(`input[name="company_address"]`);
     if (!(await location.inputValue())) await location.fill("Walk test street, Laguna");
     await page.locator(`input[name="recipient_name"]`).fill(RECIPIENT);

@@ -45,7 +45,8 @@ test("PRE-6: the student proposes a new company, and the coordinator sees the re
     await page.goto("/student/endorsements");
     // Gian is placed; with new requests opened (PRE-14) the form shows unfolded.
     // By field name: a wrapping label's name also takes in the select's chosen option text.
-    await page.locator("[name=choice]").selectOption("__other");
+    await page.getByRole("combobox", { name: "Company" }).click();
+    await page.getByRole("option", { name: "Other company (not on this list)" }).click();
     await page.locator("[name=company_name]").fill(name);
     await page.locator("[name=company_address]").fill("Synthetic address, Calamba");
     await page.locator("[name=recipient_name]").fill("E2E Recipient");
