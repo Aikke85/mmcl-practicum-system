@@ -137,6 +137,7 @@ test("no company gets the same student comment twice, across terms (finding F6c)
 
 test("Gabriel's rejected day is his last reviewed day, near the top of his list (finding F10)", () => {
   const gabriel = plan.students.find((s: { email: string }) => s.email.startsWith("2099demo.gabriel@"));
+  assert.ok(gabriel, "expected demo student Gabriel");
   const rejected = gabriel.dtr.filter((d: { status: string }) => d.status === "rejected");
   assert.equal(rejected.length, 1);
   const reviewed = gabriel.dtr.filter((d: { status: string }) => d.status !== "pending").map((d: { date: string }) => d.date);
