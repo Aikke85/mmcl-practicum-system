@@ -17,7 +17,7 @@ export default async function HteHome(props: PageProps) {
   const searchParams = await props.searchParams;
   const me = await requireRole("hte");
   const term = await getCurrentTerm();
-  const rows = term && me.rep_id ? await listPlacements(term.id, { repId: me.rep_id }) : [];
+  const rows = term && me.rep_id ? (await listPlacements(term.id, { repId: me.rep_id })).filter((r) => r.status !== "withdrawn") : [];
   const ids = rows.map((r) => r.id);
   const [{ data: evals }, { data: dtr }, { data: journals }] = ids.length
     ? await Promise.all([

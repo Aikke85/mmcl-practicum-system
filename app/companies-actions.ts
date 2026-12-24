@@ -71,8 +71,9 @@ export async function saveCompany(form: FormData) {
 
   let hteId = id;
   if (id) {
-    const { error } = await db().from("hte_company").update(row).eq("hte_id", id);
+    const { data, error } = await db().from("hte_company").update(row).eq("hte_id", id).select("hte_id").maybeSingle();
     if (error) fail(back, error.message);
+    if (!data) fail(back, "That company was not found.");
   } else {
     const { data, error } = await db().from("hte_company").insert(row).select("hte_id").single();
     if (error) fail(back, error.message);
@@ -125,9 +126,10 @@ export async function saveMoa(form: FormData) {
     updated_at: new Date().toISOString(),
   };
   const { data, error } = id
-    ? await db().from("moa").update(row).eq("moa_id", id).select("moa_id").single()
+    ? await db().from("moa").update(row).eq("moa_id", id).select("moa_id").maybeSingle()
     : await db().from("moa").insert(row).select("moa_id").single();
   if (error) fail(back, error.message);
+  if (!data) fail(back, "That Memorandum of Agreement was not found.");
   await audit(me, id ? "moa.update" : "moa.create", "moa", data.moa_id as string, { hte_id: hteId, status, expiry_date: expiry });
   done(back, "Memorandum of Agreement saved.");
 }

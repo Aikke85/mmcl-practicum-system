@@ -118,7 +118,7 @@ export default async function AccountsPage(props: PageProps) {
                       <input type="hidden" name="active" value={p.active ? "0" : "1"} />
                       <Button
                         variant={p.active ? "danger" : "secondary"}
-                        className="whitespace-nowrap !min-h-7 !px-2 !py-0.5 !text-xs"
+                        className="whitespace-nowrap min-h-11 sm:!min-h-7 !px-2 !py-0.5 !text-xs"
                         pendingText={p.active ? "Deactivating…" : "Reactivating…"}
                         confirm={p.active ? `Deactivate ${p.full_name}? They will not be able to sign in until the account is reactivated.` : undefined}
                       >
@@ -134,7 +134,7 @@ export default async function AccountsPage(props: PageProps) {
                         <Button
                           variant="secondary"
                           pendingText="Saving…"
-                          className="whitespace-nowrap !min-h-7 !px-2 !py-0.5 !text-xs"
+                          className="whitespace-nowrap min-h-11 sm:!min-h-7 !px-2 !py-0.5 !text-xs"
                           confirm={onList.has(p.student_id) ? `Remove ${p.full_name} from the ${term.name} practicum list? They can't open the practicum pages until you add them back. Their records are kept.` : undefined}
                         >
                           {onList.has(p.student_id) ? "Remove from list" : "Add to list"}
@@ -144,8 +144,8 @@ export default async function AccountsPage(props: PageProps) {
                     </div>
                     <div className="flex flex-wrap gap-x-4 gap-y-1 empty:hidden">
                     <details>
-                      <summary className="cursor-pointer text-xs font-semibold text-info">Edit details</summary>
-                      <form action={updateAccount} className="mt-2 grid w-72 gap-2">
+                      <summary className="cursor-pointer text-xs font-semibold text-action">Edit details</summary>
+                      <form action={updateAccount} className="mt-2 grid w-full max-w-72 gap-2">
                         <input type="hidden" name="id" value={p.id} />
                         <input type="hidden" name="back" value={back} />
                         <Input aria-label={`Full name of ${p.full_name}`} name="full_name" defaultValue={p.full_name} required maxLength={150} />
@@ -157,7 +157,7 @@ export default async function AccountsPage(props: PageProps) {
                     </details>
                     {isAdmin && (p.role === "student" || p.role === "faculty" || p.role === "coordinator") && (
                       <details>
-                        <summary className="cursor-pointer text-xs font-semibold text-info">Change program</summary>
+                        <summary className="cursor-pointer text-xs font-semibold text-action">Change program</summary>
                         <form action={changeProgram} className="mt-2 flex flex-wrap gap-2">
                           <input type="hidden" name="id" value={p.id} />
                           <input type="hidden" name="back" value={back} />
@@ -187,7 +187,7 @@ export default async function AccountsPage(props: PageProps) {
                     )}
                     {passwords && signedIn.has(p.id) && p.role !== "hte" && (
                     <details>
-                      <summary className="cursor-pointer text-xs font-semibold text-info">Reset password (test accounts)</summary>
+                      <summary className="cursor-pointer text-xs font-semibold text-action">Reset password (test accounts)</summary>
                       <form action={resetPassword} className="mt-2 flex gap-2">
                         <input type="hidden" name="id" value={p.id} />
                         <input type="hidden" name="back" value={back} />

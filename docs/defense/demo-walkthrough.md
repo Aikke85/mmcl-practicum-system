@@ -40,11 +40,11 @@ Hand-over: "Gabriel Tan, BSIT, is now deployed at Bayside Cloud Works."
 | 2.1 | Maria | Assign advisers: the company map | Pins colored by adviser, gray when unassigned, split colors where advisers share a company; assign from a pin | DUR-3, MAP-5, MAP-6 |
 | 2.2 | Student **Gabriel Tan** (`2099demo.gabriel@…`) | Time & Journal | Approved hours; one day rejected with the supervisor's reason | DUR-6, DUR-7 |
 | 2.3 | Gabriel | Log today's day; upload a document (blank PDF) | Day shows Pending; document shows Submitted | DUR-6, DUR-4 · **WRITE** |
-| 2.4 | Supervisor **Lorna Bautista** (`demo.lorna@example.com`, Bayside) | My trainees → Gabriel: approve the new day; record attendance; approve the latest journal | Day Approved and hours go up for Gabriel; attendance saved | DUR-7, DUR-8 · **WRITE** |
-| 2.5 | Lorna | Announcements: post to Gabriel only | Gabriel sees it, Hannah does not | DUR-22 · **WRITE** |
+| 2.4 | Supervisor **Lorna Bautista** (`demo.lorna@example.com`, Bayside) | Sign in via "Company supervisor? Sign in here" (`/login/supervisor`); My trainees → Gabriel: approve the new day; mark a logged day as Late (not Absent on today's date, so hours stay); approve the latest journal | Day Approved and hours go up for Gabriel; attendance saved | DUR-7, DUR-8 · **WRITE** |
+| 2.5 | Lorna | Announcements: post to Gabriel only | Gabriel sees it under his header bell (Updates); Hannah does not | DUR-22 · **WRITE** |
 | 2.6 | Adviser **Teresa Santiago** (`2099demo.teresa@…`, BSIT) | My students (section column); open Gabriel; acknowledge the journal | Journal Acknowledged | DUR-9, DUR-21, DUR-8 · **WRITE** |
 | 2.7 | Teresa | Visits: map, then log a visit to Bayside with the blank PDF as proof; open the proof | Before: Bayside's pin is orange "Partly visited" and the list says "Not yet visited: Gabriel Tan (demo) at Bayside Cloud Works"; after saving, Bayside shows Visited and that line is gone; the proof opens as a PDF (decrypted) | DUR-10, MAP-4, SEC-1 · **WRITE** |
-| 2.8 | Teresa | Forms | Adviser forms and student forms kept apart; the adviser part is empty. Say: "The coordinator uploads the adviser forms here; none are set for the demo." | DUR-20 |
+| 2.8 | Teresa | Forms | Adviser forms and student forms kept apart; the adviser part is empty. Say: "The administrator uploads the adviser forms here; none are set for the demo." | DUR-20 |
 | 2.9 | Maria | Requirements queue: open Gabriel's document, approve it | Opens as PDF; status Approved | DUR-4, SEC-1 · **WRITE** |
 | 2.10 | Maria | Announcements to the program | Students of BSIT see it | DUR-13 · **WRITE** |
 
@@ -57,8 +57,8 @@ Hand-over: "Tricia Soriano, BMMA, finished her 480 hours at San Pedro Pixel Stud
 | 3.2 | Maria | Rachel's detail; class grade sheet; CSV | Supervisor evaluation, adviser P, documents, presentation, final grade | POST-3, POST-4, POST-5 |
 | 3.3 | Maria | SIP report: view, then print preview by eye | Every column on landscape A4 (**unverified item 3**) | POST-7 |
 | 3.4 | Maria | Reports: HTE feedback, summary, adviser visits, honoraria | Each table filled from the demo data | POST-9, DUR-19 |
-| 3.5 | OSPGE (`2099oospge@…`) | MOA list | Silang expiring 2026-12-28, Tagaytay expired | DUR-14 |
-| 3.6 | OSPGE | Company ratings, print Carmona Robotics | Lowest rating (3.42 / 5), Ulysses' comment, "6 yes · 1 no" across visits (each adviser's latest mark is yes) | POST-8, POST-10 |
+| 3.5 | OSPGE (`2099oospge@…`) | Memorandum of Agreement | Silang expiring 2027-02-01, Tagaytay expired | DUR-14 |
+| 3.6 | OSPGE | Company ratings; Print (scroll to Carmona Robotics) | Lowest rating (3.42 / 5), Ulysses' comment, "6 yes · 1 no" across visits (each adviser's latest mark is yes); print view puts one company per page | POST-8, POST-10 |
 
 ## Act 4 · Next term and the rules around it (about 2 min)
 
@@ -72,7 +72,7 @@ Hand-over: "Tricia Soriano, BMMA, finished her 480 hours at San Pedro Pixel Stud
 Not shown live (say it, point to the proof): SEC-1 tamper detection (`npm test` encryption tests), SEC-3 deny-by-default (migration 007), PLT-1 every page at phone width (`a11y.spec.ts`).
 
 ## After the dry run
-- Light reset (keeps the letter numbers in order, F11): put Dominic's letter from step 1.9 back to requested (no reference number) and set the 2026 endorsement counter back to 25, so the next live letter is again END-2026-0026; delete the visit Teresa logged in step 2.7 (F7). Undo the other WRITE steps the same way.
+- Light reset (keeps the letter numbers in order, F11): put Dominic's letter from step 1.9 back to requested (no reference number) and set the 2026 endorsement counter back to 25, so the next live letter is again END-2026-0026; delete the visit Teresa logged in step 2.7 (F7). Undo the other WRITE steps the same way (including Gabriel's new DTR, attendance mark, and journal approval/acknowledgement from steps 2.3, 2.4, and 2.6).
 - Full reset: `npm run backup`, then `npm run demo-data -- --remove`, then `npm run demo-data -- --apply`. The new demo letters then continue after the counter, so the numbers no longer follow the issue dates; renumber them with the SQL in `docs/changes/2026-12-08-f3-seed-fixes.md` (F11).
 - Findings go below; fixes only on aike's OK.
 

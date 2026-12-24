@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
 import { Button, Empty, Field, Flash, Input, Select, Table, Td, Textarea } from "@/components/ui/Form";
@@ -164,7 +165,13 @@ export default async function CoordinatorPostingsPage(props: PageProps) {
         )}
       </Card>
       <Card title="New posting">
-        {companies.length === 0 ? <Empty>Add a company first.</Empty> : <PostingForm companies={companies} programs={programs} me={me} />}
+        {companies.length === 0 ? (
+          <Empty>
+            Add a company on <Link href="/coordinator/companies" className="font-medium text-action hover:underline">Companies</Link> first.
+          </Empty>
+        ) : (
+          <PostingForm companies={companies} programs={programs} me={me} />
+        )}
       </Card>
     </>
   );

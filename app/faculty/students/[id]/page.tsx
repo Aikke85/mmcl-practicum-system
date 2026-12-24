@@ -32,9 +32,8 @@ function weekStatus(j: Journal, hasSupervisor: boolean): { label: string; tone: 
 export default async function FacultyStudentPage(props: PageProps & { params: Promise<{ id: string }> }) {
   const [params, searchParams] = await Promise.all([props.params, props.searchParams]);
   const me = await requireRole("faculty");
-  const b = await loadPlacementBundle(params.id);
+  const [b, criteria] = await Promise.all([loadPlacementBundle(params.id), listCriteria()]);
   if (!b || !me.adviser_id || b.placement.adviser_id !== me.adviser_id) notFound();
-  const criteria = await listCriteria();
 
   const hasSupervisor = Boolean(b.placement.supervisor_id);
   const placed = Boolean(b.company);

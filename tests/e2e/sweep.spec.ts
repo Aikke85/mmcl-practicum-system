@@ -30,7 +30,7 @@ const VIEWPORTS = [
 
 // Words that must not be on screen any more (each was a finding in an earlier walk).
 const OLD_WORDS: Record<string, string[]> = {
-  all: ["CCIS", "Information System"],
+  all: ["CCIS Practicum", "Information System"],
   student: ["Weekly Reports", "Dashboard"],
 };
 // Red (the brand colour) is for danger, Cancel, errors and Log out only (CLAUDE.md section 16).

@@ -54,7 +54,7 @@ export function PracticumMap({
               type="button"
               aria-pressed={v.key === view.key}
               onClick={() => setActive(v.key)}
-              className={`rounded-md px-3 py-1.5 text-sm font-medium ${v.key === view.key ? "bg-navy text-white" : "text-ink hover:bg-surface"}`}
+              className={`rounded-md px-3 py-1.5 text-sm font-medium ${v.key === view.key ? "bg-action text-white" : "text-ink hover:bg-surface"}`}
             >
               {v.label}
             </button>
@@ -85,7 +85,7 @@ export function PracticumMap({
         </div>
       )}
 
-      {unlocated.length > 0 && (
+      {first && unlocated.length > 0 && (
         <p className="text-xs text-muted">
           {unlocated.length} compan{unlocated.length === 1 ? "y has" : "ies have"} no location yet: {unlocated.join(", ")}
         </p>
@@ -95,7 +95,7 @@ export function PracticumMap({
         <ul className="grid gap-2 sm:grid-cols-2" aria-label="Companies on the map">
           {view.pins.map((p) => (
             <li key={p.companyId} className="flex items-center gap-2 text-xs">
-              <PinIcon size={12} aria-hidden className="shrink-0 text-brand" />
+              <PinIcon size={12} aria-hidden className="shrink-0 text-action" />
               {p.href ? (
                 <a href={p.href} className="font-medium text-action hover:underline">
                   {p.name}

@@ -24,7 +24,17 @@ export default async function CoordinatorSectionsPage(props: PageProps) {
     return (
       <Card title="Sections">
         <Flash searchParams={searchParams} />
-        <Empty>No current term yet. The administrator sets one in Settings; sections belong to a term.</Empty>
+        <Empty>
+          No current term yet.{" "}
+          {isAdmin ? (
+            <Link href="/coordinator/settings" className="font-medium text-action hover:underline">
+              Set one in Settings
+            </Link>
+          ) : (
+            "The administrator sets one in Settings"
+          )}
+          ; sections belong to a term.
+        </Empty>
       </Card>
     );
   }
@@ -42,7 +52,7 @@ export default async function CoordinatorSectionsPage(props: PageProps) {
         <Flash searchParams={searchParams} />
         <p className="mb-4 text-sm text-muted">
           Sections group students for this term. Put students in a section from the{" "}
-          <Link href="/coordinator/students" className="font-medium text-navy underline">
+          <Link href="/coordinator/students" className="font-medium text-action underline">
             Students
           </Link>{" "}
           page: tick them, then choose &ldquo;Move selected&rdquo;. A section with students can&apos;t be deleted.
@@ -86,7 +96,7 @@ export default async function CoordinatorSectionsPage(props: PageProps) {
                     <tr key={s.id}>
                       <Td className="font-medium text-ink">{s.name}</Td>
                       <Td>
-                        <Link href={`/coordinator/students?section=${s.id}`} className="text-navy hover:underline">
+                        <Link href={`/coordinator/students?section=${s.id}`} className="text-action hover:underline">
                           {n} student{n === 1 ? "" : "s"}
                         </Link>
                       </Td>
@@ -101,7 +111,7 @@ export default async function CoordinatorSectionsPage(props: PageProps) {
                         {n === 0 ? (
                           <form action={deleteSection}>
                             <input type="hidden" name="section_id" value={s.id} />
-                            <Button variant="secondary" confirm={`Delete section ${s.name}?`} aria-label={`Delete ${s.name}`}>
+                            <Button variant="danger" confirm={`Delete section ${s.name}?`} aria-label={`Delete ${s.name}`}>
                               Delete
                             </Button>
                           </form>

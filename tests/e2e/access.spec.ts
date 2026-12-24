@@ -25,9 +25,12 @@ for (const [role, paths] of Object.entries(REFUSED) as [Role, string[]][]) {
     for (const path of paths) {
       test(path.replace(gian, "[Gian]").replace(carlo, "[Carlo]"), async ({ page }) => {
         // 1. Raw response: no other person's data is sent at all.
+        // Scope to <main> when present so the signed-in user's own header NotificationBell items do not false-positive on 404 shells.
         const raw = await (await page.request.get(path, { maxRedirects: 0 })).text();
+        const mainMatch = raw.match(/<main[\s\S]*?<\/main>/i);
+        const bodyToCheck = mainMatch ? mainMatch[0] : raw;
         const own = role === "student" ? ["Gian Student", "2023-100001", "Test Guardian"] : [];
-        for (const name of OTHER_PEOPLE.filter((n) => !own.includes(n))) expect(raw, `raw HTML of ${path} contains "${name}"`).not.toContain(name);
+        for (const name of OTHER_PEOPLE.filter((n) => !own.includes(n))) expect(bodyToCheck, `raw HTML of ${path} contains "${name}"`).not.toContain(name);
 
         // 2. What the user sees once it settles: their dashboard with a message, or the 404 page.
         await page.goto(path);

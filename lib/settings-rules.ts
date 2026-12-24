@@ -73,7 +73,7 @@ export const SETTINGS_FIELDS = {
     ["source", "Source", 300], ["verification", "Verification", 200],
   ],
   criterion: [["section", "The section", 120], ["label", "The criterion", 300], ["source", "Source", 300]],
-  assessment: [["title", "Assessment title", 200], ["source", "Source of the items", 300]],
+  assessment: [["title", "Assessment title", 200], ["items", "Assessment items", 8000], ["source", "Source of the items", 300]],
 } as const satisfies Record<string, readonly (readonly [string, string, number])[]>;
 
 /** The first Settings field of this form that is over its limit, as a message; null when all fit. */

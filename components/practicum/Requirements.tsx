@@ -10,7 +10,7 @@ import type { Phase, Submission } from "@/lib/types";
 /** "Not specified in the IRR" and similar placeholders say nothing to the reader, so they are left out. */
 const known = (v: string | null | undefined): v is string => Boolean(v) && !/^not (specified|yet known)/i.test(v!.trim());
 
-const TONE = { pending: "amber", approved: "green", rejected: "red" } as const;
+const TONE = { pending: "neutral", approved: "green", rejected: "red" } as const;
 const LABEL = { pending: "Waiting for review", approved: "Approved", rejected: "Returned" } as const;
 
 export function SubmissionStatus({ s }: { s: Submission | null }) {

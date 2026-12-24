@@ -49,7 +49,7 @@ export const STATUSES = Object.keys(STATUS_LABEL) as PlacementStatus[];
 export const STATUS_TONE: Record<PlacementStatus, "neutral" | "blue" | "green" | "amber" | "red" | "navy"> = {
   pending: "neutral",
   endorsed: "blue",
-  deployed: "amber",
+  deployed: "blue",
   completed: "green",
   not_completed: "red",
   withdrawn: "neutral",
@@ -113,7 +113,7 @@ export const ENDORSE_NEXT_BATCH = {
 
 // company supervisor decision on a DTR day or a weekly journal.
 export const REVIEW_STATUS = {
-  pending: ["Waiting for supervisor", "amber"],
+  pending: ["Waiting for supervisor", "neutral"],
   approved: ["Approved", "green"],
   rejected: ["Rejected", "red"],
 } as const;

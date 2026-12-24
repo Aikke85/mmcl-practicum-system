@@ -30,6 +30,8 @@ Sync through GitHub: pull before work, push after. `.env.local` must be identica
 
 ## Database (Supabase project `practicum-dev`)
 
+- **Two projects (aike, 2026-12-21):** `practicum-live` (created 2026-12-20) is the cleaned database; `practicum-dev` is the old one with the demo data. The live site still used `practicum-dev` on 2026-12-21 (its Microsoft sign-in redirects there). Everything below is about `practicum-dev`.
+
 - **The live Vercel site uses this project** (aike, 2026-11-30), the same database as local development and the e2e tests. So a test run (for example `terms.spec.ts`) changes what live users see while it runs. The account also has an older project, "MMCL Practicum Management System" (created 2026-09-13), which the app does not use.
 - 2026-12-07: `20261207121749_adviser_forms` applied with the Supabase MCP (14 migrations; `list_migrations` matches the repo). The same day the data API answered with a Cloudflare 526 error for a few minutes (host `hibernation-pool-ap-southeast-1.supabase.com`), so `npm run backup` failed; it came back without any change on our side. Cause not verified.
 - All 13 migrations in `supabase/migrations/` are applied to it, and the list matches the repo exactly (checked 2026-11-30 with `list_migrations`): 001, 002, 003, 004, 005 to 008 (2026-11-06), `ospge_role` and `stage_templates` (2026-11-10), `20261127053733_sections` (2026-11-27), `20261130012844_pre_practicum_gaps` and `20261130034454_staff_contact_number` (2026-11-30). The last three were applied with the Supabase MCP, and each file is named after its recorded version.

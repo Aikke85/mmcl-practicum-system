@@ -95,7 +95,13 @@ export default async function FacultyAssignmentPage(props: PageProps) {
           Each adviser has a maximum number of advisees on their account (5 unless set otherwise). Going over it only shows a warning; it doesn&apos;t block the assignment.
         </p>
         {advisers.length === 0 ? (
-          <Empty>No practicum adviser accounts yet. Create them in Accounts.</Empty>
+          <Empty>
+            No practicum adviser accounts yet. Create them in{" "}
+            <Link href="/coordinator/accounts" className="font-medium text-action hover:underline">
+              Accounts
+            </Link>
+            .
+          </Empty>
         ) : (
           <Table head={["Adviser", "Load", "Students"]}>
             {advisers.map((a) => {

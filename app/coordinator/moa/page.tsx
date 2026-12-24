@@ -51,10 +51,10 @@ export default async function MoaPage(props: PageProps) {
     <MoaCompanies companies={companies.map((c) => ({ id: c.id, name: c.name }))}>
       <Flash searchParams={searchParams} />
       <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-4">
-        <StatCard label="Active agreements" value={String(all.filter((m) => effectiveStatus(m) === "active").length)} />
-        <StatCard label={`Expiring within ${SOON_DAYS} days`} value={String(all.filter(soon).length)} />
-        <StatCard label="Expired" value={String(all.filter((m) => effectiveStatus(m) === "expired").length)} />
-        <StatCard label="Companies without an agreement" value={String(withoutMoa.length)} />
+        <StatCard label="Active agreements" value={String(all.filter((m) => effectiveStatus(m) === "active").length)} href={listHref(path, { show: "active", q })} />
+        <StatCard label={`Expiring within ${SOON_DAYS} days`} value={String(all.filter(soon).length)} href={listHref(path, { show: "soon", q })} />
+        <StatCard label="Expired" value={String(all.filter((m) => effectiveStatus(m) === "expired").length)} href={listHref(path, { show: "expired", q })} />
+        <StatCard label="Companies without an agreement" value={String(withoutMoa.length)} href="/coordinator/companies" />
       </div>
 
       <Card title="Memoranda of Agreement">
@@ -71,7 +71,7 @@ export default async function MoaPage(props: PageProps) {
               key={key}
               href={listHref(path, { show: key, q })}
               aria-current={filter === key ? "page" : undefined}
-              className={`inline-flex min-h-10 items-center rounded-full px-3 py-1.5 font-semibold ${filter === key ? "bg-navy text-white" : "border border-border bg-white text-ink hover:bg-surface"}`}
+              className={`inline-flex min-h-10 items-center rounded-full px-3 py-1.5 font-semibold ${filter === key ? "bg-action text-white" : "border border-border bg-white text-ink hover:bg-surface"}`}
             >
               {label}
             </Link>
@@ -95,7 +95,7 @@ export default async function MoaPage(props: PageProps) {
                     {agreementEnd(m.expiry_date, status)}
                     {status === "active" && d !== null && <p className={`text-[11px] ${d <= SOON_DAYS ? "text-warn" : "text-muted-light"}`}>{d} days left</p>}
                   </Td>
-                  <Td className="max-w-[200px] break-words text-xs">{m.document_url ?? "—"}</Td>
+                  <Td className="break-words text-xs sm:max-w-[200px]">{m.document_url ?? "—"}</Td>
                   <Td>
                     <MoaEdit moa={m} back={listHref(path, { show: filter === "all" ? undefined : filter, q, page: paged.page })} />
                   </Td>
@@ -111,7 +111,13 @@ export default async function MoaPage(props: PageProps) {
         <p className="mb-4 text-xs text-muted-light">
           A renewal is a new Memorandum of Agreement for the same company; the company directory and student recommendations use the most recently signed one.
         </p>
-        <MoaForm />
+        {companies.length === 0 ? (
+          <Empty>
+            Add a company on <Link href="/coordinator/companies" className="font-medium text-action hover:underline">Companies</Link> first.
+          </Empty>
+        ) : (
+          <MoaForm />
+        )}
       </Card>
     </MoaCompanies>
   );

@@ -6,7 +6,7 @@ import { DEMO, signIn, type Role } from "./helpers";
 const COORDINATOR = [
   "/coordinator", "/coordinator/students", "/coordinator/sections", `/coordinator/students/${DEMO.gian}`, "/coordinator/endorsements", "/coordinator/requirements",
   "/coordinator/grades", "/coordinator/faculty", "/coordinator/partners", "/coordinator/notifications", "/coordinator/export", "/coordinator/reports",
-  "/coordinator/accounts", "/coordinator/checklist", "/coordinator/audit", "/profile", "/faq",
+  "/coordinator/accounts", "/coordinator/access", "/coordinator/checklist", "/coordinator/audit", "/profile", "/faq",
 ];
 const OSPGE = ["/coordinator/moa", "/coordinator/companies", "/coordinator/companies/ratings", "/coordinator/postings", "/profile", "/faq"];
 // Admin: the coordinator menu without Partners and Checklist, plus the OSPGE pages and every Settings tab.

@@ -41,7 +41,7 @@ export function CompanyTable({ stats, back, empty = "No companies yet." }: { sta
           <Td>
             <Pill tone={MOA_TONE[s.company.moa_status]}>{MOA_LABEL[s.company.moa_status]}</Pill>
             {s.company.moa_expires_on && (
-              <p className={`mt-1 text-[11px] ${soon(s.company.moa_expires_on) ? "text-warn" : "text-muted-light"}`}>
+              <p className={`mt-1 text-[11px] ${s.company.moa_status === "active" && soon(s.company.moa_expires_on) ? "text-warn" : "text-muted-light"}`}>
                 {s.company.moa_status === "expired" ? "Expired" : "Expires"} {formatDate(s.company.moa_expires_on)}
               </p>
             )}

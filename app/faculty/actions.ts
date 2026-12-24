@@ -13,19 +13,19 @@ import { todayManila } from "@/lib/time";
 import { isCalendarDate, tooLongProblem } from "@/lib/settings-rules";
 import type { Placement, Profile } from "@/lib/types";
 
-async function adviserPlacement(placementId: string, back: string): Promise<{ me: Profile; placement: Placement; student: Profile }> {
+async function adviserPlacement(placementId: string): Promise<{ me: Profile; placement: Placement; student: Profile }> {
   const me = await requireRole("faculty");
   const placement = await getPlacement(placementId);
-  if (!placement || !me.adviser_id || placement.adviser_id !== me.adviser_id) fail(back, "That student is not assigned to you.");
+  if (!placement || !me.adviser_id || placement.adviser_id !== me.adviser_id) fail("/faculty", "That student is not assigned to you.");
   const student = (await profilesByEntity("student", [placement.student_id])).get(placement.student_id);
-  if (!student) fail(back, "Student record not found.");
+  if (!student) fail("/faculty", "Student record not found.");
   return { me, placement, student };
 }
 
 export async function reviewJournal(form: FormData) {
   const placementId = str(form, "placement_id");
   const back = `/faculty/students/${placementId}`;
-  const { me, placement, student } = await adviserPlacement(placementId, back);
+  const { me, placement, student } = await adviserPlacement(placementId);
   const decision = str(form, "decision");
   const remarks = optional(form, "remarks");
   if (decision !== "acknowledged" && decision !== "returned") fail(back, "Choose acknowledge or return.");
@@ -60,7 +60,7 @@ export async function reviewJournal(form: FormData) {
 export async function logVisit(form: FormData) {
   const placementId = str(form, "placement_id");
   const back = `/faculty/students/${placementId}`;
-  const { me, placement } = await adviserPlacement(placementId, back);
+  const { me, placement } = await adviserPlacement(placementId);
   const visitDate = str(form, "visit_date");
   const mode = str(form, "mode");
   const observations = str(form, "observations");
@@ -114,7 +114,7 @@ export async function logVisit(form: FormData) {
 export async function submitAdviserEvaluation(form: FormData) {
   const placementId = str(form, "placement_id");
   const back = `/faculty/students/${placementId}`;
-  const { me, placement, student } = await adviserPlacement(placementId, back);
+  const { me, placement, student } = await adviserPlacement(placementId);
   if (placement.integrity_failed.includes("adviser_eval")) fail(back, INTEGRITY_REFUSAL);
   const result = str(form, "adviser_eval");
   if (result !== "P" && result !== "F" && result !== "C") fail(back, "Choose Pass, Fail, or Continuing.");

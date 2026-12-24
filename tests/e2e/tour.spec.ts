@@ -16,7 +16,7 @@ const PAGES: Record<Role, string[]> = {
   adviser: ["/faculty", `/faculty/students/${DEMO.gian}`, "/faculty/visits", "/faculty/announcements", "/faculty/forms", "/profile", "/faq"],
   hte: ["/hte", `/hte/trainees/${DEMO.gian}`, "/hte/announcements", "/profile", "/faq"],
   coordinator: ["/coordinator", "/coordinator/students", `/coordinator/students/${DEMO.gian}`, "/coordinator/endorsements", "/coordinator/faculty", "/coordinator/export", "/profile", "/faq"],
-  ospge: ["/coordinator/partners", "/coordinator/postings", "/profile", "/faq"],
+  ospge: ["/coordinator/moa", "/coordinator/companies", "/coordinator/companies/ratings", "/coordinator/postings", "/profile", "/faq"],
   admin: ["/coordinator", "/coordinator/settings", "/profile", "/faq"],
 };
 

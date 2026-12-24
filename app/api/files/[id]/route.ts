@@ -16,6 +16,8 @@ export async function GET(request: NextRequest, props: { params: Promise<{ id: s
   const params = await props.params;
   const me = await getCurrentProfile();
   if (!me) return new NextResponse("Not signed in", { status: 401 });
+  // Company supervisors must not see school documents or adviser visit proofs (DUR-23 dropped, §3a).
+  if (me.role === "hte") return new NextResponse("Forbidden", { status: 403 });
 
   const isVisit = request.nextUrl.searchParams.get("kind") === "visit";
   let file: { placementId: string; path: string | null; hmac: string | null; name: string | null; mime: string | null } | null = null;

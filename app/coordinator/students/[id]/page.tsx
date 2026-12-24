@@ -240,15 +240,17 @@ export default async function CoordinatorStudentPage(props: PageProps & { params
             <Field
               label="Final grade"
               hint={
-                gradeLocked
-                  ? p.final_grade
-                    ? "Locked until every document is approved. You can only clear the existing grade."
-                    : "Locked until every document is approved."
-                  : "Encoded by the program's coordinator. The grading scale is not confirmed yet."
+                me.role !== "coordinator" || !me.coordinator_id
+                  ? "Encoded by the program's coordinator. Administrators can view it here but not change it."
+                  : gradeLocked
+                    ? p.final_grade
+                      ? "Locked until every document is approved. You can only clear the existing grade."
+                      : "Locked until every document is approved."
+                    : "Encoded by the program's coordinator. The grading scale is not confirmed yet."
               }
             >
               {/* With no grade yet there is nothing to clear, so the field is disabled while locked. */}
-              <Input name="final_grade" defaultValue={p.final_grade ?? ""} maxLength={20} disabled={gradeLocked && !p.final_grade} />
+              <Input name="final_grade" defaultValue={p.final_grade ?? ""} maxLength={20} disabled={me.role !== "coordinator" || !me.coordinator_id || (gradeLocked && !p.final_grade)} />
             </Field>
             {gradeLocked && (
               <div className="rounded-lg bg-surface p-3 text-sm text-ink md:col-span-3">

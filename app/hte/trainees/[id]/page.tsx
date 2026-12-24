@@ -41,7 +41,7 @@ export default async function TraineePage(props: PageProps & { params: Promise<{
   const [params, searchParams] = await Promise.all([props.params, props.searchParams]);
   const me = await requireRole("hte");
   const b = await loadPlacementBundle(params.id);
-  if (!b || !me.rep_id || b.placement.supervisor_id !== me.rep_id) notFound();
+  if (!b || !me.rep_id || b.placement.supervisor_id !== me.rep_id || b.placement.status === "withdrawn") notFound();
   const criteria = await listCriteria("performance", true);
   const existing = b.evaluations.find((e) => e.kind === "performance") ?? null;
 

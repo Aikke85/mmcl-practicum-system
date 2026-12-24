@@ -33,7 +33,7 @@ export function Pagination({ paged, path, params = {}, label, noun }: { paged: P
                   …
                 </span>
               ) : n === page ? (
-                <span key={n} aria-current="page" className={`${BOX} border-navy bg-navy text-white`}>
+                <span key={n} aria-current="page" className={`${BOX} border-action bg-action text-white`}>
                   {n}
                 </span>
               ) : (

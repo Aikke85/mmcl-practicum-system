@@ -1014,8 +1014,14 @@ export async function saveDepartment(form: FormData) {
   const { data: others } = await db().from("department").select("department_id, code");
   if (taken(row.code, (others ?? []).map((d) => ({ id: d.department_id as string, value: d.code as string })), id))
     fail(back, `A department with the code ${row.code} already exists. Edit that one instead.`);
-  const { error } = id ? await db().from("department").update(row).eq("department_id", id) : await db().from("department").insert(row);
-  if (error) fail(back, error.message);
+  if (id) {
+    const { data, error } = await db().from("department").update(row).eq("department_id", id).select("department_id").maybeSingle();
+    if (error) fail(back, error.message);
+    if (!data) fail(back, "That department was not found.");
+  } else {
+    const { error } = await db().from("department").insert(row);
+    if (error) fail(back, error.message);
+  }
   await audit(me, id ? "department.update" : "department.create", "department", id, row);
   done(back, `${row.code} saved.`);
 }
@@ -1051,8 +1057,14 @@ export async function saveProgram(form: FormData) {
   // Ad2: one program per code (case and spaces ignored).
   if (taken(row.code, (others ?? []).map((p) => ({ id: p.program_id as string, value: p.code as string })), id))
     fail(back, `A program with the code ${row.code} already exists. Edit that one instead.`);
-  const { error } = id ? await db().from("program").update(row).eq("program_id", id) : await db().from("program").insert(row);
-  if (error) fail(back, error.message);
+  if (id) {
+    const { data, error } = await db().from("program").update(row).eq("program_id", id).select("program_id").maybeSingle();
+    if (error) fail(back, error.message);
+    if (!data) fail(back, "That program was not found.");
+  } else {
+    const { error } = await db().from("program").insert(row);
+    if (error) fail(back, error.message);
+  }
   await audit(me, id ? "program.update" : "program.create", "program", id, row);
   done(back, `${row.code} saved.`);
 }
@@ -1089,6 +1101,9 @@ export async function saveTerm(form: FormData) {
 export async function setCurrentTerm(form: FormData) {
   const me = await requireRole("admin");
   const id = str(form, "id");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    fail("/coordinator/settings", "Choose a valid term.");
+  }
   // Both updates run in one database transaction, so there is always exactly one current term.
   const { error } = await db().rpc("set_current_term", { p_term_id: id });
   if (error) fail("/coordinator/settings", `Could not change the current term: ${error.message}`);
@@ -1140,8 +1155,14 @@ export async function saveStage(form: FormData) {
     const { data: program } = await db().from("program").select("program_id").eq("program_id", programId).maybeSingle();
     if (!program) fail(back, "Choose a program from the list.");
   }
-  const { error } = id ? await db().from("pre_deployment_stage").update(row).eq("stage_id", id) : await db().from("pre_deployment_stage").insert(row);
-  if (error) fail(back, error.message);
+  if (id) {
+    const { data, error } = await db().from("pre_deployment_stage").update(row).eq("stage_id", id).select("stage_id").maybeSingle();
+    if (error) fail(back, error.message);
+    if (!data) fail(back, "That checklist item was not found.");
+  } else {
+    const { error } = await db().from("pre_deployment_stage").insert(row);
+    if (error) fail(back, error.message);
+  }
   await audit(me, id ? "stage.update" : "stage.create", "pre_deployment_stage", id, { title: row.stage_name });
   done(back, "Checklist item saved.");
 }
@@ -1159,8 +1180,14 @@ export async function saveCriterion(form: FormData) {
   if (longCriterion) fail(back, longCriterion);
   const orderProblem = wholeNumberProblem(num(form, "sort"), "Sort order", 0, 9999); // Ad3
   if (orderProblem) fail(back, orderProblem);
-  const { error } = id ? await db().from("evaluation_criterion").update(row).eq("criterion_id", id) : await db().from("evaluation_criterion").insert(row);
-  if (error) fail(back, error.message);
+  if (id) {
+    const { data, error } = await db().from("evaluation_criterion").update(row).eq("criterion_id", id).select("criterion_id").maybeSingle();
+    if (error) fail(back, error.message);
+    if (!data) fail(back, "That criterion was not found.");
+  } else {
+    const { error } = await db().from("evaluation_criterion").insert(row);
+    if (error) fail(back, error.message);
+  }
   await audit(me, id ? "criterion.update" : "criterion.create", "evaluation_criterion", id, { label: row.label });
   done(back, "Criterion saved.");
 }
@@ -1463,14 +1490,15 @@ export async function decideAccessRequest(form: FormData) {
     });
     if (error) fail(back, `Could not approve: ${error}`);
   }
-  check(
-    await db()
-      .from("access_request")
-      .update({ status: approve ? "approved" : "rejected", reason: approve ? null : reason, decided_by: me.id, decided_at: new Date().toISOString() })
-      .eq("request_id", id)
-      .eq("status", "pending"),
-    back,
-  );
+  const { data: decided, error: decideError } = await db()
+    .from("access_request")
+    .update({ status: approve ? "approved" : "rejected", reason: approve ? null : reason, decided_by: me.id, decided_at: new Date().toISOString() })
+    .eq("request_id", id)
+    .eq("status", "pending")
+    .select("request_id")
+    .maybeSingle();
+  if (decideError) fail(back, decideError.message);
+  if (!decided) fail(back, "That request was already decided.");
   await audit(me, approve ? "access.request_approved" : "access.request_rejected", "access_request", id, { email: request.email, reason: approve ? null : reason });
   done(back, approve ? `${request.name} can now use the system. They check their details on their next sign-in.` : "Rejected. The student sees your reason.");
 }
@@ -1601,16 +1629,30 @@ export async function saveStudentList(_prev: ListState, form: FormData): Promise
     } else if ((r.verdict === "updated" || r.verdict === "unchanged") && r.existing) {
       const e = r.existing;
       if (r.verdict === "updated") {
-        if (e.name !== r.name) await db().from("users").update({ name: r.name, updated_at: new Date().toISOString() }).eq("user_id", e.user_id);
-        if (r.yearLevel !== null && e.year_level !== r.yearLevel) await db().from("student").update({ year_level: r.yearLevel }).eq("student_id", e.student_id);
-        if (!e.listed) await db().from("student_term").upsert({ student_id: e.student_id, term_id: termId, added_by: me.id, added_at: new Date().toISOString(), upload_id: upload.upload_id, removed_at: null, removed_by: null });
-        updated += 1;
+        let rowProblem: string | null = null;
+        if (e.name !== r.name) {
+          const { error: uErr } = await db().from("users").update({ name: r.name, updated_at: new Date().toISOString() }).eq("user_id", e.user_id);
+          if (uErr) rowProblem = uErr.message;
+        }
+        if (!rowProblem && r.yearLevel !== null && e.year_level !== r.yearLevel) {
+          const { error: sErr } = await db().from("student").update({ year_level: r.yearLevel }).eq("student_id", e.student_id);
+          if (sErr) rowProblem = sErr.message;
+        }
+        if (!rowProblem && !e.listed) {
+          const { error: tErr } = await db().from("student_term").upsert({ student_id: e.student_id, term_id: termId, added_by: me.id, added_at: new Date().toISOString(), upload_id: upload.upload_id, removed_at: null, removed_by: null });
+          if (tErr) rowProblem = tErr.message;
+        }
+        if (rowProblem) problems.push(`Line ${r.line}: ${rowProblem}`);
+        else updated += 1;
       }
       const sectionId = r.row.section ? sectionIds.get(`${r.programId}:${r.row.section.toLowerCase()}`) : null;
       if (sectionId) {
         const profile = await getProfile(e.user_id);
         const placement = profile ? await ensureCurrentPlacement(profile) : null;
-        if (placement) await db().from("placement").update({ section_id: sectionId }).eq("placement_id", placement.id);
+        if (placement) {
+          const { error: pErr } = await db().from("placement").update({ section_id: sectionId }).eq("placement_id", placement.id);
+          if (pErr) problems.push(`Line ${r.line}: ${pErr.message}`);
+        }
       }
     }
   }

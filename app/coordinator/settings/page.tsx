@@ -181,7 +181,8 @@ export default async function SettingsPage(props: PageProps) {
   // Settings hold the school's mandates, so only an administrator opens them (owner decision 2026-11-10).
   const me = await requireRole("admin");
   const isAdmin = me.role === "admin";
-  const tab = (searchParams?.tab ?? "programs") as keyof typeof TABS;
+  const rawTab = searchParams?.tab ?? "programs";
+  const tab = (rawTab in TABS ? rawTab : "programs") as keyof typeof TABS;
   const [programs, terms, stages, criteria, { data: deptRows }, adviserForms] = await Promise.all([
     listPrograms(),
     listTerms(),
@@ -209,7 +210,7 @@ export default async function SettingsPage(props: PageProps) {
             key={k}
             href={`/coordinator/settings?tab=${k}`}
             aria-current={tab === k ? "page" : undefined}
-            className={`inline-flex min-h-10 items-center rounded-full px-4 py-1.5 text-xs font-semibold ${tab === k ? "bg-navy text-white" : "border border-border bg-white text-ink hover:bg-surface"}`}
+            className={`inline-flex min-h-10 items-center rounded-full px-4 py-1.5 text-xs font-semibold ${tab === k ? "bg-action text-white" : "border border-border bg-white text-ink hover:bg-surface"}`}
           >
             {v}
           </Link>
@@ -369,7 +370,7 @@ export default async function SettingsPage(props: PageProps) {
                         </a>
                         <form action={removeStageTemplate}>
                           <input type="hidden" name="stage_id" value={s.id} />
-                          <Button variant="secondary" pendingText="Removing…" confirm="Remove this form? Coordinators will no longer be able to download it." className="min-h-11 sm:!min-h-9 !px-3 !py-1 text-xs">
+                          <Button variant="danger" pendingText="Removing…" confirm="Remove this form? Coordinators will no longer be able to download it." className="min-h-11 sm:!min-h-9 !px-3 !py-1 text-xs">
                             Remove
                           </Button>
                         </form>
@@ -420,7 +421,7 @@ export default async function SettingsPage(props: PageProps) {
                   </div>
                   <form action={removeAdviserForm}>
                     <input type="hidden" name="form_id" value={f.id} />
-                    <Button variant="secondary" pendingText="Removing…" confirm="Remove this adviser form? Advisers will no longer be able to download it." className="min-h-11 sm:!min-h-9 !px-3 !py-1 text-xs" aria-label={`Remove ${f.name}`}>
+                    <Button variant="danger" pendingText="Removing…" confirm="Remove this adviser form? Advisers will no longer be able to download it." className="min-h-11 sm:!min-h-9 !px-3 !py-1 text-xs" aria-label={`Remove ${f.name}`}>
                       Remove
                     </Button>
                   </form>
@@ -466,15 +467,33 @@ export default async function SettingsPage(props: PageProps) {
               isAdmin ? (
                 <form key={c.id} action={saveCriterion} className="grid gap-2 rounded-lg border border-border p-2 md:grid-cols-[130px_160px_1fr_70px_1fr_110px_auto]">
                   <input type="hidden" name="id" value={c.id} />
-                  <Select aria-label="Criterion type" name="kind" defaultValue={c.kind}>
-                    <option value="performance">Performance</option>
-                    <option value="host">Host</option>
-                  </Select>
-                  <Input aria-label="Section" name="section" defaultValue={c.section ?? ""} placeholder="Section (optional)" maxLength={120} />
-                  <Input aria-label="Criterion" name="label" defaultValue={c.label} required maxLength={300} />
-                  <Input aria-label="Sort order" type="number" name="sort" defaultValue={c.sort} />
-                  <Input aria-label="Source" name="source" defaultValue={c.source ?? ""} placeholder="Source" maxLength={300} />
-                  <ActiveSelect value={c.active} />
+                  <div className="space-y-1">
+                    <span className="block text-[11px] font-medium text-muted md:hidden">Type</span>
+                    <Select aria-label="Criterion type" name="kind" defaultValue={c.kind}>
+                      <option value="performance">Performance</option>
+                      <option value="host">Host</option>
+                    </Select>
+                  </div>
+                  <div className="space-y-1">
+                    <span className="block text-[11px] font-medium text-muted md:hidden">Section</span>
+                    <Input aria-label="Section" name="section" defaultValue={c.section ?? ""} placeholder="Section (optional)" maxLength={120} />
+                  </div>
+                  <div className="space-y-1">
+                    <span className="block text-[11px] font-medium text-muted md:hidden">Criterion</span>
+                    <Input aria-label="Criterion" name="label" defaultValue={c.label} required maxLength={300} />
+                  </div>
+                  <div className="space-y-1">
+                    <span className="block text-[11px] font-medium text-muted md:hidden">Sort order</span>
+                    <Input aria-label="Sort order" type="number" name="sort" defaultValue={c.sort} />
+                  </div>
+                  <div className="space-y-1">
+                    <span className="block text-[11px] font-medium text-muted md:hidden">Source</span>
+                    <Input aria-label="Source" name="source" defaultValue={c.source ?? ""} placeholder="Source" maxLength={300} />
+                  </div>
+                  <div className="space-y-1">
+                    <span className="block text-[11px] font-medium text-muted md:hidden">Status</span>
+                    <ActiveSelect value={c.active} />
+                  </div>
                   <Button variant="secondary">Save</Button>
                 </form>
               ) : (
@@ -525,6 +544,7 @@ export default async function SettingsPage(props: PageProps) {
                     aria-label="Assessment items, one per line"
                     name="items"
                     rows={10}
+                    maxLength={8000}
                     defaultValue={(assessment?.items ?? []).map((i) => `${i.cluster}: ${i.prompt}`).join("\n")}
                     placeholder={"software: I can build a working application from a written requirement."}
                   />

@@ -13,13 +13,15 @@ import type { FormState } from "@/lib/form-state";
 import { validate } from "@/lib/validate";
 import { supervisorDayReviewSchema, supervisorReviewSchema } from "@/lib/schemas";
 
-async function supervisorPlacement(placementId: string, back: string): Promise<{ me: Profile; placement: Placement; student: Profile; adviserUserId: string | null }> {
+async function supervisorPlacement(placementId: string): Promise<{ me: Profile; placement: Placement; student: Profile; adviserUserId: string | null }> {
   const me = await requireRole("hte");
   const placement = await getPlacement(placementId);
-  if (!placement || !me.rep_id || placement.supervisor_id !== me.rep_id) fail(back, "That trainee is not assigned to you.");
+  if (!placement || !me.rep_id || placement.supervisor_id !== me.rep_id || placement.status === "withdrawn") {
+    fail("/hte", "That trainee is not assigned to you.");
+  }
   const [students, advisers] = await Promise.all([profilesByEntity("student", [placement.student_id]), profilesByEntity("faculty", [placement.adviser_id])]);
   const student = students.get(placement.student_id);
-  if (!student) fail(back, "Trainee record not found.");
+  if (!student) fail("/hte", "Trainee record not found.");
   return { me, placement, student, adviserUserId: advisers.get(placement.adviser_id ?? "")?.id ?? null };
 }
 
@@ -51,7 +53,7 @@ export async function postTraineeAnnouncement(form: FormData) {
 }
 
 export async function confirmAcceptance(form: FormData) {
-  const { me, placement, student, adviserUserId } = await supervisorPlacement(str(form, "placement_id"), "/hte");
+  const { me, placement, student, adviserUserId } = await supervisorPlacement(str(form, "placement_id"));
   check(await db().from("placement").update({ acceptance_confirmed_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("placement_id", placement.id), "/hte");
   await audit(me, "placement.acceptance_confirmed", "placement", placement.id);
   // Supervisor walk H3 (2026-12-10): name the company, speak to the student directly, and link each role to the student.
@@ -65,7 +67,7 @@ export async function confirmAcceptance(form: FormData) {
 export async function verifyTimeRecords(form: FormData) {
   const placementId = str(form, "placement_id");
   const back = `/hte/trainees/${placementId}`;
-  const { me, placement } = await supervisorPlacement(placementId, back);
+  const { me, placement } = await supervisorPlacement(placementId);
   const ids = form.getAll("dtr_id").map(String).filter(Boolean);
   const undo = str(form, "undo") === "1";
   if (!ids.length) fail(back, "Select at least one day.");
@@ -89,7 +91,7 @@ export async function verifyTimeRecords(form: FormData) {
 export async function reviewTimeRecord(form: FormData) {
   const placementId = str(form, "placement_id");
   const back = `/hte/trainees/${placementId}`;
-  const { me, placement, student } = await supervisorPlacement(placementId, back);
+  const { me, placement, student } = await supervisorPlacement(placementId);
   const id = str(form, "dtr_id");
   const decision = str(form, "decision");
   if (decision !== "approved" && decision !== "rejected" && decision !== "pending") fail(back, "Choose approve or reject.");
@@ -127,7 +129,7 @@ export async function reviewTimeRecord(form: FormData) {
 export async function recordAttendance(form: FormData) {
   const placementId = str(form, "placement_id");
   const back = `/hte/trainees/${placementId}`;
-  const { me, placement, student } = await supervisorPlacement(placementId, back);
+  const { me, placement, student } = await supervisorPlacement(placementId);
   const date = str(form, "date");
   const attendance = str(form, "attendance");
   const note = optional(form, "note");
@@ -185,13 +187,15 @@ export async function recordAttendance(form: FormData) {
 export async function verifyJournal(form: FormData) {
   const placementId = str(form, "placement_id");
   const back = `/hte/trainees/${placementId}`;
-  const { me, placement, student, adviserUserId } = await supervisorPlacement(placementId, back);
+  const { me, placement, student, adviserUserId } = await supervisorPlacement(placementId);
   const id = str(form, "journal_id");
   const decision = str(form, "undo") === "1" ? "pending" : str(form, "decision") || "approved";
   if (!["approved", "rejected", "pending"].includes(decision)) fail(back, "Choose approve or reject.");
   const reason = decision === "pending" ? null : optional(form, "reason");
   // Owner decision C1 (2026-11-16): a rejection must say why.
   if (decision === "rejected" && !reason) fail(back, "Give a reason for rejecting this journal, so the student knows what to fix.");
+  const longReason = tooLongProblem([["The reason", reason, 500]]);
+  if (longReason) fail(back, longReason);
   const { data: journal } = await db().from("daily_journal").select("status, week_date").eq("journal_id", id).eq("placement_id", placement.id).maybeSingle();
   if (!journal) fail(back, "Journal not found.");
   if (journal.status === "acknowledged") fail(back, "The adviser already acknowledged this week, so it can't be changed here. Contact the adviser.");
@@ -240,7 +244,7 @@ export async function reviewJournalForm(_prev: FormState, form: FormData): Promi
 export async function submitPerformanceEvaluation(form: FormData) {
   const placementId = str(form, "placement_id");
   const back = `/hte/trainees/${placementId}`;
-  const { me, placement, student, adviserUserId } = await supervisorPlacement(placementId, back);
+  const { me, placement, student, adviserUserId } = await supervisorPlacement(placementId);
   const criteria = await listCriteria("performance", true);
   const ratings: Record<string, number> = {};
   for (const c of criteria) {
@@ -254,9 +258,11 @@ export async function submitPerformanceEvaluation(form: FormData) {
   if ((optional(form, "comments") ?? "").length > 4000) fail(back, "Comments must be 4,000 characters or fewer.");
   const result_enc = sealRecord("performance_evaluation.result_enc", placement.id, { ratings, score: average, remarks: optional(form, "comments") });
   const row = { placement_id: placement.id, rep_id: me.rep_id, result_enc, ratings: null, score: null, remarks: null, date_rated: todayManila() };
-  const { data: existing, error: readError } = await db().from("performance_evaluation").select("eval_id, result_enc").eq("placement_id", placement.id).maybeSingle();
+  const { data: existing, error: readError } = await db().from("performance_evaluation").select("eval_id, result_enc, score").eq("placement_id", placement.id).maybeSingle();
   if (readError) fail(back, readError.message);
-  if (existing && openRecord("performance_evaluation.result_enc", placement.id, existing.result_enc).failed) fail(back, INTEGRITY_REFUSAL);
+  if (existing && (openRecord("performance_evaluation.result_enc", placement.id, existing.result_enc).failed || ((existing.result_enc ?? null) === null && (existing.score ?? null) === null))) {
+    fail(back, INTEGRITY_REFUSAL);
+  }
   const { error } = existing
     ? await db().from("performance_evaluation").update(row).eq("eval_id", existing.eval_id)
     : await db().from("performance_evaluation").insert(row);

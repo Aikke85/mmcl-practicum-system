@@ -276,7 +276,7 @@ export function mapPlacement(r: Row, grade?: Row): Placement {
   const integrity_failed: Placement["integrity_failed"] = [];
   if (g.failed) integrity_failed.push("grade");
   if (presentation.failed) integrity_failed.push("presentation");
-  if (adviser.failed) integrity_failed.push("adviser_eval");
+  if (adviser.failed || ((r.adviser_eval_enc ?? null) === null && (r.adviser_eval ?? null) === null && r.adviser_eval_at != null)) integrity_failed.push("adviser_eval");
   return {
     id: r.placement_id,
     student_id: r.student_id,

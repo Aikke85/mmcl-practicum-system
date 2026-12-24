@@ -89,7 +89,18 @@ export default async function AuditPage(props: PageProps) {
         <Button variant="secondary">Filter</Button>
       </form>
       {(data ?? []).length === 0 ? (
-        <Empty>No entries.</Empty>
+        <Empty>
+          {q || logins ? (
+            <>
+              No entries match this filter.{" "}
+              <Link href="/coordinator/audit" className="font-medium text-action hover:underline">
+                Clear filters
+              </Link>
+            </>
+          ) : (
+            "No entries."
+          )}
+        </Empty>
       ) : (
         <>
           <Table label="Audit log entries" head={["When", "Who", "Action", "Record", "Details"]}>
