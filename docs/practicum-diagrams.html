@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CCIS Practicum System - ERD, DFD, Use Case</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 24px; color: #1a1a1a; background: #fff; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 40px 0 6px; border-bottom: 2px solid #C8102E; padding-bottom: 4px; }
+  h3 { font-size: 15px; margin: 24px 0 6px; }
+  p, li { font-size: 13px; line-height: 1.5; max-width: 900px; }
+  .note { background: #fff8e6; border: 1px solid #f0d58a; border-radius: 8px; padding: 10px 14px; }
+  .diagram { overflow-x: auto; border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin: 10px 0; }
+</style>
+</head>
+<body>
+<h1>CCIS Practicum Information System</h1>
+<p>Diagrams derived from the project in <code>practicum-system/</code>: <code>README.md</code>, <code>lib/data.ts</code>, <code>app/student</code>, <code>app/faculty</code>.</p>
+<div class="note"><b>Basis and limits.</b> The app has no database yet (README: "No database or auth yet"; all screens read mock data). So the ERD is <b>inferred from the mock data shape</b>, not from a real schema. The coordinator and login pages are described in the README but their files are not in this folder, so the coordinator parts come from the README and <code>COORDINATOR</code> in <code>data.ts</code>. Items marked <i>(inferred)</i> are reasonable but not stated in the source.</div>
+
+<h2>1. Use Case Diagram</h2>
+<div class="diagram"><pre class="mermaid">
+flowchart LR
+  S(["Student"]):::actor
+  F(["Faculty Adviser"]):::actor
+  C(["Practicum Coordinator"]):::actor
+
+  subgraph SYS["CCIS Practicum Information System"]
+    direction TB
+    UC1(["Log in by role"])
+    UC2(["View messages and notifications"])
+    UC3(["Take or retake skill assessment"])
+    UC4(["View skill results"])
+    UC5(["Discover companies with match %"])
+    UC6(["Apply to company (inferred)"])
+    UC7(["Track application status"])
+    UC8(["View assigned practicumers"])
+    UC9(["View company location map"])
+    UC10(["Add visit observation log"])
+    UC11(["Generate reports and analytics"])
+    UC12(["Review and endorse application (inferred)"])
+    UC13(["Send message to student"])
+    UC14(["Monitor all students"])
+    UC15(["Manage faculty assignment"])
+    UC16(["Manage export eligibility"])
+    UC17(["Manage notifications"])
+  end
+
+  S --- UC1
+  S --- UC2
+  S --- UC3
+  S --- UC4
+  S --- UC5
+  S --- UC6
+  S --- UC7
+
+  F --- UC1
+  F --- UC2
+  F --- UC8
+  F --- UC9
+  F --- UC10
+  F --- UC11
+  F --- UC12
+  F --- UC13
+
+  C --- UC1
+  C --- UC14
+  C --- UC9
+  C --- UC15
+  C --- UC16
+  C --- UC17
+
+  UC3 -. include .-> UC4
+  UC5 -. include .-> UC4
+  UC6 -. extend .-> UC5
+  UC13 -. extend .-> UC2
+  UC17 -. include .-> UC2
+
+  classDef actor fill:#fde8ea,stroke:#C8102E,stroke-width:2px,color:#1a1a1a
+</pre></div>
+<ul>
+  <li><b>Student</b> (<code>/student</code>): Skill Assessment, Company Discovery &amp; Alignment, Application Tracker, Messages &amp; Notifications.</li>
+  <li><b>Faculty Adviser</b> (<code>/faculty</code>): Supervision Management, Company Location Map, Visit Observation Logs, Reports &amp; Analytics.</li>
+  <li><b>Coordinator</b> (README): Student Monitoring, Company Location Map, Faculty Assignment, Export Eligibility, Notification Management.</li>
+  <li>Company supervisors have no screens in the project, so they are not actors. Companies appear only as data.</li>
+  <li><i>Apply to company</i> and <i>Review and endorse</i> are inferred from the status steps (Applied, Under Review, Endorsed...) and "Being reviewed by Prof. Teodoro Revano".</li>
+</ul>
+
+<h2>2. Data Flow Diagram</h2>
+<h3>Level 0 - Context diagram</h3>
+<div class="diagram"><pre class="mermaid">
+flowchart LR
+  S["Student"]:::ext
+  F["Faculty Adviser"]:::ext
+  C["Practicum Coordinator"]:::ext
+  P(("0<br/>CCIS Practicum<br/>Information<br/>System")):::proc
+
+  S -- "login credentials, assessment answers, application, messages" --> P
+  P -- "skill results, company matches, application status, notifications" --> S
+
+  F -- "login credentials, visit logs, endorsement decisions, messages, report requests" --> P
+  P -- "assigned students and progress, company map, reports and analytics, notifications" --> F
+
+  C -- "login credentials, adviser assignments, eligibility decisions, notification content" --> P
+  P -- "student monitoring data, company map, faculty load, eligibility list" --> C
+
+  classDef ext fill:#e8f0fe,stroke:#3b6fd4,color:#1a1a1a
+  classDef proc fill:#fde8ea,stroke:#C8102E,stroke-width:2px,color:#1a1a1a
+</pre></div>
+
+<h3>Level 1 - Major processes</h3>
+<div class="diagram"><pre class="mermaid">
+flowchart TB
+  S["Student"]:::ext
+  F["Faculty Adviser"]:::ext
+  C["Practicum Coordinator"]:::ext
+
+  P1(("1.0<br/>Authenticate<br/>and route by role")):::proc
+  P2(("2.0<br/>Assess<br/>skills")):::proc
+  P3(("3.0<br/>Match and<br/>discover companies")):::proc
+  P4(("4.0<br/>Manage<br/>applications")):::proc
+  P5(("5.0<br/>Supervise and<br/>log visits")):::proc
+  P6(("6.0<br/>Monitor, assign<br/>and set eligibility")):::proc
+  P7(("7.0<br/>Send messages and<br/>notifications")):::proc
+  P8(("8.0<br/>Generate reports<br/>and analytics")):::proc
+
+  D1[("D1 Users and roles")]:::store
+  D2[("D2 Skill assessments")]:::store
+  D3[("D3 Companies")]:::store
+  D4[("D4 Applications")]:::store
+  D5[("D5 Visit logs")]:::store
+  D6[("D6 Requirements")]:::store
+  D7[("D7 Messages and notifications")]:::store
+
+  S -- credentials --> P1
+  F -- credentials --> P1
+  C -- credentials --> P1
+  P1 <-- user and role --> D1
+
+  S -- assessment answers --> P2
+  P2 -- scores --> D2
+  P2 -- skill results --> S
+
+  D2 -- skill scores --> P3
+  D3 -- company profiles and slots --> P3
+  P3 -- company matches --> S
+
+  S -- application --> P4
+  F -- endorsement decision --> P4
+  P4 <-- application records --> D4
+  P4 -- application status --> S
+  D3 -- company info --> P4
+
+  F -- visit log --> P5
+  P5 -- log entries --> D5
+  D3 -- company locations --> P5
+  D4 -- assigned students --> P5
+  P5 -- students, progress, map --> F
+
+  C -- adviser assignment, eligibility decision --> P6
+  P6 <-- assignments, status --> D4
+  P6 <-- requirement status --> D6
+  D1 -- faculty and capacity --> P6
+  D3 -- company locations --> P6
+  P6 -- monitoring data, map, eligibility list --> C
+
+  F -- message --> P7
+  C -- notification content --> P7
+  P2 -. result ready .-> P7
+  P4 -. status change .-> P7
+  P7 <-- records --> D7
+  P7 -- messages and notifications --> S
+  P7 -- notifications --> F
+
+  F -- report request --> P8
+  D4 -- statuses --> P8
+  D5 -- logs --> P8
+  P8 -- reports and analytics --> F
+
+  classDef ext fill:#e8f0fe,stroke:#3b6fd4,color:#1a1a1a
+  classDef proc fill:#fde8ea,stroke:#C8102E,stroke-width:2px,color:#1a1a1a
+  classDef store fill:#f1f5e9,stroke:#6a8a2a,color:#1a1a1a
+</pre></div>
+<ul>
+  <li>Mermaid has no Gane-Sarson shapes, so: rounded square/box = external entity, circle = process, cylinder = data store.</li>
+  <li>The data stores are logical groupings that match the ERD tables below. Nothing in the project stores data yet.</li>
+</ul>
+
+<h2>3. Entity Relationship Diagram</h2>
+<div class="diagram"><pre class="mermaid">
+erDiagram
+  USER_ACCOUNT ||--o| STUDENT : "is profile of"
+  USER_ACCOUNT ||--o| FACULTY : "is profile of"
+  USER_ACCOUNT ||--o| COORDINATOR : "is profile of"
+  FACULTY ||--o{ STUDENT : advises
+  STUDENT ||--o{ SKILL_ASSESSMENT : takes
+  SKILL_ASSESSMENT ||--|{ ASSESSMENT_SCORE : contains
+  SKILL_ASSESSMENT ||--o{ COMPANY_MATCH : produces
+  COMPANY ||--o{ COMPANY_MATCH : "is scored in"
+  STUDENT ||--o{ APPLICATION : submits
+  COMPANY ||--o{ APPLICATION : receives
+  STUDENT ||--o{ REQUIREMENT : must_complete
+  FACULTY ||--o{ VISIT_LOG : writes
+  COMPANY ||--o{ VISIT_LOG : "is visited in"
+  USER_ACCOUNT ||--o{ NOTIFICATION : receives
+  USER_ACCOUNT ||--o{ MESSAGE : sends
+  USER_ACCOUNT ||--o{ MESSAGE : receives
+
+  USER_ACCOUNT {
+    uuid id PK
+    string email
+    string role "student | faculty | coordinator"
+  }
+  STUDENT {
+    uuid id PK
+    uuid user_id FK
+    uuid adviser_id FK
+    string name
+    string section "e.g. BSIT-4A"
+  }
+  FACULTY {
+    uuid id PK
+    uuid user_id FK
+    string name
+    string title "Practicum Adviser"
+    int capacity "cap, e.g. 25"
+  }
+  COORDINATOR {
+    uuid id PK
+    uuid user_id FK
+    string name
+  }
+  COMPANY {
+    uuid id PK
+    string name
+    string address
+    string industry
+    int open_slots
+    float map_x "pos[0]"
+    float map_y "pos[1]"
+  }
+  SKILL_ASSESSMENT {
+    uuid id PK
+    uuid student_id FK
+    datetime taken_at
+  }
+  ASSESSMENT_SCORE {
+    uuid id PK
+    uuid assessment_id FK
+    string category "Technical | Communication | Problem-Solving | Teamwork"
+    int value "0-100"
+  }
+  COMPANY_MATCH {
+    uuid id PK
+    uuid assessment_id FK
+    uuid company_id FK
+    int match_percent
+  }
+  APPLICATION {
+    uuid id PK
+    uuid student_id FK
+    uuid company_id FK
+    string status "Applied | Under Review | Endorsed | Deployed | Completed"
+    int progress_percent
+    datetime updated_at
+  }
+  REQUIREMENT {
+    uuid id PK
+    uuid student_id FK
+    string name "e.g. MOA signature"
+    boolean is_complete
+  }
+  VISIT_LOG {
+    uuid id PK
+    uuid faculty_id FK
+    uuid company_id FK
+    date visit_date
+    string visit_type "site | virtual (inferred)"
+    string note
+  }
+  NOTIFICATION {
+    uuid id PK
+    uuid user_id FK
+    string text
+    string tone "green | blue | amber"
+    datetime created_at
+  }
+  MESSAGE {
+    uuid id PK
+    uuid sender_id FK
+    uuid recipient_id FK
+    string body
+    datetime sent_at
+  }
+</pre></div>
+<ul>
+  <li><b>Directly from <code>data.ts</code>:</b> student name/section; faculty name, load and cap; company name, address, industry, slots and map position; the four skill categories with values; match %; application steps and progress; visit log date, company and note; notifications (text, time, tone); coordinator's adviser per student and requirement status ("All requirements complete" / "Pending: MOA signature").</li>
+  <li><b>Derived, not stored:</b> faculty <i>load</i> (count of students per adviser), completion %, the reports chart, and the "eligible for export" flag (all requirements complete).</li>
+  <li><b>Inferred:</b> <code>USER_ACCOUNT</code> (README plans Supabase/Firebase auth with roles; the code imports Supabase), <code>COMPANY_MATCH</code> as a table (the README plans a rule-based recommender that could also compute it on the fly), <code>MESSAGE</code> (Messages screen and "Prof. Revano sent you a message"), <code>visit_type</code>, and all ids and foreign keys.</li>
+  <li>README mentions Firebase, but <code>package.json</code> and <code>utils/supabase</code> use Supabase. The diagrams do not depend on which one is used.</li>
+</ul>
+
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: true, theme: "default", flowchart: { htmlLabels: true, useMaxWidth: false }, er: { useMaxWidth: false } });
+</script>
+</body>
+</html>

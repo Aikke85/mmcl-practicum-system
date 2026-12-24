@@ -1,9 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-// Refreshes the Supabase auth session cookie on every request so server
-// components always see an up-to-date session. No route protection or
-// redirect logic is added here yet — that lands with the auth step.
+// Refreshes the Supabase auth session cookie and protects application routes.
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request,
@@ -32,14 +30,20 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
-  // Do not run code between createServerClient and supabase.auth.getUser().
-  // A simple mistake here can make it very hard to debug users being
-  // randomly logged out.
-  //
-  // IMPORTANT: DO NOT REMOVE auth.getUser()
-  await supabase.auth.getUser();
+  const protectedRoute = ["/coordinator", "/student", "/faculty", "/ospage", "/hte", "/messages", "/faq", "/profile","/endorsement", "/forms", "/api/files", "/api/export"].some(
+    (route) => request.nextUrl.pathname === route || request.nextUrl.pathname.startsWith(`${route}/`),
+  );
 
-  // No redirect/route-protection logic yet — added in the auth step.
+  // Keep this call immediately after createServerClient so refreshed auth
+  // cookies are propagated before protected-route decisions are made.
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (protectedRoute && !user) {
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = "/login";
+    loginUrl.searchParams.set("next", request.nextUrl.pathname);
+    return NextResponse.redirect(loginUrl);
+  }
 
   return supabaseResponse;
 }

@@ -4,6 +4,128 @@
 
 html,
 body {
-  background: #fafafb;
+  background: #f1f3f7;
   color: #171b24;
+}
+
+/* Keyboard focus is always visible (WCAG 2.4.7). Mouse clicks do not show it. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid #00204e;
+  outline-offset: 2px;
+}
+
+/* Page changes (components/layout/NavProgress.tsx): a bar that keeps slowing down, and the clicked link fades. */
+.nav-progress-bar {
+  transform-origin: left;
+  animation: nav-progress 12s cubic-bezier(0.05, 0.75, 0.2, 1) forwards;
+}
+@keyframes nav-progress {
+  from {
+    transform: scaleX(0.08);
+  }
+  to {
+    transform: scaleX(0.95);
+  }
+}
+[data-loading] {
+  opacity: 0.55;
+  cursor: progress;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-progress-bar {
+    animation: none;
+  }
+}
+
+/* Scrollable without a visible scrollbar. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Subtle light-on-navy scrollbar for the sidebar menu (only appears when tabs overflow). */
+.sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+}
+.sidebar-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.28);
+  border-radius: 9999px;
+}
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.45);
+}
+
+/* Shared <Table>: rows become stacked cards when the table's container is
+   narrower than the table's 640px minimum (see components/ui/Form.tsx). */
+.rtable {
+  container-type: inline-size;
+}
+@container (max-width: 639px) {
+  .rtable table,
+  .rtable tbody,
+  .rtable tr,
+  .rtable td {
+    display: block;
+    width: 100%;
+  }
+  .rtable table {
+    min-width: 0;
+  }
+  .rtable thead {
+    display: none;
+  }
+  .rtable tbody > tr {
+    border: 1px solid #dde2ea !important;
+    border-radius: 0.875rem;
+    padding: 0.75rem 0.875rem;
+    background: #fff;
+  }
+  .rtable tbody > tr + tr {
+    margin-top: 0.625rem;
+  }
+  .rtable tbody > tr > td {
+    /* Each row holds its own floated label, so a two-line label doesn't push the next row's label
+       aside and squeeze its value (CF3, 2026-12-14: "Supervisor rating of / students"). */
+    display: flow-root;
+    padding: 0.2rem 0;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+  .rtable tbody > tr > td::before {
+    float: left;
+    margin-right: 0.75rem;
+    max-width: 45%;
+    text-align: left;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #6b7280;
+  }
+  .rtable tbody > tr > td:first-child {
+    padding-bottom: 0.4rem;
+    text-align: left;
+    font-weight: 600;
+  }
+  .rtable tbody > tr > td:first-child::before {
+    content: none !important;
+  }
+  .rtable tbody > tr > td:empty {
+    display: none;
+  }
+}
+
+/* Printed pages are white, not the app's grey background. */
+@media print {
+  html,
+  body {
+    background: #fff;
+  }
 }
