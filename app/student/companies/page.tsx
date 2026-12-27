@@ -142,7 +142,7 @@ export default async function CompaniesPage(props: PageProps) {
     </span>
   );
   const postingMeta = (p: (typeof open)[number]) =>
-    [p.ojt_type ? OJT_TYPE_LABEL[p.ojt_type] : null, p.slots ? `${p.slots} slots` : null, p.allowance ? `allowance: ${p.allowance}` : null, p.closes_on ? `closes ${formatDate(p.closes_on)}` : null];
+    [p.ojt_type ? OJT_TYPE_LABEL[p.ojt_type] : null, p.slots !== null ? `${p.slots} slots` : null, p.allowance ? `allowance: ${p.allowance}` : null, p.closes_on ? `closes ${formatDate(p.closes_on)}` : null];
 
   /** The company's details; its postings are listed only when it has some, never "none" (aike, 2026-12-13). */
   const companyDetails = (c: (typeof companies)[number], withPostings: boolean) => {
@@ -248,7 +248,7 @@ export default async function CompaniesPage(props: PageProps) {
             <span className="block text-sm font-semibold text-ink">{c.name}</span>
             <span className="block text-xs text-muted">
               {[c.industry, c.city].filter(Boolean).join(", ")}
-              {c.slots ? `. ${c.slots} slots.` : ""}
+              {c.slots !== null ? `. ${c.slots} slots.` : ""}
             </span>
             {assessment.state === "ok" && <FitLine fit={fit} requirements={c.competency_requirements ?? {}} rank={rankOf.get(c.id)} />}
           </div>
@@ -274,7 +274,7 @@ export default async function CompaniesPage(props: PageProps) {
       }
     >
       {postings.length === 0 && extras.length === 0 ? (
-        <EmptyLine>{openings ? "No internship postings in the system yet. You can still ask any partner company for a letter." : "Nothing matches your search or filters."}</EmptyLine>
+        <EmptyLine>{openings && !q && !type && !allow ? "No internship postings in the system yet. You can still ask any partner company for a letter." : "Nothing matches your search or filters."}</EmptyLine>
       ) : (
         <div className="space-y-4">
           {pagePostings.length > 0 && (
@@ -349,19 +349,19 @@ export default async function CompaniesPage(props: PageProps) {
         {openings && <input type="hidden" name="openings" value="1" />}
         <Input aria-label="Search companies" name="q" defaultValue={q} placeholder="Search by city, company name or skill" className="min-w-0 sm:col-span-2 lg:col-span-1" />
         <Select aria-label="Allowance" name="allow" defaultValue={allow}>
-          <option value="">Any allowance</option>
+          <option value="">All allowance options</option>
           <option value="yes">Gives an allowance</option>
           <option value="no">No allowance or not stated</option>
         </Select>
         <Select aria-label="Work setup" name="type" defaultValue={type}>
-          <option value="">Any setup</option>
+          <option value="">All work setups</option>
           {Object.entries(OJT_TYPE_LABEL).map(([k, v]) => (
             <option key={k} value={k}>
               {v}
             </option>
           ))}
         </Select>
-        <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-1">
+        <div className="flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-1 lg:flex-nowrap">
           <Button>Filter</Button>
           {/* Clear all goes back to every partner company; "Companies with openings" lists every posting (aike, 2026-12-13). */}
           <Link href="/student/companies" className={`${BUTTON_BASE} ${BUTTON.secondary}`}>

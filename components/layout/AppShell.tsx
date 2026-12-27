@@ -320,7 +320,7 @@ export function AppShell({
 
       {/* min-h-0: on phones the page area must not grow past the screen, or it can't scroll. */}
       <div className={`flex min-h-0 min-w-0 flex-1 flex-col pt-14 transition-[margin] duration-200 ease-out md:pt-[92px] ${mdExpanded ? "md:ml-[248px]" : "md:ml-[72px]"} ${collapsed ? "lg:ml-[72px]" : "lg:ml-[248px]"} print:!m-0 print:!p-0`}>
-        <main key={searchKey} className="flex-1 space-y-4 overflow-auto p-4 pb-24 sm:p-6 sm:pb-24 md:space-y-6 md:p-8 md:pb-8 print:overflow-visible print:!p-0">
+        <main key={searchKey} className="flex-1 space-y-4 overflow-auto [scrollbar-gutter:stable] p-4 pb-24 sm:p-6 sm:pb-24 md:space-y-6 md:p-8 md:pb-8 print:overflow-visible print:!p-0">
           {/* Tablet and desktop: the page title (and the way back from a detail page) heads the page body. */}
           <div className="hidden md:block print:hidden">
             {parent && (
