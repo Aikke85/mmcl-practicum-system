@@ -1,0 +1,1009 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PractiTrack - Use Case, DFD, ERD</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 24px; color: #1a1a1a; background: #fff; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 44px 0 6px; border-bottom: 2px solid #C8102E; padding-bottom: 4px; }
+  h3 { font-size: 15px; margin: 24px 0 6px; }
+  p, li, td, th { font-size: 13px; line-height: 1.5; }
+  p, ul, ol { max-width: 980px; }
+  code { background: #f3f3f3; padding: 1px 4px; border-radius: 3px; font-size: 12px; }
+  .note { background: #fff8e6; border: 1px solid #f0d58a; border-radius: 8px; padding: 10px 14px; max-width: 980px; }
+  .diagram { overflow: auto; border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin: 10px 0; }
+  table { border-collapse: collapse; margin: 8px 0; max-width: 1100px; }
+  th, td { border: 1px solid #ccc; padding: 5px 9px; text-align: left; vertical-align: top; }
+  th { background: #f5f5f5; }
+</style>
+</head>
+<body>
+<h1>PractiTrack - Web-Based Practicum Management System for MMCL</h1>
+<p>Use case diagram, context diagram + Level 1 DFD, and ERD. Built from the files in <code>docs/evidence/institutional</code>, not from the prototype.</p>
+
+<div class="note">
+<b>Sources and how each is cited below</b>
+<table>
+<tr><th>Tag</th><th>Source</th></tr>
+<tr><td>MS</td><td><code>Revision-Manuscript.pdf</code> (Chapters 1-3, panel revision pass). Defines the five roles, modules, scope and the panel's diagram requirements (action list, p.75).</td></tr>
+<tr><td>IRR</td><td><code>IRR-on-Practicum-Supervision-Rev-01</code> (SPG-IRR-016, 2016, scanned). Official procedures, responsible roles, forms OVPAA-030A to 030K.</td></tr>
+<tr><td>ADO</td><td>Appendix C of the manuscript: interview with the BSIT program chair/practicum coordinator ("Sir Adomar").</td></tr>
+<tr><td>ALX</td><td><code>Interview Transcription Sir Alex.pdf</code> (Mechanical Engineering program chair).</td></tr>
+<tr><td>SUD</td><td><code>Interview Transcription Ma'am Sude.pdf</code> (BMMA program chair).</td></tr>
+<tr><td>E18</td><td><code>final_revision_E-PRACTICUM...pdf</code> (2018 capstone). Used only as a style/entity cross-check (Gane-Sarson DFD, its ERD).</td></tr>
+</table>
+These are <b>proposed design diagrams</b> derived from the evidence. Anything the sources do not state is marked <i>(to confirm)</i> and listed in section 4. Please review them with your adviser before submitting.
+</div>
+
+<h2>1. Use Case Diagram</h2>
+<p>Five actors, as required by the manuscript (MS pp.12, 22-25, 63). Left side: Student, Faculty Adviser, Practicum Coordinator / Program Chair. Right side: OSPAGE staff and HTE Supervisor. Dashed arrows are &lt;&lt;include&gt;&gt; / &lt;&lt;extend&gt;&gt;.</p>
+<div class="diagram" data-name="use-case">
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="1382" viewBox="0 0 1560 1382" font-family="system-ui, sans-serif">
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#222"/></marker></defs>
+<rect width="1560" height="1382" fill="#fff"/>
+<rect x="210" y="40" width="1140" height="1322" rx="10" fill="#fffef6" stroke="#b5a642" stroke-width="2"/>
+<text x="780.0" y="68" text-anchor="middle" font-size="16" font-weight="700">PractiTrack</text>
+<line x1="90" y1="384.59999999999997" x2="400" y2="110" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="384.59999999999997" x2="780" y2="110" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="384.59999999999997" x2="1160" y2="110" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="384.59999999999997" x2="400" y2="266.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="384.59999999999997" x2="400" y2="332.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="384.59999999999997" x2="400" y2="398.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="384.59999999999997" x2="400" y2="464.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="384.59999999999997" x2="400" y2="530.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="384.59999999999997" x2="400" y2="596.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="384.59999999999997" x2="400" y2="728.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="384.59999999999997" x2="400" y2="794.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="384.59999999999997" x2="400" y2="860.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="384.59999999999997" x2="400" y2="926.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="384.59999999999997" x2="400" y2="992.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="384.59999999999997" x2="400" y2="1058.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="384.59999999999997" x2="400" y2="1124.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="384.59999999999997" x2="400" y2="1190.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="771.56" x2="400" y2="110" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="771.56" x2="780" y2="110" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="771.56" x2="1160" y2="110" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="771.56" x2="780" y2="596.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="771.56" x2="780" y2="662.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="771.56" x2="780" y2="728.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="771.56" x2="780" y2="794.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="771.56" x2="780" y2="860.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="771.56" x2="780" y2="1058.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="1130.8799999999999" x2="400" y2="110" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="1130.8799999999999" x2="780" y2="110" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="1130.8799999999999" x2="1160" y2="110" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="1130.8799999999999" x2="780" y2="200.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="1130.8799999999999" x2="780" y2="266.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="1130.8799999999999" x2="780" y2="332.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="1130.8799999999999" x2="780" y2="398.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="1130.8799999999999" x2="400" y2="860.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="1130.8799999999999" x2="780" y2="464.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="1130.8799999999999" x2="780" y2="530.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="1130.8799999999999" x2="780" y2="794.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="1130.8799999999999" x2="780" y2="926.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="1130.8799999999999" x2="780" y2="992.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="1130.8799999999999" x2="780" y2="1124.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="1130.8799999999999" x2="780" y2="1190.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="90" y1="1130.8799999999999" x2="780" y2="1256.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="1470" y1="384.59999999999997" x2="400" y2="110" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="1470" y1="384.59999999999997" x2="780" y2="1190.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="1470" y1="384.59999999999997" x2="1160" y2="794.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="1470" y1="384.59999999999997" x2="1160" y2="860.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="1470" y1="384.59999999999997" x2="1160" y2="926.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="1470" y1="965.04" x2="400" y2="110" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="1470" y1="965.04" x2="1160" y2="530.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="1470" y1="965.04" x2="1160" y2="596.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="1470" y1="965.04" x2="1160" y2="662.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="1470" y1="965.04" x2="1160" y2="728.0" stroke="#8899aa" stroke-width="1" opacity="0.55"/>
+<line x1="780" y1="266.0" x2="780" y2="332.0" stroke="#222" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+<line x1="400" y1="596.0" x2="400" y2="662.0" stroke="#222" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+<line x1="780" y1="728.0" x2="780" y2="662.0" stroke="#222" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+<line x1="1160" y1="926.0" x2="780" y2="1190.0" stroke="#222" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+<ellipse cx="400" cy="110" rx="165.0" ry="25.0" fill="#ffffff" stroke="#555" stroke-width="1.5"/>
+<text x="400" y="114" text-anchor="middle" font-size="12">Log in (role-based access)</text>
+<text x="265.0" y="97.0" font-size="9" fill="#777">U1</text>
+<ellipse cx="780" cy="110" rx="165.0" ry="25.0" fill="#ffffff" stroke="#555" stroke-width="1.5"/>
+<text x="780" y="107" text-anchor="middle" font-size="12">Send and receive messages and</text>
+<text x="780" y="121" text-anchor="middle" font-size="12">notifications</text>
+<text x="645.0" y="97.0" font-size="9" fill="#777">U2</text>
+<ellipse cx="1160" cy="110" rx="165.0" ry="25.0" fill="#ffffff" stroke="#555" stroke-width="1.5"/>
+<text x="1160" y="114" text-anchor="middle" font-size="12">Update profile</text>
+<text x="1025.0" y="97.0" font-size="9" fill="#777">U3</text>
+<ellipse cx="400" cy="266.0" rx="165.0" ry="25.0" fill="#e6f0ff" stroke="#3b6fd4" stroke-width="1.5"/>
+<text x="400" y="263.0" text-anchor="middle" font-size="12">View accredited companies with</text>
+<text x="400" y="277.0" text-anchor="middle" font-size="12">MOA</text>
+<text x="265.0" y="253.0" font-size="9" fill="#777">U5</text>
+<ellipse cx="400" cy="332.0" rx="165.0" ry="25.0" fill="#e6f0ff" stroke="#3b6fd4" stroke-width="1.5"/>
+<text x="400" y="329.0" text-anchor="middle" font-size="12">Submit practicum intent form</text>
+<text x="400" y="343.0" text-anchor="middle" font-size="12">and resume (030A)</text>
+<text x="265.0" y="319.0" font-size="9" fill="#777">U6</text>
+<ellipse cx="400" cy="398.0" rx="165.0" ry="25.0" fill="#e6f0ff" stroke="#3b6fd4" stroke-width="1.5"/>
+<text x="400" y="402.0" text-anchor="middle" font-size="12">Request endorsement letter</text>
+<text x="265.0" y="385.0" font-size="9" fill="#777">U9</text>
+<ellipse cx="400" cy="464.0" rx="165.0" ry="25.0" fill="#e4f6ea" stroke="#2f9e5a" stroke-width="1.5"/>
+<text x="400" y="468.0" text-anchor="middle" font-size="12">Take skill assessment</text>
+<text x="265.0" y="451.0" font-size="9" fill="#777">U11</text>
+<ellipse cx="400" cy="530.0" rx="165.0" ry="25.0" fill="#e4f6ea" stroke="#2f9e5a" stroke-width="1.5"/>
+<text x="400" y="534.0" text-anchor="middle" font-size="12">View skill profile</text>
+<text x="265.0" y="517.0" font-size="9" fill="#777">U12</text>
+<ellipse cx="400" cy="596.0" rx="165.0" ry="25.0" fill="#e4f6ea" stroke="#2f9e5a" stroke-width="1.5"/>
+<text x="400" y="593.0" text-anchor="middle" font-size="12">View ranked company</text>
+<text x="400" y="607.0" text-anchor="middle" font-size="12">recommendations</text>
+<text x="265.0" y="583.0" font-size="9" fill="#777">U13</text>
+<ellipse cx="400" cy="662.0" rx="165.0" ry="25.0" fill="#e4f6ea" stroke="#2f9e5a" stroke-width="1.5"/>
+<text x="400" y="659.0" text-anchor="middle" font-size="12">Verify assessment integrity</text>
+<text x="400" y="673.0" text-anchor="middle" font-size="12">(HMAC)</text>
+<text x="265.0" y="649.0" font-size="9" fill="#777">U14</text>
+<ellipse cx="400" cy="728.0" rx="165.0" ry="25.0" fill="#e4f6ea" stroke="#2f9e5a" stroke-width="1.5"/>
+<text x="400" y="732.0" text-anchor="middle" font-size="12">Record application and result</text>
+<text x="265.0" y="715.0" font-size="9" fill="#777">U15</text>
+<ellipse cx="400" cy="794.0" rx="165.0" ry="25.0" fill="#e4f6ea" stroke="#2f9e5a" stroke-width="1.5"/>
+<text x="400" y="791.0" text-anchor="middle" font-size="12">Track application and</text>
+<text x="400" y="805.0" text-anchor="middle" font-size="12">practicum status</text>
+<text x="265.0" y="781.0" font-size="9" fill="#777">U16</text>
+<ellipse cx="400" cy="860.0" rx="165.0" ry="25.0" fill="#e4f6ea" stroke="#2f9e5a" stroke-width="1.5"/>
+<text x="400" y="857.0" text-anchor="middle" font-size="12">Propose company without MOA</text>
+<text x="400" y="871.0" text-anchor="middle" font-size="12">(to confirm)</text>
+<text x="265.0" y="847.0" font-size="9" fill="#777">U17</text>
+<ellipse cx="400" cy="926.0" rx="165.0" ry="25.0" fill="#fff2d9" stroke="#d98a00" stroke-width="1.5"/>
+<text x="400" y="923.0" text-anchor="middle" font-size="12">Submit acceptance form,</text>
+<text x="400" y="937.0" text-anchor="middle" font-size="12">waiver, training plan (030B-D)</text>
+<text x="265.0" y="913.0" font-size="9" fill="#777">U19</text>
+<ellipse cx="400" cy="992.0" rx="165.0" ry="25.0" fill="#fff2d9" stroke="#d98a00" stroke-width="1.5"/>
+<text x="400" y="996.0" text-anchor="middle" font-size="12">Submit daily journal (030G)</text>
+<text x="265.0" y="979.0" font-size="9" fill="#777">U23</text>
+<ellipse cx="400" cy="1058.0" rx="165.0" ry="25.0" fill="#fff2d9" stroke="#d98a00" stroke-width="1.5"/>
+<text x="400" y="1055.0" text-anchor="middle" font-size="12">Submit daily time record</text>
+<text x="400" y="1069.0" text-anchor="middle" font-size="12">(030H)</text>
+<text x="265.0" y="1045.0" font-size="9" fill="#777">U24</text>
+<ellipse cx="400" cy="1124.0" rx="165.0" ry="25.0" fill="#f1e7fb" stroke="#8a4fc7" stroke-width="1.5"/>
+<text x="400" y="1121.0" text-anchor="middle" font-size="12">Submit host company evaluation</text>
+<text x="400" y="1135.0" text-anchor="middle" font-size="12">(030K)</text>
+<text x="265.0" y="1111.0" font-size="9" fill="#777">U31</text>
+<ellipse cx="400" cy="1190.0" rx="165.0" ry="25.0" fill="#f1e7fb" stroke="#8a4fc7" stroke-width="1.5"/>
+<text x="400" y="1187.0" text-anchor="middle" font-size="12">Submit completion requirements</text>
+<text x="400" y="1201.0" text-anchor="middle" font-size="12">and portfolio</text>
+<text x="265.0" y="1177.0" font-size="9" fill="#777">U32</text>
+<ellipse cx="780" cy="200.0" rx="165.0" ry="25.0" fill="#e6f0ff" stroke="#3b6fd4" stroke-width="1.5"/>
+<text x="780" y="204.0" text-anchor="middle" font-size="12">Schedule orientation</text>
+<text x="645.0" y="187.0" font-size="9" fill="#777">U4</text>
+<ellipse cx="780" cy="266.0" rx="165.0" ry="25.0" fill="#e6f0ff" stroke="#3b6fd4" stroke-width="1.5"/>
+<text x="780" y="263.0" text-anchor="middle" font-size="12">Check qualification (units,</text>
+<text x="780" y="277.0" text-anchor="middle" font-size="12">plan of study)</text>
+<text x="645.0" y="253.0" font-size="9" fill="#777">U7</text>
+<ellipse cx="780" cy="332.0" rx="165.0" ry="25.0" fill="#e6f0ff" stroke="#3b6fd4" stroke-width="1.5"/>
+<text x="780" y="329.0" text-anchor="middle" font-size="12">Route intent form for Clinic,</text>
+<text x="780" y="343.0" text-anchor="middle" font-size="12">CGC and Dean approval</text>
+<text x="645.0" y="319.0" font-size="9" fill="#777">U8</text>
+<ellipse cx="780" cy="398.0" rx="165.0" ry="25.0" fill="#e6f0ff" stroke="#3b6fd4" stroke-width="1.5"/>
+<text x="780" y="402.0" text-anchor="middle" font-size="12">Issue endorsement letter</text>
+<text x="645.0" y="385.0" font-size="9" fill="#777">U10</text>
+<ellipse cx="780" cy="464.0" rx="165.0" ry="25.0" fill="#fff2d9" stroke="#d98a00" stroke-width="1.5"/>
+<text x="780" y="461.0" text-anchor="middle" font-size="12">Review training plan for</text>
+<text x="780" y="475.0" text-anchor="middle" font-size="12">program relevance</text>
+<text x="645.0" y="451.0" font-size="9" fill="#777">U21</text>
+<ellipse cx="780" cy="530.0" rx="165.0" ry="25.0" fill="#fff2d9" stroke="#d98a00" stroke-width="1.5"/>
+<text x="780" y="534.0" text-anchor="middle" font-size="12">Assign faculty adviser</text>
+<text x="645.0" y="517.0" font-size="9" fill="#777">U22</text>
+<ellipse cx="780" cy="596.0" rx="165.0" ry="25.0" fill="#fff2d9" stroke="#d98a00" stroke-width="1.5"/>
+<text x="780" y="593.0" text-anchor="middle" font-size="12">Review journals and time</text>
+<text x="780" y="607.0" text-anchor="middle" font-size="12">records</text>
+<text x="645.0" y="583.0" font-size="9" fill="#777">U26</text>
+<ellipse cx="780" cy="662.0" rx="165.0" ry="25.0" fill="#fff2d9" stroke="#d98a00" stroke-width="1.5"/>
+<text x="780" y="659.0" text-anchor="middle" font-size="12">Log company visit and</text>
+<text x="780" y="673.0" text-anchor="middle" font-size="12">observations (030I)</text>
+<text x="645.0" y="649.0" font-size="9" fill="#777">U27</text>
+<ellipse cx="780" cy="728.0" rx="165.0" ry="25.0" fill="#fff2d9" stroke="#d98a00" stroke-width="1.5"/>
+<text x="780" y="725.0" text-anchor="middle" font-size="12">Recommend company for</text>
+<text x="780" y="739.0" text-anchor="middle" font-size="12">succeeding batches</text>
+<text x="645.0" y="715.0" font-size="9" fill="#777">U28</text>
+<ellipse cx="780" cy="794.0" rx="165.0" ry="25.0" fill="#fff2d9" stroke="#d98a00" stroke-width="1.5"/>
+<text x="780" y="791.0" text-anchor="middle" font-size="12">View company location map</text>
+<text x="780" y="805.0" text-anchor="middle" font-size="12">(conditional)</text>
+<text x="645.0" y="781.0" font-size="9" fill="#777">U29</text>
+<ellipse cx="780" cy="860.0" rx="165.0" ry="25.0" fill="#f1e7fb" stroke="#8a4fc7" stroke-width="1.5"/>
+<text x="780" y="857.0" text-anchor="middle" font-size="12">Submit adviser report and</text>
+<text x="780" y="871.0" text-anchor="middle" font-size="12">final remark</text>
+<text x="645.0" y="847.0" font-size="9" fill="#777">U33</text>
+<ellipse cx="780" cy="926.0" rx="165.0" ry="25.0" fill="#f1e7fb" stroke="#8a4fc7" stroke-width="1.5"/>
+<text x="780" y="923.0" text-anchor="middle" font-size="12">Verify requirements and</text>
+<text x="780" y="937.0" text-anchor="middle" font-size="12">eligibility</text>
+<text x="645.0" y="913.0" font-size="9" fill="#777">U34</text>
+<ellipse cx="780" cy="992.0" rx="165.0" ry="25.0" fill="#eeeeee" stroke="#777" stroke-width="1.5"/>
+<text x="780" y="989.0" text-anchor="middle" font-size="12">Monitor placement and</text>
+<text x="780" y="1003.0" text-anchor="middle" font-size="12">completion dashboard</text>
+<text x="645.0" y="979.0" font-size="9" fill="#777">U35</text>
+<ellipse cx="780" cy="1058.0" rx="165.0" ry="25.0" fill="#eeeeee" stroke="#777" stroke-width="1.5"/>
+<text x="780" y="1062.0" text-anchor="middle" font-size="12">Generate reports and analytics</text>
+<text x="645.0" y="1045.0" font-size="9" fill="#777">U36</text>
+<ellipse cx="780" cy="1124.0" rx="165.0" ry="25.0" fill="#eeeeee" stroke="#777" stroke-width="1.5"/>
+<text x="780" y="1128.0" text-anchor="middle" font-size="12">Generate SIP report</text>
+<text x="645.0" y="1111.0" font-size="9" fill="#777">U37</text>
+<ellipse cx="780" cy="1190.0" rx="165.0" ry="25.0" fill="#eeeeee" stroke="#777" stroke-width="1.5"/>
+<text x="780" y="1187.0" text-anchor="middle" font-size="12">View consolidated host ratings</text>
+<text x="780" y="1201.0" text-anchor="middle" font-size="12">per company</text>
+<text x="645.0" y="1177.0" font-size="9" fill="#777">U38</text>
+<ellipse cx="780" cy="1256.0" rx="165.0" ry="25.0" fill="#eeeeee" stroke="#777" stroke-width="1.5"/>
+<text x="780" y="1260.0" text-anchor="middle" font-size="12">Manage notifications</text>
+<text x="645.0" y="1243.0" font-size="9" fill="#777">U39</text>
+<ellipse cx="1160" cy="530.0" rx="165.0" ry="25.0" fill="#e4f6ea" stroke="#2f9e5a" stroke-width="1.5"/>
+<text x="1160" y="534.0" text-anchor="middle" font-size="12">Confirm student acceptance</text>
+<text x="1025.0" y="517.0" font-size="9" fill="#777">U18</text>
+<ellipse cx="1160" cy="596.0" rx="165.0" ry="25.0" fill="#fff2d9" stroke="#d98a00" stroke-width="1.5"/>
+<text x="1160" y="600.0" text-anchor="middle" font-size="12">Agree on training plan</text>
+<text x="1025.0" y="583.0" font-size="9" fill="#777">U20</text>
+<ellipse cx="1160" cy="662.0" rx="165.0" ry="25.0" fill="#fff2d9" stroke="#d98a00" stroke-width="1.5"/>
+<text x="1160" y="666.0" text-anchor="middle" font-size="12">Verify daily time record</text>
+<text x="1025.0" y="649.0" font-size="9" fill="#777">U25</text>
+<ellipse cx="1160" cy="728.0" rx="165.0" ry="25.0" fill="#f1e7fb" stroke="#8a4fc7" stroke-width="1.5"/>
+<text x="1160" y="725.0" text-anchor="middle" font-size="12">Accomplish performance</text>
+<text x="1160" y="739.0" text-anchor="middle" font-size="12">evaluation (030J)</text>
+<text x="1025.0" y="715.0" font-size="9" fill="#777">U30</text>
+<ellipse cx="1160" cy="794.0" rx="165.0" ry="25.0" fill="#eeeeee" stroke="#777" stroke-width="1.5"/>
+<text x="1160" y="791.0" text-anchor="middle" font-size="12">Maintain partner company and</text>
+<text x="1160" y="805.0" text-anchor="middle" font-size="12">MOA records</text>
+<text x="1025.0" y="781.0" font-size="9" fill="#777">U40</text>
+<ellipse cx="1160" cy="860.0" rx="165.0" ry="25.0" fill="#eeeeee" stroke="#777" stroke-width="1.5"/>
+<text x="1160" y="864.0" text-anchor="middle" font-size="12">View SIP reports</text>
+<text x="1025.0" y="847.0" font-size="9" fill="#777">U41</text>
+<ellipse cx="1160" cy="926.0" rx="165.0" ry="25.0" fill="#eeeeee" stroke="#777" stroke-width="1.5"/>
+<text x="1160" y="930.0" text-anchor="middle" font-size="12">Review company for MOA renewal</text>
+<text x="1025.0" y="913.0" font-size="9" fill="#777">U42</text>
+<rect x="750.0" y="290.0" width="60" height="16" fill="#fff" opacity="0.92"/><text x="780.0" y="302.0" text-anchor="middle" font-size="10" font-style="italic">&lt;&lt;include&gt;&gt;</text>
+<rect x="370.0" y="620.0" width="60" height="16" fill="#fff" opacity="0.92"/><text x="400.0" y="632.0" text-anchor="middle" font-size="10" font-style="italic">&lt;&lt;include&gt;&gt;</text>
+<rect x="750.0" y="686.0" width="60" height="16" fill="#fff" opacity="0.92"/><text x="780.0" y="698.0" text-anchor="middle" font-size="10" font-style="italic">&lt;&lt;extend&gt;&gt;</text>
+<rect x="940.0" y="1049.0" width="60" height="16" fill="#fff" opacity="0.92"/><text x="970.0" y="1061.0" text-anchor="middle" font-size="10" font-style="italic">&lt;&lt;include&gt;&gt;</text>
+<g stroke="#C8102E" stroke-width="2" fill="none"><circle cx="90" cy="366.59999999999997" r="9" fill="#fde8ea"/><line x1="90" y1="375.59999999999997" x2="90" y2="404.59999999999997"/><line x1="74" y1="384.59999999999997" x2="106" y2="384.59999999999997"/><line x1="90" y1="404.59999999999997" x2="77" y2="422.59999999999997"/><line x1="90" y1="404.59999999999997" x2="103" y2="422.59999999999997"/></g>
+<text x="90" y="438.59999999999997" text-anchor="middle" font-size="12" font-weight="700">Student</text>
+<g stroke="#C8102E" stroke-width="2" fill="none"><circle cx="90" cy="753.56" r="9" fill="#fde8ea"/><line x1="90" y1="762.56" x2="90" y2="791.56"/><line x1="74" y1="771.56" x2="106" y2="771.56"/><line x1="90" y1="791.56" x2="77" y2="809.56"/><line x1="90" y1="791.56" x2="103" y2="809.56"/></g>
+<text x="90" y="825.56" text-anchor="middle" font-size="12" font-weight="700">Faculty Adviser</text>
+<g stroke="#C8102E" stroke-width="2" fill="none"><circle cx="90" cy="1112.8799999999999" r="9" fill="#fde8ea"/><line x1="90" y1="1121.8799999999999" x2="90" y2="1150.8799999999999"/><line x1="74" y1="1130.8799999999999" x2="106" y2="1130.8799999999999"/><line x1="90" y1="1150.8799999999999" x2="77" y2="1168.8799999999999"/><line x1="90" y1="1150.8799999999999" x2="103" y2="1168.8799999999999"/></g>
+<text x="90" y="1184.8799999999999" text-anchor="middle" font-size="12" font-weight="700">Practicum</text>
+<text x="90" y="1198.8799999999999" text-anchor="middle" font-size="12" font-weight="700">Coordinator /</text>
+<text x="90" y="1212.8799999999999" text-anchor="middle" font-size="12" font-weight="700">Program Chair</text>
+<g stroke="#C8102E" stroke-width="2" fill="none"><circle cx="1470" cy="366.59999999999997" r="9" fill="#fde8ea"/><line x1="1470" y1="375.59999999999997" x2="1470" y2="404.59999999999997"/><line x1="1454" y1="384.59999999999997" x2="1486" y2="384.59999999999997"/><line x1="1470" y1="404.59999999999997" x2="1457" y2="422.59999999999997"/><line x1="1470" y1="404.59999999999997" x2="1483" y2="422.59999999999997"/></g>
+<text x="1470" y="438.59999999999997" text-anchor="middle" font-size="12" font-weight="700">OSPAGE Staff</text>
+<g stroke="#C8102E" stroke-width="2" fill="none"><circle cx="1470" cy="947.04" r="9" fill="#fde8ea"/><line x1="1470" y1="956.04" x2="1470" y2="985.04"/><line x1="1454" y1="965.04" x2="1486" y2="965.04"/><line x1="1470" y1="985.04" x2="1457" y2="1003.04"/><line x1="1470" y1="985.04" x2="1483" y2="1003.04"/></g>
+<text x="1470" y="1019.04" text-anchor="middle" font-size="12" font-weight="700">HTE Supervisor</text>
+<rect x="220" y="1348" width="14" height="14" rx="7" fill="#ffffff" stroke="#555"/><text x="240" y="1359" font-size="11">Common</text>
+<rect x="305.2" y="1348" width="14" height="14" rx="7" fill="#e6f0ff" stroke="#3b6fd4"/><text x="325.2" y="1359" font-size="11">Pre-practicum</text>
+<rect x="433.8" y="1348" width="14" height="14" rx="7" fill="#e4f6ea" stroke="#2f9e5a"/><text x="453.8" y="1359" font-size="11">Assessment and placement</text>
+<rect x="630.6" y="1348" width="14" height="14" rx="7" fill="#fff2d9" stroke="#d98a00"/><text x="650.6" y="1359" font-size="11">Deployment and monitoring</text>
+<rect x="833.6" y="1348" width="14" height="14" rx="7" fill="#f1e7fb" stroke="#8a4fc7"/><text x="853.6" y="1359" font-size="11">Evaluation and completion</text>
+<rect x="1036.6" y="1348" width="14" height="14" rx="7" fill="#eeeeee" stroke="#777"/><text x="1056.6" y="1359" font-size="11">Reporting and partners</text>
+</svg>
+</div>
+<ul>
+  <li><b>Who provides the skill assessment:</b> the Student takes it; the system administers the instrument and produces the skill profile (MS p.22, p.63). <i>Who maintains the instrument and per-company requirements is not stated (to confirm).</i></li>
+  <li><b>Who logs company visits:</b> the Faculty Adviser (MS p.18; IRR p.3 Form 030I; ADO p.83). The company's feedback is entered by the adviser, because the supervisor does not log in for this (SUD p.7: visits are one-on-one).</li>
+  <li><b>HTE Supervisor</b> has limited access: confirm acceptance, verify DTR, agree on the training plan, and accomplish the evaluation digitally (MS pp.14, 18).</li>
+  <li><b>Dean, Clinic, CGC, Academic Council, CHED</b> are not actors. They appear only as external parties in the DFD (MS scope: endorsement to guidance/clinic, approval "up to the dean"; ALX, SUD for the non-MOA approval route).</li>
+  <li>Grading computation, enrollment and other SIS functions are excluded by the manuscript delimitation (MS p.19), so there is no "encode grade" use case. The IRR gives that task to the coordinator, so confirm with your adviser.</li>
+</ul>
+
+<h2>2. Data Flow Diagrams</h2>
+<h3>Level 0 - Context diagram</h3>
+<div class="diagram" data-name="context-dfd"><pre class="mermaid">
+flowchart LR
+  S["Student"]:::ext
+  F["Faculty Adviser"]:::ext
+  C["Practicum Coordinator<br/>/ Program Chair"]:::ext
+  O["OSPAGE Staff"]:::ext
+  H["HTE Supervisor"]:::ext
+  X["Dean, Clinic, CGC<br/>(not system roles)"]:::ext2
+  P("0<br/>PractiTrack<br/>Practicum Management System"):::proc
+
+  S -->|"login, intent form, resume, assessment answers, application and results, requirements, journal, DTR, host evaluation, messages"| P
+  P -->|"qualification status, endorsement letter, skill profile, ranked companies, application status, notifications"| S
+
+  F -->|"login, visit logs, company recommendation, adviser report, messages, report request"| P
+  P -->|"assigned students and progress, company map, journals and DTR, reports, notifications"| F
+
+  C -->|"login, qualification and approval decisions, endorsement letter, adviser assignments, training plan decision, eligibility verification, notification content"| P
+  P -->|"intent forms for review, placement and completion dashboard, host ratings, SIP report, notifications"| C
+
+  O -->|"login, partner company and MOA records, renewal decisions"| P
+  P -->|"SIP reports, consolidated company evaluations"| O
+
+  H -->|"login, acceptance confirmation, training plan agreement, DTR verification, performance evaluation"| P
+  P -->|"student placement details, evaluation forms"| H
+
+  P -->|"routed intent form, clearance request"| X
+  X -->|"approval, clearance result"| P
+
+  classDef ext fill:#e8f0fe,stroke:#3b6fd4,color:#1a1a1a
+  classDef ext2 fill:#f2f2f2,stroke:#888,stroke-dasharray:4 3,color:#1a1a1a
+  classDef proc fill:#fde8ea,stroke:#C8102E,stroke-width:2px,color:#1a1a1a
+</pre></div>
+
+<h3>Level 1 - Processes mapped to the manuscript's modules</h3>
+<p>Processes 2.0 to 9.0 follow the functional modules in MS pp.63-64 (Pre-Practicum Processing, Skill Assessment, Company Alignment, Application Tracker, Faculty, HTE Evaluation, Coordinator Admin) plus partner-company records (MS p.18) and messaging. Process 1.0 is the Security Engine. Data stores match the ERD tables in section 3.</p>
+<div class="diagram" data-name="level1-dfd"><pre class="mermaid">
+flowchart TB
+  S["Student"]:::ext
+  F["Faculty Adviser"]:::ext
+  C["Practicum Coordinator<br/>/ Program Chair"]:::ext
+  O["OSPAGE Staff"]:::ext
+  H["HTE Supervisor"]:::ext
+  ALL["All users (five roles)"]:::ext
+  X["Dean"]:::ext2
+  CL["Clinic and CGC"]:::ext2
+
+  P1("1.0 Authenticate and authorize<br/>(JWT, RBAC, bcrypt)"):::proc
+  P2("2.0 Pre-practicum processing"):::proc
+  P3("3.0 Skill assessment"):::proc
+  P4("4.0 Company alignment<br/>(rule-based ranking)"):::proc
+  P5("5.0 Application and<br/>requirements tracking"):::proc
+  P6("6.0 Faculty supervision<br/>and monitoring"):::proc
+  P7("7.0 HTE and host evaluation"):::proc
+  P8("8.0 Coordinator administration<br/>and reporting"):::proc
+  P9("9.0 Partner company<br/>and MOA records"):::proc
+  P10("10.0 Messaging and notifications"):::proc
+
+  D1[["D1 Users and profiles"]]:::store
+  D2[["D2 Practicum records,<br/>qualification, clearances, adviser assignments"]]:::store
+  D3[["D3 Documents, approvals,<br/>endorsement letters, training plans"]]:::store
+  D4[["D4 Skill assessments<br/>and recommendations"]]:::store
+  D5[["D5 Companies, MOA<br/>and requirements"]]:::store
+  D6[["D6 Applications"]]:::store
+  D7[["D7 Journals, DTR, visit logs"]]:::store
+  D8[["D8 Evaluations"]]:::store
+  D9[["D9 SIP reports"]]:::store
+  D10[["D10 Messages and notifications"]]:::store
+  D11[["D11 Audit logs"]]:::store
+
+  ALL -->|"credentials, profile updates"| P1
+  P1 <--> D1
+  P1 -->|login and access events| D11
+
+  S -->|"intent form, resume, endorsement request"| P2
+  C -->|"qualification and approval decisions, endorsement letter, orientation schedule"| P2
+  P2 -->|"qualification status, endorsement letter"| S
+  P2 -->|"intent forms for review"| C
+  P2 -->|"routed intent form"| X
+  X -->|approval| P2
+  P2 -->|"clearance request"| CL
+  CL -->|"clearance result"| P2
+  P2 <--> D2
+  P2 <--> D3
+  D5 -->|"active MOA companies"| P2
+
+  S -->|"assessment answers"| P3
+  P3 -->|"skill profile"| S
+  P3 -->|"encrypted scores and HMAC"| D4
+
+  D4 -->|"verified skill profile"| P4
+  D5 -->|"requirements, slots"| P4
+  P4 -->|"ranked recommendations"| D4
+  P4 -->|"ranked companies"| S
+
+  S -->|"application, acceptance form, waiver, training plan, result"| P5
+  H -->|"acceptance confirmation, training plan agreement"| P5
+  C -->|"training plan decision"| P5
+  P5 -->|"application status"| S
+  P5 -->|"training plan for review"| C
+  P5 <--> D6
+  P5 <--> D3
+
+  S -->|"daily journal, DTR"| P6
+  H -->|"DTR verification"| P6
+  F -->|"visit log, company recommendation, adviser report"| P6
+  P6 -->|"assigned students, progress, company map"| F
+  P6 <--> D7
+  D2 -->|"adviser assignments"| P6
+  D5 -->|"company locations"| P6
+
+  H -->|"performance evaluation"| P7
+  S -->|"host evaluation"| P7
+  P7 -->|"evaluation records"| D8
+  P7 -->|"evaluation forms"| H
+
+  C -->|"adviser assignment, eligibility verification, report and notification requests"| P8
+  P8 -->|"dashboard, host ratings, SIP report"| C
+  P8 <--> D2
+  D3 -->|"documents status"| P8
+  D6 -->|"placements"| P8
+  D7 -->|"progress"| P8
+  D8 -->|"evaluations"| P8
+  P8 -->|"SIP report"| D9
+  F -->|"report request"| P8
+  P8 -->|"reports and analytics"| F
+
+  O -->|"company and MOA records, renewal decisions"| P9
+  P9 <--> D5
+  D8 -->|"company evaluations"| P9
+  D9 -->|"SIP reports"| P9
+  P9 -->|"SIP reports, consolidated evaluations"| O
+
+  S <-->|messages| P10
+  F <-->|messages| P10
+  C <-->|"messages, notification content"| P10
+  P10 <--> D10
+  P3 -. "result ready" .-> P10
+  P5 -. "status change" .-> P10
+
+  classDef ext fill:#e8f0fe,stroke:#3b6fd4,color:#1a1a1a
+  classDef ext2 fill:#f2f2f2,stroke:#888,stroke-dasharray:4 3,color:#1a1a1a
+  classDef proc fill:#fde8ea,stroke:#C8102E,stroke-width:2px,color:#1a1a1a
+  classDef store fill:#f1f5e9,stroke:#6a8a2a,color:#1a1a1a
+</pre></div>
+<ul>
+  <li>Notation (Mermaid has no Gane-Sarson shapes): blue box = external entity, rounded red box = process, green double-bar box = data store. If your panel expects Gane-Sarson as in the 2018 thesis (E18 Appendix O), redraw it in draw.io from this structure.</li>
+  <li>The Audit Logging Service (MS p.64) writes to D11 from every process. Only 1.0 is drawn to keep the page readable.</li>
+  <li>Cross-check with the use case diagram: every use case maps to one process (U1, U3 to 1.0; U4-U10 to 2.0; U11-U12 to 3.0; U13-U14 to 4.0; U15-U21 and U32 to 5.0; U23-U29 and U33 to 6.0; U30-U31 to 7.0; U22, U34-U38 to 8.0; U40-U42 to 9.0; U2, U39 to 10.0). U17 (propose a company without MOA) is drawn under 5.0 but also ends at OSPAGE's records in 9.0; this is one of the points to confirm.</li>
+</ul>
+
+<h2>3. Entity Relationship Diagram</h2>
+<p>Designed from the data in the forms and procedures (IRR forms 030A-030K, MS data requirements), not reverse-engineered from the prototype. Sensitive student fields are stored with Encrypt-then-MAC (MS p.70), shown with an <code>_enc</code> suffix or HMAC column. The model has 33 entities, so it is shown as one overview plus three detailed views.</p>
+<h3>Overview - all entities and relationships</h3>
+<p>Relationships only, so the whole model fits on one page. Attributes are on the three detailed views below.</p>
+<div class="diagram" data-name="erd-overview"><pre class="mermaid">
+erDiagram
+  direction LR
+  USER_ACCOUNT ||--o| STUDENT : "is"
+  USER_ACCOUNT ||--o| FACULTY : "is"
+  USER_ACCOUNT ||--o| STAFF : "is"
+  USER_ACCOUNT ||--o| HTE_SUPERVISOR : "is"
+  USER_ACCOUNT ||--o{ NOTIFICATION : receives
+  USER_ACCOUNT ||--o{ MESSAGE : sends
+  USER_ACCOUNT ||--o{ AUDIT_LOG : generates
+  USER_ACCOUNT ||--o{ APPROVAL : decides
+  PROGRAM ||--o{ STUDENT : enrolls
+  PROGRAM ||--o{ FACULTY : employs
+  PROGRAM ||--o{ STAFF : "chaired by"
+  PROGRAM ||--o{ SKILL_CLUSTER : defines
+  PROGRAM ||--o{ SIP_REPORT : "reported in"
+  STUDENT ||--o{ PRACTICUM_RECORD : undertakes
+  STUDENT ||--o{ ASSESSMENT : takes
+  ASSESSMENT ||--|{ ASSESSMENT_SCORE : contains
+  SKILL_CLUSTER ||--o{ ASSESSMENT_SCORE : "scored in"
+  SKILL_CLUSTER ||--o{ COMPANY_REQUIREMENT : "required by"
+  ASSESSMENT ||--o{ COMPANY_RECOMMENDATION : produces
+  COMPANY ||--o{ COMPANY_RECOMMENDATION : "ranked in"
+  COMPANY ||--o{ MOA : "covered by"
+  COMPANY ||--o{ COMPANY_REQUIREMENT : states
+  COMPANY ||--o{ HTE_SUPERVISOR : employs
+  COMPANY ||--o{ ENDORSEMENT_LETTER : "addressed to"
+  COMPANY ||--o{ APPLICATION : receives
+  COMPANY ||--o{ VISIT_LOG : "visited in"
+  STAFF ||--o{ MOA : "maintains (OSPAGE)"
+  PRACTICUM_RECORD ||--o| QUALIFICATION_CHECK : "checked by"
+  PRACTICUM_RECORD ||--o{ CLEARANCE : requires
+  PRACTICUM_RECORD ||--o{ DOCUMENT : submits
+  DOCUMENT ||--o{ APPROVAL : "routed for"
+  PRACTICUM_RECORD ||--o{ ENDORSEMENT_LETTER : receives
+  ENDORSEMENT_LETTER ||--o| APPLICATION : supports
+  PRACTICUM_RECORD ||--o{ APPLICATION : makes
+  APPLICATION ||--o| TRAINING_PLAN : "agreed in"
+  TRAINING_PLAN ||--|{ TRAINING_CRITERION : lists
+  FACULTY ||--o{ ADVISER_ASSIGNMENT : "assigned as adviser"
+  STAFF ||--o{ ADVISER_ASSIGNMENT : "assigns"
+  PRACTICUM_RECORD ||--o{ ADVISER_ASSIGNMENT : "advised through"
+  PRACTICUM_RECORD ||--o{ DAILY_JOURNAL : writes
+  PRACTICUM_RECORD ||--o{ DTR_ENTRY : logs
+  HTE_SUPERVISOR ||--o{ DTR_ENTRY : verifies
+  PRACTICUM_RECORD ||--o{ VISIT_LOG : "monitored by"
+  FACULTY ||--o{ VISIT_LOG : writes
+  PRACTICUM_RECORD ||--o| PERFORMANCE_EVALUATION : "evaluated in"
+  HTE_SUPERVISOR ||--o{ PERFORMANCE_EVALUATION : accomplishes
+  PERFORMANCE_EVALUATION ||--|{ EVALUATION_SCORE : contains
+  TRAINING_CRITERION ||--o{ EVALUATION_SCORE : "rated by"
+  PRACTICUM_RECORD ||--o| HTE_EVALUATION : "rated in"
+  STAFF ||--o{ SIP_REPORT : generates
+</pre></div>
+<h3>Detail 1 - People, partner companies, assessment and recommendation</h3>
+<p>Entities shown with only their key are references to other views.</p>
+<div class="diagram" data-name="erd-1-people-companies-assessment"><pre class="mermaid">
+erDiagram
+  direction LR
+  USER_ACCOUNT ||--o| STUDENT : "is"
+  USER_ACCOUNT ||--o| FACULTY : "is"
+  USER_ACCOUNT ||--o| STAFF : "is"
+  USER_ACCOUNT ||--o| HTE_SUPERVISOR : "is"
+  USER_ACCOUNT ||--o{ NOTIFICATION : receives
+  USER_ACCOUNT ||--o{ MESSAGE : sends
+  USER_ACCOUNT ||--o{ AUDIT_LOG : generates
+  USER_ACCOUNT ||--o{ APPROVAL : decides
+  PROGRAM ||--o{ STUDENT : enrolls
+  PROGRAM ||--o{ FACULTY : employs
+  PROGRAM ||--o{ STAFF : "chaired by"
+  PROGRAM ||--o{ SKILL_CLUSTER : defines
+  PROGRAM ||--o{ SIP_REPORT : "reported in"
+  STUDENT ||--o{ PRACTICUM_RECORD : undertakes
+  STUDENT ||--o{ ASSESSMENT : takes
+  ASSESSMENT ||--|{ ASSESSMENT_SCORE : contains
+  SKILL_CLUSTER ||--o{ ASSESSMENT_SCORE : "scored in"
+  SKILL_CLUSTER ||--o{ COMPANY_REQUIREMENT : "required by"
+  ASSESSMENT ||--o{ COMPANY_RECOMMENDATION : produces
+  COMPANY ||--o{ COMPANY_RECOMMENDATION : "ranked in"
+  COMPANY ||--o{ MOA : "covered by"
+  COMPANY ||--o{ COMPANY_REQUIREMENT : states
+  COMPANY ||--o{ HTE_SUPERVISOR : employs
+  COMPANY ||--o{ ENDORSEMENT_LETTER : "addressed to"
+  COMPANY ||--o{ APPLICATION : receives
+  COMPANY ||--o{ VISIT_LOG : "visited in"
+  STAFF ||--o{ MOA : "maintains (OSPAGE)"
+  FACULTY ||--o{ ADVISER_ASSIGNMENT : "assigned as adviser"
+  STAFF ||--o{ ADVISER_ASSIGNMENT : "assigns"
+  HTE_SUPERVISOR ||--o{ DTR_ENTRY : verifies
+  FACULTY ||--o{ VISIT_LOG : writes
+  HTE_SUPERVISOR ||--o{ PERFORMANCE_EVALUATION : accomplishes
+  STAFF ||--o{ SIP_REPORT : generates
+  USER_ACCOUNT {
+    uuid user_id PK
+    string email UK
+    string password_hash "bcrypt"
+    string role "student, faculty, coordinator, ospage, hte"
+    string status
+    datetime created_at
+  }
+  PROGRAM {
+    uuid program_id PK
+    string name
+    string college
+    int required_hours "480 per ALX, SUD"
+    int units
+  }
+  STUDENT {
+    uuid student_id PK
+    uuid user_id FK
+    uuid program_id FK
+    string student_no_enc
+    string name_enc
+    string contact_enc
+    string section
+    int year_level
+    string hmac
+  }
+  FACULTY {
+    uuid faculty_id PK
+    uuid user_id FK
+    uuid program_id FK
+    string name
+    int max_advisees "5 per IRR p.3"
+  }
+  STAFF {
+    uuid staff_id PK
+    uuid user_id FK
+    uuid program_id FK "null for OSPAGE"
+    string name
+    string office "Program Chair or OSPAGE"
+  }
+  HTE_SUPERVISOR {
+    uuid supervisor_id PK
+    uuid user_id FK
+    uuid company_id FK
+    string name
+    string position
+    string contact
+  }
+  COMPANY {
+    uuid company_id PK
+    string name
+    string address
+    string industry
+    string contact_person
+    string contact_email
+    float latitude "conditional map"
+    float longitude "conditional map"
+    boolean is_accredited
+    int open_slots
+  }
+  MOA {
+    uuid moa_id PK
+    uuid company_id FK
+    uuid maintained_by FK
+    string status
+    date signed_date
+    date valid_until
+    date renewal_due
+    string document_ref
+  }
+  SKILL_CLUSTER {
+    uuid cluster_id PK
+    uuid program_id FK
+    string name "specialization cluster"
+  }
+  COMPANY_REQUIREMENT {
+    uuid requirement_id PK
+    uuid company_id FK
+    uuid cluster_id FK
+    int min_level
+    int weight
+    string other_criteria "e.g. grade standing"
+  }
+  ASSESSMENT {
+    uuid assessment_id PK
+    uuid student_id FK
+    string instrument_version
+    datetime taken_at
+    string hmac
+  }
+  ASSESSMENT_SCORE {
+    uuid score_id PK
+    uuid assessment_id FK
+    uuid cluster_id FK
+    string score_enc
+  }
+  COMPANY_RECOMMENDATION {
+    uuid recommendation_id PK
+    uuid assessment_id FK
+    uuid company_id FK
+    int rank
+    int match_percent
+    datetime computed_at
+  }
+  ADVISER_ASSIGNMENT {
+    uuid assignment_id PK
+  }
+  APPLICATION {
+    uuid application_id PK
+  }
+  APPROVAL {
+    uuid approval_id PK
+  }
+  AUDIT_LOG {
+    uuid log_id PK
+  }
+  DTR_ENTRY {
+    uuid dtr_id PK
+  }
+  ENDORSEMENT_LETTER {
+    uuid letter_id PK
+  }
+  MESSAGE {
+    uuid message_id PK
+  }
+  NOTIFICATION {
+    uuid notification_id PK
+  }
+  PERFORMANCE_EVALUATION {
+    uuid evaluation_id PK
+  }
+  PRACTICUM_RECORD {
+    uuid practicum_id PK
+  }
+  SIP_REPORT {
+    uuid sip_id PK
+  }
+  VISIT_LOG {
+    uuid visit_id PK
+  }
+</pre></div>
+<h3>Detail 2 - Pre-practicum, application and placement</h3>
+<p>Entities shown with only their key are references to other views.</p>
+<div class="diagram" data-name="erd-2-practicum-process"><pre class="mermaid">
+erDiagram
+  direction LR
+  USER_ACCOUNT ||--o{ APPROVAL : decides
+  STUDENT ||--o{ PRACTICUM_RECORD : undertakes
+  COMPANY ||--o{ ENDORSEMENT_LETTER : "addressed to"
+  COMPANY ||--o{ APPLICATION : receives
+  PRACTICUM_RECORD ||--o| QUALIFICATION_CHECK : "checked by"
+  PRACTICUM_RECORD ||--o{ CLEARANCE : requires
+  PRACTICUM_RECORD ||--o{ DOCUMENT : submits
+  DOCUMENT ||--o{ APPROVAL : "routed for"
+  PRACTICUM_RECORD ||--o{ ENDORSEMENT_LETTER : receives
+  ENDORSEMENT_LETTER ||--o| APPLICATION : supports
+  PRACTICUM_RECORD ||--o{ APPLICATION : makes
+  APPLICATION ||--o| TRAINING_PLAN : "agreed in"
+  TRAINING_PLAN ||--|{ TRAINING_CRITERION : lists
+  FACULTY ||--o{ ADVISER_ASSIGNMENT : "assigned as adviser"
+  STAFF ||--o{ ADVISER_ASSIGNMENT : "assigns"
+  PRACTICUM_RECORD ||--o{ ADVISER_ASSIGNMENT : "advised through"
+  PRACTICUM_RECORD ||--o{ DAILY_JOURNAL : writes
+  PRACTICUM_RECORD ||--o{ DTR_ENTRY : logs
+  PRACTICUM_RECORD ||--o{ VISIT_LOG : "monitored by"
+  PRACTICUM_RECORD ||--o| PERFORMANCE_EVALUATION : "evaluated in"
+  TRAINING_CRITERION ||--o{ EVALUATION_SCORE : "rated by"
+  PRACTICUM_RECORD ||--o| HTE_EVALUATION : "rated in"
+  PRACTICUM_RECORD {
+    uuid practicum_id PK
+    uuid student_id FK
+    string term
+    string stage "pre, during, post"
+    int rendered_hours
+    date start_date
+    date end_date
+    decimal allowance
+    string final_remark "Pass, Fail, Continuing"
+  }
+  QUALIFICATION_CHECK {
+    uuid check_id PK
+    uuid practicum_id FK
+    int units_remaining "15 or below"
+    boolean plan_of_study_verified
+    string result
+    datetime checked_at
+  }
+  CLEARANCE {
+    uuid clearance_id PK
+    uuid practicum_id FK
+    string type "medical or psychological"
+    string issuing_office "Clinic or CGC"
+    string result "Class A or B"
+    date issued_on
+  }
+  DOCUMENT {
+    uuid document_id PK
+    uuid practicum_id FK
+    string form_code "OVPAA-030A to 030K"
+    string status
+    boolean is_scanned_copy
+    string file_ref_enc
+    string hmac
+    datetime submitted_at
+  }
+  APPROVAL {
+    uuid approval_id PK
+    uuid document_id FK
+    uuid approver_user_id FK
+    string approver_role "Program Chair, Dean, company"
+    int sign_order
+    string decision
+    string remarks
+    datetime decided_at
+  }
+  ENDORSEMENT_LETTER {
+    uuid letter_id PK
+    uuid practicum_id FK
+    uuid company_id FK
+    int attempt_no "re-issued if plan rejected"
+    string status
+    datetime issued_at
+  }
+  APPLICATION {
+    uuid application_id PK
+    uuid practicum_id FK
+    uuid company_id FK
+    uuid letter_id FK
+    string status "Applied, Under Review, Endorsed, Accepted, Not Accepted, Deployed, Completed"
+    string rejection_note
+    datetime updated_at
+  }
+  TRAINING_PLAN {
+    uuid plan_id PK
+    uuid application_id FK
+    string review_status "accepted or rejected"
+    uuid reviewed_by FK
+    string review_remarks
+  }
+  TRAINING_CRITERION {
+    uuid criterion_id PK
+    uuid plan_id FK
+    string area
+    string description
+  }
+  ADVISER_ASSIGNMENT {
+    uuid assignment_id PK
+    uuid practicum_id FK
+    uuid faculty_id FK
+    uuid assigned_by FK
+    datetime assigned_at
+  }
+  COMPANY {
+    uuid company_id PK
+  }
+  DAILY_JOURNAL {
+    uuid journal_id PK
+  }
+  DTR_ENTRY {
+    uuid dtr_id PK
+  }
+  EVALUATION_SCORE {
+    uuid score_id PK
+  }
+  FACULTY {
+    uuid faculty_id PK
+  }
+  HTE_EVALUATION {
+    uuid host_eval_id PK
+  }
+  PERFORMANCE_EVALUATION {
+    uuid evaluation_id PK
+  }
+  STAFF {
+    uuid staff_id PK
+  }
+  STUDENT {
+    uuid student_id PK
+  }
+  USER_ACCOUNT {
+    uuid user_id PK
+  }
+  VISIT_LOG {
+    uuid visit_id PK
+  }
+</pre></div>
+<h3>Detail 3 - Monitoring, evaluation, reporting and communication</h3>
+<p>Entities shown with only their key are references to other views.</p>
+<div class="diagram" data-name="erd-3-monitoring-evaluation-reporting"><pre class="mermaid">
+erDiagram
+  direction LR
+  USER_ACCOUNT ||--o{ NOTIFICATION : receives
+  USER_ACCOUNT ||--o{ MESSAGE : sends
+  USER_ACCOUNT ||--o{ AUDIT_LOG : generates
+  PROGRAM ||--o{ SIP_REPORT : "reported in"
+  COMPANY ||--o{ VISIT_LOG : "visited in"
+  PRACTICUM_RECORD ||--o{ DAILY_JOURNAL : writes
+  PRACTICUM_RECORD ||--o{ DTR_ENTRY : logs
+  HTE_SUPERVISOR ||--o{ DTR_ENTRY : verifies
+  PRACTICUM_RECORD ||--o{ VISIT_LOG : "monitored by"
+  FACULTY ||--o{ VISIT_LOG : writes
+  PRACTICUM_RECORD ||--o| PERFORMANCE_EVALUATION : "evaluated in"
+  HTE_SUPERVISOR ||--o{ PERFORMANCE_EVALUATION : accomplishes
+  PERFORMANCE_EVALUATION ||--|{ EVALUATION_SCORE : contains
+  TRAINING_CRITERION ||--o{ EVALUATION_SCORE : "rated by"
+  PRACTICUM_RECORD ||--o| HTE_EVALUATION : "rated in"
+  STAFF ||--o{ SIP_REPORT : generates
+  DAILY_JOURNAL {
+    uuid journal_id PK
+    uuid practicum_id FK
+    date entry_date
+    string entry_text
+    string status
+    datetime submitted_at
+  }
+  DTR_ENTRY {
+    uuid dtr_id PK
+    uuid practicum_id FK
+    uuid verified_by FK
+    date log_date
+    time time_in
+    time time_out
+    decimal hours
+    datetime verified_at
+  }
+  VISIT_LOG {
+    uuid visit_id PK
+    uuid practicum_id FK
+    uuid faculty_id FK
+    uuid company_id FK
+    date visit_date
+    string mode "onsite or online"
+    string progress_status "030I"
+    string observations
+    string supervisor_feedback
+    boolean endorse_company_next_batch
+  }
+  PERFORMANCE_EVALUATION {
+    uuid evaluation_id PK
+    uuid practicum_id FK
+    uuid supervisor_id FK
+    decimal overall_rating
+    string comments
+    datetime submitted_at
+  }
+  EVALUATION_SCORE {
+    uuid score_id PK
+    uuid evaluation_id FK
+    uuid criterion_id FK
+    int rating
+  }
+  HTE_EVALUATION {
+    uuid host_eval_id PK
+    uuid practicum_id FK
+    decimal rating
+    string comments
+    datetime submitted_at
+  }
+  SIP_REPORT {
+    uuid sip_id PK
+    uuid program_id FK
+    uuid generated_by FK
+    string academic_year
+    string file_ref
+    datetime generated_at
+    datetime sent_to_ospage_at
+  }
+  NOTIFICATION {
+    uuid notification_id PK
+    uuid user_id FK
+    string text
+    string tone
+    boolean is_read
+    datetime created_at
+  }
+  MESSAGE {
+    uuid message_id PK
+    uuid sender_id FK
+    uuid recipient_id FK
+    string body
+    datetime sent_at
+  }
+  AUDIT_LOG {
+    uuid log_id PK
+    uuid user_id FK
+    string action
+    string entity
+    datetime logged_at
+  }
+  COMPANY {
+    uuid company_id PK
+  }
+  FACULTY {
+    uuid faculty_id PK
+  }
+  HTE_SUPERVISOR {
+    uuid supervisor_id PK
+  }
+  PRACTICUM_RECORD {
+    uuid practicum_id PK
+  }
+  PROGRAM {
+    uuid program_id PK
+  }
+  STAFF {
+    uuid staff_id PK
+  }
+  TRAINING_CRITERION {
+    uuid criterion_id PK
+  }
+  USER_ACCOUNT {
+    uuid user_id PK
+  }
+</pre></div>
+
+<h3>Where each entity comes from</h3>
+<table>
+<tr><th>Entity</th><th>Evidence</th></tr>
+<tr><td>USER_ACCOUNT, AUDIT_LOG, encrypted/HMAC columns</td><td>MS pp.70-71 (JWT, bcrypt, RBAC, EtM, audit logs); five roles MS p.63</td></tr>
+<tr><td>PROGRAM, STUDENT, FACULTY, STAFF</td><td>MS pp.5, 24 (program chair as coordinator); IRR p.2 definitions; 480 hours: ALX p.3, SUD p.9; max 5 advisees per adviser: IRR p.3</td></tr>
+<tr><td>HTE_SUPERVISOR, COMPANY, MOA, COMPANY_REQUIREMENT</td><td>MS pp.14, 18, 23 (HTE access, OSPAGE master list, MOA as requirement source); IRR p.5; E18 company, MOA and supervisor tables</td></tr>
+<tr><td>SKILL_CLUSTER, ASSESSMENT, ASSESSMENT_SCORE, COMPANY_RECOMMENDATION</td><td>MS pp.22, 25, 63-64 (assessment by specialization cluster, rule-based ranking, HMAC verified before use); ALX p.9-10 (slot availability and ranking fallback)</td></tr>
+<tr><td>PRACTICUM_RECORD, QUALIFICATION_CHECK, CLEARANCE</td><td>MS p.6, 17 (15 units or below, plan of study, clinic and CGC); ALX pp.1-2 (Class A/B); IRR p.2</td></tr>
+<tr><td>DOCUMENT, APPROVAL, ENDORSEMENT_LETTER</td><td>IRR p.6 (forms 030A-030K); ALX p.5 (signature order differs between forms); ADO pp.81-82 (endorsement letter); IRR p.2 (max 3 preferred HTEs)</td></tr>
+<tr><td>APPLICATION, TRAINING_PLAN, TRAINING_CRITERION</td><td>ADO p.83 (plan rejected if tasks unrelated, endorsement re-issued); SUD p.7 (same criteria used in evaluation); MS p.7 (rejections not visible today); prototype status steps</td></tr>
+<tr><td>ADVISER_ASSIGNMENT, DAILY_JOURNAL, DTR_ENTRY, VISIT_LOG</td><td>IRR p.3 (assignment, weekly journal, DTR, one visit, Form 030I); SUD pp.5-7 (12 weekly journals, supervisor-signed DTR, visits); ADO p.83</td></tr>
+<tr><td>PERFORMANCE_EVALUATION, EVALUATION_SCORE, HTE_EVALUATION</td><td>IRR p.4 (Forms 030J, 030K); MS p.12, 18 (digital evaluation at source); ADO p.85 (average host ratings and comments)</td></tr>
+<tr><td>SIP_REPORT</td><td>MS pp.6, 18; ALX pp.11-13 (SIPP report for CHED via OSPAGE); ADO p.85</td></tr>
+<tr><td>NOTIFICATION, MESSAGE</td><td>MS pp.18-19 (integrated messaging); prototype Messages and Notifications</td></tr>
+</table>
+
+<h2>4. Open points and conflicts between the sources</h2>
+<ol>
+  <li><b>Who owns the assessment instrument and company requirements</b> is not stated. The ERD stores them (<code>SKILL_CLUSTER</code>, <code>COMPANY_REQUIREMENT</code>), but the use case diagram has no actor maintaining the instrument. The manuscript's own to-do (p.75) asks for this to be decided.</li>
+  <li><b>Office name</b>: OSPAGE in the manuscript (itself flagged "confirm", MS p.1), "OSPAG" in ALX, "OSPage" in SUD, and "Office for External Programs (OEP)" in the 2016 IRR.</li>
+  <li><b>Adviser capacity</b>: the IRR says at most 5 students per adviser (IRR p.3), while the prototype data shows caps of 20 to 25. The ERD uses the IRR value.</li>
+  <li><b>Company approval chain</b>: the IRR describes Dean to VPAA to Management Committee to OEP (IRR p.5). SUD describes OSPAGE presenting a list to the Academic Council (SUD pp.3, 12, 21). The diagrams keep this outside the system. Only the result (MOA record) enters via OSPAGE. The "non-MOA company" use case is therefore marked <i>to confirm</i>.</li>
+  <li><b>Form numbers</b>: the IRR lists the letter of intent as OVPAA-030A. ALX cites "OVPAA-016-01" for the intent form (ALX p.2). The ERD uses the IRR codes.</li>
+  <li><b>Hours</b>: 480 hours (ALX, SUD); older figure 240 (ALX p.3). ADO transcript says "486", likely a transcription error. Confirm before citing.</li>
+  <li><b>Dean, Clinic, CGC</b>: shown as external parties, not roles. If the group decides they get logins, the use case diagram needs more actors and the manuscript's "five roles" statement must change.</li>
+  <li><b>"Export eligibility"</b> (prototype README) is not defined in the manuscript. The ERD treats eligibility as derived from <code>QUALIFICATION_CHECK</code> and approved <code>DOCUMENT</code> records rather than a stored table. Confirm what "export" means.</li>
+  <li><b>Practicum course vs term</b>: the diagrams assume one <code>PRACTICUM_RECORD</code> per student per term (continuing cases carry over, ALX p.11).</li>
+  <li>The manuscript text in <code>Revision-Manuscript.pdf</code> contains the reviewer's red annotations. Page numbers in the table above refer to that PDF.</li>
+</ol>
+
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: false, theme: "default", maxTextSize: 200000, flowchart: { htmlLabels: true, useMaxWidth: false, nodeSpacing: 30, rankSpacing: 50 }, er: { useMaxWidth: false } });
+  await mermaid.run();
+
+  // Per-diagram controls: fit to page width, actual size, download as SVG
+  document.querySelectorAll(".diagram").forEach((box, i) => {
+    const svg = box.querySelector("svg");
+    if (!svg) return;
+    const w = svg.getBoundingClientRect().width, h = svg.getBoundingClientRect().height;
+    svg.setAttribute("viewBox", svg.getAttribute("viewBox") || `0 0 ${w} ${h}`);
+    const bar = document.createElement("div");
+    bar.style.cssText = "margin-bottom:8px;display:flex;gap:6px;flex-wrap:wrap";
+    const mk = (label, fn) => { const b = document.createElement("button"); b.textContent = label; b.style.cssText = "font:12px system-ui;padding:3px 9px;cursor:pointer"; b.onclick = fn; bar.appendChild(b); };
+    const fit = () => { svg.style.width = "100%"; svg.style.height = "auto"; svg.style.maxWidth = "none"; };
+    const actual = () => { svg.style.width = w + "px"; svg.style.height = h + "px"; svg.style.maxWidth = "none"; };
+    mk("Fit to width", fit);
+    mk("Actual size", actual);
+    mk("Download SVG", () => {
+      const s = new XMLSerializer().serializeToString(svg);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([s], { type: "image/svg+xml" }));
+      a.download = (box.dataset.name || ("diagram-" + i)) + ".svg";
+      a.click();
+    });
+    box.insertBefore(bar, box.firstChild);
+    if (w > box.clientWidth) fit();
+  });
+</script>
+</body>
+</html>

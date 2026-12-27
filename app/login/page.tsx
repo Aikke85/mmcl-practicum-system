@@ -1,106 +1,65 @@
-"use client";
+import { Suspense } from "react";
+import Link from "next/link";
+import css from "./login.module.css";
+import { LoginShell, MicrosoftLogo } from "./LoginShell";
+import { PasswordForm } from "./PasswordForm";
+import { loginMode } from "@/lib/login-config";
+import { safePath } from "@/lib/paths";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { Mail, Lock } from "lucide-react";
-import { Logo } from "@/components/ui/Logo";
+export const dynamic = "force-dynamic";
 
-type Role = "student" | "faculty" | "coordinator";
+/** Messages from the Microsoft sign-in (app/auth/callback). Fixed texts: nothing from the URL is shown as is. */
+const MS_ERRORS: Record<string, string> = {
+  microsoft: "Microsoft sign-in did not finish. Try again.",
+  tenant: "Sign in with your MCL Microsoft account (your @live.mcl.edu.ph email).",
+  setup: "Microsoft sign-in is not set up yet. Contact the practicum office.",
+  linked: "This school account is already linked to another sign-in. Contact the practicum office.",
+};
 
-const ROLES: { id: Role; label: string }[] = [
-  { id: "student", label: "Student" },
-  { id: "faculty", label: "Faculty Adviser" },
-  { id: "coordinator", label: "Coordinator" },
-];
+type Props = { searchParams: Promise<{ next?: string; ms?: string }> };
 
-export default function LoginPage() {
-  const [role, setRole] = useState<Role>("student");
-  const router = useRouter();
-
-  function handleLogin(e: React.FormEvent) {
-    e.preventDefault();
-    router.push(`/${role}`);
-  }
+export default async function LoginPage(props: Props) {
+  const { next, ms } = await props.searchParams;
+  const mode = loginMode();
+  const microsoftHref = `/auth/microsoft${next ? `?next=${encodeURIComponent(safePath(next, "/"))}` : ""}`;
+  const msError = ms ? MS_ERRORS[ms] : null;
 
   return (
-    <div className="min-h-screen bg-surface flex flex-col items-center justify-center px-6 py-16">
-      <div className="flex items-center gap-2.5 mb-8">
-        <Logo size={36} />
-        <div>
-          <p className="text-sm font-semibold leading-tight text-ink">
-            CCIS Practicum System
+    <LoginShell>
+      {mode === "password" ? (
+        <Suspense>
+          <PasswordForm />
+        </Suspense>
+      ) : (
+        <>
+          <h2 className={css.title}>Sign In</h2>
+          <p className={css.intro}>Students and MCL staff sign in with their MCL Microsoft account.</p>
+          {msError && (
+            <p role="alert" className={css.error}>
+              {msError}
+            </p>
+          )}
+          <a href={microsoftHref} className={css.msButton}>
+            <MicrosoftLogo />
+            <span>Sign in with Microsoft</span>
+          </a>
+          <p className={css.secondary}>
+            Company supervisor?{" "}
+            <Link href="/login/supervisor" className={css.textLink}>
+              Sign in here
+            </Link>
           </p>
-          <p className="text-xs text-muted-light">
-            Mapúa Malayan Colleges Laguna
-          </p>
-        </div>
-      </div>
-
-      <form
-        onSubmit={handleLogin}
-        className="w-full max-w-sm rounded-2xl p-8 bg-white border border-border"
-      >
-        <h2 className="text-xl font-semibold text-ink mb-1">Welcome back</h2>
-        <p className="text-sm text-muted mb-6">
-          Log in to continue to your dashboard.
-        </p>
-
-        <div className="flex mb-6 border-b border-border">
-          {ROLES.map((r) => (
-            <button
-              type="button"
-              key={r.id}
-              onClick={() => setRole(r.id)}
-              className={`flex-1 pb-2.5 text-xs font-semibold transition-colors border-b-2 ${
-                role === r.id
-                  ? "text-brand border-brand"
-                  : "text-muted-light border-transparent"
-              }`}
-            >
-              {r.label}
-            </button>
-          ))}
-        </div>
-
-        <label className="text-xs font-medium text-ink">
-          {role === "student" ? "Student number / Email" : "Email address"}
-        </label>
-        <div className="flex items-center gap-2 rounded-lg px-3 py-2.5 mt-1.5 mb-4 border border-border">
-          <Mail size={15} className="text-muted-light" />
-          <input
-            placeholder={
-              role === "student" ? "2023-100234" : "name@mmcl.edu.ph"
-            }
-            className="w-full text-sm outline-none"
-          />
-        </div>
-
-        <div className="flex items-center justify-between">
-          <label className="text-xs font-medium text-ink">Password</label>
-          <span className="text-xs font-medium text-brand cursor-pointer">
-            Forgot?
-          </span>
-        </div>
-        <div className="flex items-center gap-2 rounded-lg px-3 py-2.5 mt-1.5 mb-6 border border-border">
-          <Lock size={15} className="text-muted-light" />
-          <input
-            type="password"
-            placeholder="••••••••"
-            className="w-full text-sm outline-none"
-          />
-        </div>
-
-        <button
-          type="submit"
-          className="w-full py-3 rounded-full text-white text-sm font-semibold bg-brand hover:opacity-90 transition-opacity"
-        >
-          Log in
-        </button>
-      </form>
-
-      <p className="text-xs text-muted-light mt-6 max-w-sm text-center">
-        Practicum accounts are provisioned by the CCIS Coordinator.
-      </p>
-    </div>
+          {mode === "both" && (
+            <>
+              <p className={css.divider}>Testing only: email and password</p>
+              <Suspense>
+                <PasswordForm showTitle={false} />
+              </Suspense>
+            </>
+          )}
+        </>
+      )}
+      <p className={css.help}>Can&apos;t sign in? Contact your practicum coordinator.</p>
+    </LoginShell>
   );
 }

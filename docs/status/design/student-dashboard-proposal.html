@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student dashboard proposal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* Proposal mockup only (static, not app code). Colours are the app's tokens from tailwind.config. */
+  :root {
+    --navy: #00204E;
+    --navy-2: #0A2D63;
+    --red: #D0141B;
+    --paper: #F4F5F7;
+    --white: #FFFFFF;
+    --ink: #171B24;
+    --muted: #5F6773;
+    --rule: #DDE2EA;
+    --green: #146C46;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Montserrat, system-ui, sans-serif; color: var(--ink); background: var(--paper); font-size: 15px; line-height: 1.5; }
+  a { color: inherit; }
+
+  /* Shell: kept as in the app so only the dashboard content changes. */
+  .top { height: 64px; background: var(--white); border-bottom: 1px solid var(--rule); display: flex; align-items: center; padding: 0 24px; gap: 24px; }
+  .crest { font-weight: 800; color: var(--red); letter-spacing: .02em; width: 200px; }
+  .top h1 { font-size: 18px; margin: 0; font-weight: 600; color: var(--muted); }
+  .layout { display: grid; grid-template-columns: 232px 1fr; min-height: calc(100vh - 64px); }
+  .side { background: var(--navy); color: #C9D3E6; padding: 16px 12px; font-size: 14px; }
+  .side a { display: block; padding: 10px 12px; border-radius: 8px; text-decoration: none; }
+  .side a.on { background: var(--white); color: var(--navy); font-weight: 700; }
+  .side .group { margin: 14px 12px 4px; font-size: 12px; color: #8E9BB5; }
+
+  main { padding: 28px 32px 48px; max-width: 1180px; }
+
+  /* 1. The one bold element: where the student is, and what to do now. */
+  .now { background: var(--navy); color: var(--white); border-radius: 16px; padding: 28px 32px 26px; display: grid; grid-template-columns: 1.5fr 1fr; gap: 28px 40px; }
+  .now .who { font-size: 14px; color: #B7C3DA; margin: 0; }
+  .now .phase { font-size: 40px; line-height: 1.1; font-weight: 800; margin: 6px 0 4px; letter-spacing: -.01em; }
+  .now .phase-sub { margin: 0; color: #D6DEEC; }
+  .todo { background: var(--navy-2); border-radius: 12px; padding: 18px 20px; align-self: start; }
+  .todo p { margin: 0; }
+  .todo .label { font-size: 13px; color: #B7C3DA; }
+  .todo .task { font-size: 18px; font-weight: 700; margin: 4px 0 2px; }
+  .todo .where { font-size: 13px; color: #B7C3DA; }
+  .btn { display: inline-block; margin-top: 14px; background: var(--red); color: var(--white); text-decoration: none; font-weight: 700; font-size: 14px; padding: 11px 18px; border-radius: 8px; }
+  .btn:focus-visible, .side a:focus-visible, .link:focus-visible { outline: 3px solid #8FB4FF; outline-offset: 2px; }
+
+  /* Phase timeline: a real sequence, so numbered. */
+  .timeline { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .timeline li { border-top: 4px solid #2B4A7E; padding-top: 10px; font-size: 14px; color: #B7C3DA; }
+  .timeline li.done { border-color: #7FA6E0; }
+  .timeline li.here { border-color: var(--red); color: var(--white); font-weight: 700; }
+  .timeline .n { font-weight: 700; margin-right: 6px; }
+  .timeline small { display: block; font-weight: 500; font-size: 12px; color: #B7C3DA; margin-top: 2px; }
+
+  .hours { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; font-size: 14px; color: #D6DEEC; }
+  .bar { flex: 1; height: 8px; background: #2B4A7E; border-radius: 4px; overflow: hidden; }
+  .bar span { display: block; height: 100%; width: 29%; background: var(--white); }
+  .hours strong { color: var(--white); font-size: 16px; }
+
+  /* 2. Quiet, ruled sections below. No boxes: a heading and rows. */
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 36px; }
+  section h2 { font-size: 20px; margin: 0 0 4px; font-weight: 700; }
+  section .lede { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+  .rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+  .rows li { border-bottom: 1px solid var(--rule); padding: 12px 0; display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: baseline; }
+  .tick { color: var(--green); font-weight: 800; }
+  .open { width: 12px; height: 12px; border: 2px solid #9AA3B0; border-radius: 50%; display: inline-block; transform: translateY(1px); }
+  .rows .done-text { color: var(--muted); }
+  .rows .side-note { font-size: 13px; color: var(--muted); }
+  .link { color: var(--red); font-weight: 600; font-size: 14px; text-decoration: none; }
+
+  .updates li { grid-template-columns: 1fr auto; padding-left: 14px; position: relative; }
+  .updates li.unread::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; background: var(--red); border-radius: 2px; }
+  .updates li.unread .msg { font-weight: 700; }
+  .updates .from { font-size: 13px; color: var(--muted); display: block; font-weight: 400; }
+  .updates time { font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .more { display: inline-block; margin-top: 12px; }
+
+  /* 3. Placement facts: reference, so small and last. */
+  .facts { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--rule); display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 24px; font-size: 14px; }
+  .facts dt { color: var(--muted); font-size: 13px; }
+  .facts dd { margin: 2px 0 0; font-weight: 600; }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .side { display: none; }
+    main { padding: 16px 16px 40px; }
+    .now { grid-template-columns: 1fr; padding: 22px 20px; }
+    .now .phase { font-size: 32px; }
+    .timeline { grid-template-columns: repeat(2, 1fr); row-gap: 14px; }
+    .cols { grid-template-columns: 1fr; gap: 32px; }
+    .facts { grid-template-columns: 1fr 1fr; }
+    .top .crest { width: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+  <header class="top"><span class="crest">MAPÚA MCL</span><h1>Dashboard</h1></header>
+  <div class="layout">
+    <nav class="side" aria-label="Main">
+      <a class="on" href="#">Dashboard</a>
+      <p class="group">Placement</p>
+      <a href="#">Skill Assessment</a><a href="#">Companies</a><a href="#">Endorsements</a>
+      <p class="group">Practicum</p>
+      <a href="#">Requirements</a><a href="#">Weekly Reports</a><a href="#">Host Evaluation</a>
+      <p class="group">Account</p>
+      <a href="#">Profile</a><a href="#">FAQ</a>
+    </nav>
+
+    <main>
+      <!-- 1. Where you are and what to do now -->
+      <div class="now">
+        <div>
+          <p class="who">Gian, you're placed at NorthPeak Software Solutions with Prof. Ramon Adviser as your adviser.</p>
+          <p class="phase">You're in Pre-practicum</p>
+          <p class="phase-sub">4 of 8 steps done in this phase. Final grade: P.</p>
+        </div>
+        <div class="todo">
+          <p class="label">Do this next</p>
+          <p class="task">Get your Guidance office (CGC) clearance</p>
+          <p class="where">From the Guidance office, then upload it on Requirements.</p>
+          <a class="btn" href="#">Upload documents</a>
+        </div>
+
+        <ol class="timeline" aria-label="Practicum phases">
+          <li class="here"><span class="n">1</span>Pre-practicum<small>4 of 8 done</small></li>
+          <li><span class="n">2</span>Deployment<small>1 of 6 done</small></li>
+          <li><span class="n">3</span>Monitoring<small>2 of 3 done</small></li>
+          <li><span class="n">4</span>Evaluation<small>4 of 7 done</small></li>
+        </ol>
+
+        <div class="hours">
+          <strong>87.5</strong><span>of 300 hours approved</span>
+          <div class="bar" role="img" aria-label="29 percent of required hours"><span></span></div>
+          <span>29%</span>
+        </div>
+      </div>
+
+      <div class="cols">
+        <!-- 2a. The current phase, as a plain checklist -->
+        <section aria-labelledby="h-steps">
+          <h2 id="h-steps">Pre-practicum checklist</h2>
+          <p class="lede">What the school needs from you before deployment.</p>
+          <ul class="rows">
+            <li><span class="tick" aria-label="Done">✓</span><span class="done-text">Practicum orientation attended</span><span></span></li>
+            <li><span class="tick" aria-label="Done">✓</span><span class="done-text">Practicum Intent Form</span><span></span></li>
+            <li><span class="open" aria-label="To do"></span><span>Guidance office (CGC) clearance</span><a class="link" href="#">Upload</a></li>
+            <li><span class="open" aria-label="To do"></span><span>Clinic (medical) clearance</span><a class="link" href="#">Upload</a></li>
+            <li><span class="open" aria-label="To do"></span><span>Plan of study checked<br><span class="side-note">The Program Chair ticks this</span></span><span></span></li>
+            <li><span class="open" aria-label="To do"></span><span>Intent form approved by the Dean<br><span class="side-note">The Dean ticks this</span></span><span></span></li>
+            <li><span class="tick" aria-label="Done">✓</span><span class="done-text">Resume with recent photo</span><span></span></li>
+            <li><span class="tick" aria-label="Done">✓</span><span class="done-text">Endorsement letter issued</span><span></span></li>
+          </ul>
+        </section>
+
+        <!-- 2b. Messages to the student, shown directly -->
+        <section aria-labelledby="h-updates">
+          <h2 id="h-updates">Updates for you</h2>
+          <p class="lede">3 new since your last visit.</p>
+          <ul class="rows updates">
+            <li class="unread"><span class="msg">Your weekly journal for Aug 24 was returned<span class="from">Prof. Ramon Adviser: please add what you tested.</span></span><time>Today</time></li>
+            <li class="unread"><span class="msg">Your time record for Sep 2 was rejected<span class="from">Ana Reyes: the hours don't match the logbook.</span></span><time>Today</time></li>
+            <li class="unread"><span class="msg">Orientation is on Friday, 9:00 AM, Room 301<span class="from">Announcement from your coordinator</span></span><time>Nov 14</time></li>
+            <li><span class="msg">Your weekly journal for Aug 31 was acknowledged<span class="from">Prof. Ramon Adviser: nice work.</span></span><time>Oct 5</time></li>
+          </ul>
+          <a class="link more" href="#">See all updates</a>
+        </section>
+      </div>
+
+      <!-- 3. Reference facts, small and last -->
+      <dl class="facts">
+        <div><dt>Program</dt><dd>BS Information Technology</dd></div>
+        <div><dt>Term</dt><dd>AY 2026-2027 Term 1</dd></div>
+        <div><dt>Position</dt><dd>Junior web developer, hybrid</dd></div>
+        <div><dt>Training period</dt><dd>Aug 17 to Nov 27, 2026</dd></div>
+        <div><dt>Company supervisor</dt><dd>Ana Reyes</dd></div>
+        <div><dt>Skill assessment</dt><dd>Taken Nov 16. <a class="link" href="#">Retake</a></dd></div>
+      </dl>
+    </main>
+  </div>
+</body>
+</html>

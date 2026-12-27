@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UI proposals 2026-12-11 · Practicum Management System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Montserrat,system-ui,sans-serif;background:#E9ECF1;color:#171B24;font-size:14px;line-height:1.5}
+a{color:inherit}
+.doc{max-width:1240px;margin:0 auto;padding:24px}
+.doc>header h1{font-size:22px;font-weight:700;color:#00204E}
+.doc>header p{color:#5B6472;max-width:900px;margin-top:4px}
+/* tabs (CSS only) */
+.tabs input{position:absolute;opacity:0;pointer-events:none}
+.tabbar{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 14px}
+.tabbar label{cursor:pointer;padding:10px 14px;border-radius:6px;background:#fff;border:1px solid #7A8598;font-weight:600;color:#00204E;min-height:44px;display:inline-flex;align-items:center}
+.tabbar label small{font-weight:500;color:#5B6472;margin-left:6px}
+#t1:checked~.tabbar label[for=t1],#t2:checked~.tabbar label[for=t2],#t3:checked~.tabbar label[for=t3],#t4:checked~.tabbar label[for=t4],#t5:checked~.tabbar label[for=t5]{background:#00204E;color:#fff;border-color:#00204E}
+#t1:checked~.tabbar label[for=t1] small,#t2:checked~.tabbar label[for=t2] small,#t3:checked~.tabbar label[for=t3] small,#t4:checked~.tabbar label[for=t4] small,#t5:checked~.tabbar label[for=t5] small{color:#C9D3E6}
+.tabs input:focus-visible~.tabbar{outline:2px solid #00204E;outline-offset:4px}
+.prop{display:none}
+#t1:checked~.props .p1,#t2:checked~.props .p2,#t3:checked~.props .p3,#t4:checked~.props .p4,#t5:checked~.props .p5{display:block}
+.intro{background:#fff;border-radius:8px;padding:14px 18px;margin-bottom:14px;border-left:4px solid #D0141B}
+.intro h2{font-size:17px;color:#00204E}
+.intro p{color:#5B6472}
+.screens{display:grid;grid-template-columns:1fr;gap:18px}
+.cap{font-size:12px;font-weight:700;color:#5B6472;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+.frame{background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 1px 2px rgba(0,32,78,.08),0 8px 24px -10px rgba(0,32,78,.3)}
+.row2{display:grid;grid-template-columns:1fr 380px;gap:18px;align-items:start}
+.phone{width:360px;border-radius:28px;border:10px solid #171B24;overflow:hidden;background:#fff;margin:0 auto}
+.logo{display:inline-flex;align-items:center;gap:8px;font-weight:800;color:#00204E;font-size:13px;line-height:1.1}
+.crest{width:28px;height:32px;border-radius:4px 4px 14px 14px;background:linear-gradient(#D0141B 0 55%,#00204E 55%)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.note{font-size:12px;color:#5B6472;margin-top:8px}
+@media(max-width:1000px){.row2{grid-template-columns:1fr}}
+
+/* ============ P1 Seal, Refined ============ */
+.p1 .shell{display:grid;grid-template-columns:210px 1fr;min-height:560px;background:#F1F3F7}
+.p1 .top{grid-column:1/-1;height:64px;background:#fff;border-bottom:1px solid #DDE2EA;display:flex;align-items:center;padding:0 20px;gap:18px}
+.p1 .top .bell{margin-left:auto;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;border:1px solid #DDE2EA;position:relative}
+.p1 .top .bell b{position:absolute;top:-3px;right:-3px;background:#D0141B;color:#fff;font-size:10px;border-radius:9px;padding:0 5px}
+.p1 aside{background:#00204E;padding:14px 10px;color:#C9D3E6}
+.p1 aside .g{font-size:12px;font-weight:600;color:#8597BA;margin:12px 10px 4px}
+.p1 aside a{display:block;padding:8px 10px;border-radius:6px;text-decoration:none;font-size:13px;font-weight:500}
+.p1 aside a.on{background:#fff;color:#00204E;font-weight:700;box-shadow:inset 4px 0 #D0141B}
+.p1 main{padding:20px 24px}
+.p1 .crumb{font-size:13px;color:#5B6472}
+.p1 .lead{display:grid;grid-template-columns:1.6fr 1fr;border-radius:8px;overflow:hidden;color:#fff;margin-top:8px}
+.p1 .lead .l{background:#00204E;padding:22px}
+.p1 .lead .r{background:#001C43;padding:22px}
+.p1 .lead h1{font-size:28px;line-height:1.2;margin:6px 0}
+.p1 .lead p{color:#B3BCCA}
+.p1 .btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:6px;font-weight:600;font-size:14px;text-decoration:none;border:0}
+.p1 .btn.red{background:#D0141B;color:#fff}
+.p1 .btn.ghost{border:1px solid rgba(255,255,255,.6);color:#fff}
+.p1 .big{font-size:32px;font-weight:700;line-height:1}
+.p1 .big span{font-size:16px;color:#B3BCCA}
+.p1 .meter{height:10px;border-radius:5px;background:#26416A;margin:12px 0 6px}
+.p1 .meter i{display:block;height:100%;width:62%;background:#fff;border-radius:5px}
+.p1 .cols{display:grid;grid-template-columns:1.5fr 1fr;gap:24px;margin-top:20px}
+.p1 h2{font-size:20px;margin-bottom:10px}
+.p1 .sheet{background:#fff;border:1px solid #DDE2EA;border-radius:8px}
+.p1 .sheet li{list-style:none;display:flex;justify-content:space-between;gap:10px;padding:11px 14px;border-top:1px solid #DDE2EA}
+.p1 .sheet li:first-child{border-top:0}
+.p1 .sheet li.cur{background:#E8EDF5}
+.st{font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.st::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.st.done{color:#146C46}.st.ret{color:#D0141B}.st.wait{color:#5B6472}.st.you{color:#8A5A12;background:#FBF2E1;padding:2px 9px;border-radius:12px}
+.p1 .phases{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:12px;font-size:13px;text-align:center}
+.p1 .phases div{padding-top:6px;border-top:4px solid #DDE2EA;color:#5B6472}
+.p1 .phases .d{border-color:#1B3A6B}
+.p1 .phases .c{border-color:#D0141B;color:#00204E;font-weight:700}
+.p1 .form{padding:22px;max-width:560px}
+.p1 label.f{display:block;margin-top:16px;font-weight:600;font-size:14px}
+.p1 .hint{display:block;font-size:13px;color:#5B6472;font-weight:400}
+.p1 input,.p3 input,.p5 input,.p4 input{display:block;width:100%;margin-top:6px;font:inherit;padding:9px 12px;border:1px solid #7A8598;border-radius:6px;background:#fff}
+.p1 .es{border:2px solid #D0141B;border-radius:8px;padding:14px 16px}
+.p1 .es h3{font-size:15px}
+.p1 .es a{color:#D0141B;font-weight:600}
+.p1 .ferr{display:block;color:#D0141B;font-weight:600;font-size:14px;margin-top:4px}
+.p1 input.bad{border:2px solid #D0141B}
+
+/* ============ P2 Campus Task List ============ */
+.p2 .bar{background:#00204E;color:#fff;display:flex;align-items:center;gap:10px;padding:10px 14px}
+.p2 .bar .lg{background:#fff;padding:4px 6px;border-radius:4px}
+.p2 .bar .menu{margin-left:auto;border:1px solid #fff;color:#fff;background:none;font:inherit;font-weight:700;padding:6px 10px;min-height:44px}
+.p2 .bar .rl{font-size:13px;font-weight:600}
+.p2 .body{padding:18px 16px 90px;color:#0B0C0C;font-size:16px}
+.p2 h1{font-size:27px;line-height:1.15}
+.p2 .sub{color:#505A5F;margin-top:6px}
+.p2 .hrs{background:#F3F2F1;padding:14px;margin:16px 0;border-left:5px solid #00204E}
+.p2 .hrs b{font-size:32px}
+.p2 .hrs .m{height:12px;background:#fff;border:1px solid #0B0C0C;margin-top:8px}
+.p2 .hrs .m i{display:block;height:100%;width:62%;background:#00204E}
+.p2 h2{font-size:21px;margin:20px 0 8px}
+.p2 ol{list-style:none;border-top:1px solid #B1B4B6}
+.p2 ol li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid #B1B4B6;min-height:48px}
+.p2 ol li a{color:#1D4F91;text-decoration:underline;text-underline-offset:3px}
+.tag{font-size:14px;font-weight:600;padding:3px 8px;white-space:nowrap}
+.tag.g{color:#005A30;background:#CCE2D8}.tag.b{color:#00204E;background:#DDE6F3}.tag.n{color:#383F43;background:#E5E7EA}.tag.r{color:#942514;background:#F4CDC6}
+.p2 .notice{border-left:5px solid #1D4F91;padding:6px 12px;margin-top:8px}
+.p2 .notice small{display:block;color:#505A5F;font-size:14px}
+.p2 .sticky{position:sticky;bottom:0;background:#fff;border-top:2px solid #00204E;padding:10px 14px;display:flex;gap:8px;align-items:center}
+.p2 .sticky span{font-size:13px;color:#505A5F;flex:1}
+.p2 .go{background:#D0141B;color:#fff;font:inherit;font-weight:700;border:0;padding:10px 14px;min-height:48px;box-shadow:0 2px 0 #7E0B12}
+.p2 .es{border:5px solid #D0141B;padding:14px;margin:12px 0}
+.p2 .es h3{font-size:21px}
+.p2 .es a{color:#D0141B;font-weight:700}
+.p2 .grp{border-left:5px solid #D0141B;padding-left:12px;margin-top:16px}
+.p2 label.f{display:block;font-size:19px;font-weight:700;margin-top:16px}
+.p2 .hint{display:block;color:#505A5F;font-size:16px;font-weight:400}
+.p2 .ferr{display:block;color:#D0141B;font-weight:700;margin-top:4px}
+.p2 input{display:block;width:100%;font:inherit;padding:8px;border:2px solid #0B0C0C;margin-top:6px}
+.p2 input.bad{border-color:#D0141B;border-width:3px}
+.p2 input.focus{outline:3px solid #FFDD00;box-shadow:inset 0 0 0 2px #0B0C0C}
+
+/* ============ P3 Coordinator Desk ============ */
+.p3{font-size:13px}
+.p3 .shell{display:grid;grid-template-columns:190px 1fr;min-height:560px;background:#F5F6F8}
+.p3 .top{grid-column:1/-1;height:52px;background:#fff;border-bottom:1px solid #DDE2EA;display:flex;align-items:center;gap:14px;padding:0 16px}
+.p3 .top .term{border:1px solid #7A8598;border-radius:6px;padding:5px 10px;font-weight:600}
+.p3 .top .search{flex:1;max-width:340px;border:1px solid #7A8598;border-radius:6px;padding:6px 10px;color:#525B69}
+.p3 aside{background:#00204E;color:#C9D3E6;padding:10px 8px}
+.p3 aside a{display:flex;justify-content:space-between;padding:7px 10px;border-radius:5px;text-decoration:none;font-weight:500}
+.p3 aside a.on{background:#fff;color:#00204E;font-weight:700}
+.p3 aside b{background:#D0141B;color:#fff;border-radius:9px;padding:0 6px;font-size:11px}
+.p3 main{padding:14px 16px;display:grid;grid-template-columns:1fr 330px;gap:14px}
+.p3 .q{display:flex;gap:8px;grid-column:1/-1}
+.p3 .q a{flex:1;background:#fff;border:1px solid #DDE2EA;border-radius:8px;padding:10px 12px;text-decoration:none}
+.p3 .q a.on{border:2px solid #00204E}
+.p3 .q strong{display:block;font-size:22px;color:#171B24}
+.p3 .q span{color:#525B69;font-weight:600}
+.p3 table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #DDE2EA;border-radius:8px;overflow:hidden}
+.p3 th{text-align:left;background:#F5F6F8;color:#525B69;font-weight:600;padding:8px 10px;border-bottom:1px solid #DDE2EA}
+.p3 td{padding:0 10px;height:40px;border-bottom:1px solid #EEF0F3}
+.p3 tr.sel td{background:#E6ECF5}
+.p3 tr.sel td:first-child{box-shadow:inset 3px 0 #00204E}
+.p3 .num{text-align:right;font-variant-numeric:tabular-nums}
+.p3 .panel{background:#fff;border:1px solid #DDE2EA;border-radius:8px;padding:14px}
+.p3 .panel h3{font-size:16px}
+.p3 .panel .m{color:#525B69}
+.p3 .file{border:1px dashed #7A8598;border-radius:6px;padding:26px 10px;text-align:center;color:#525B69;margin:10px 0}
+.p3 .btns{display:flex;gap:6px;margin-top:10px}
+.p3 .btn{min-height:40px;padding:0 12px;border-radius:6px;font:inherit;font-weight:600;border:1px solid #7A8598;background:#fff;color:#00204E}
+.p3 .btn.ok{background:#146C46;color:#fff;border:0}
+.p3 .btn.no{background:#FDECEC;color:#D0141B;border-color:#D0141B}
+.p3 .es{border:2px solid #D0141B;border-radius:6px;padding:10px 12px;margin-bottom:10px}
+.p3 .es a{color:#D0141B;font-weight:600}
+.p3 label.f{display:block;font-weight:600;margin-top:10px}
+.p3 .ferr{display:block;color:#D0141B;font-weight:600}
+.p3 textarea{display:block;width:100%;font:inherit;border:2px solid #D0141B;border-radius:6px;padding:8px;margin-top:4px;min-height:64px}
+
+/* ============ P4 Cardinal Banner ============ */
+.p4 .shell{display:grid;grid-template-columns:200px 1fr;min-height:560px;background:#FAF7F2}
+.p4 .top{grid-column:1/-1;height:64px;background:#fff;display:flex;align-items:center;padding:0 20px;border-bottom:1px solid #E8E1D6}
+.p4 aside{background:#00204E;color:#C9D3E6;padding:14px 10px}
+.p4 aside a{display:block;padding:8px 10px;border-radius:6px;text-decoration:none;font-weight:500;font-size:13px}
+.p4 aside a.on{background:#fff;color:#00204E;font-weight:700;box-shadow:inset 4px 0 #D0141B}
+.p4 main{padding:0 0 20px}
+.p4 .banner{display:grid;grid-template-columns:1.6fr 1fr;color:#fff;position:relative;overflow:hidden}
+.p4 .banner .l{background:#A50F17;padding:26px 26px 28px;position:relative}
+.p4 .banner .l::after{content:"";position:absolute;right:-40px;top:-30%;height:160%;width:90px;background:rgba(255,255,255,.07);transform:skewX(-22deg)}
+.p4 .banner .r{background:#7E0B12;padding:26px}
+.p4 .banner p{color:#FFD9DB}
+.p4 .banner h1{font-size:40px;font-weight:800;line-height:1.05;margin:8px 0}
+.p4 .wbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:6px;background:#fff;color:#A50F17;font-weight:700;text-decoration:none;margin-top:12px}
+.p4 .huge{font-size:48px;font-weight:800;line-height:1}
+.p4 .huge span{font-size:18px;color:#FFD9DB}
+.p4 .meter{height:10px;background:rgba(255,255,255,.2);border-radius:5px;margin-top:12px}
+.p4 .meter i{display:block;height:100%;width:62%;background:#fff;border-radius:5px}
+.p4 .in{padding:20px 24px}
+.p4 h2{font-size:20px;display:inline-block;padding-bottom:6px;background:linear-gradient(#D0141B,#D0141B) left bottom/32px 4px no-repeat;margin-bottom:12px}
+.p4 .strip{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+.p4 .strip div{background:#fff;border:1px solid #E8E1D6;border-radius:8px;padding:10px 12px}
+.p4 .strip strong{display:block;font-size:28px;font-weight:800;color:#00204E;line-height:1}
+.p4 .strip .c{border:2px solid #A50F17}
+.p4 .strip .c strong{color:#A50F17}
+.p4 .cols{display:grid;grid-template-columns:1.5fr 1fr;gap:20px}
+.p4 .card{background:#fff;border:1px solid #E8E1D6;border-radius:8px}
+.p4 .card li{list-style:none;display:flex;justify-content:space-between;gap:8px;padding:11px 14px;border-top:1px solid #EFE9DF}
+.p4 .card li:first-child{border-top:0}
+.ic{font-weight:700;font-size:13px;white-space:nowrap}
+.ic.g{color:#146C46}.ic.r{color:#A50F17}.ic.n{color:#5B6472}.ic.a{color:#8A5A12}
+.p4 .date{display:inline-grid;place-items:center;width:40px;height:44px;background:#00204E;color:#fff;border-radius:6px;font-weight:700;font-size:15px;line-height:1;margin-right:10px;vertical-align:top}
+.p4 .date small{font-size:10px;font-weight:600;color:#C9D3E6}
+.p4 .es{background:#fff;border:2px solid #A50F17;border-top-width:6px;border-radius:6px;padding:14px 16px}
+.p4 .es a{color:#A50F17;font-weight:700}
+.p4 label.f{display:block;font-weight:700;margin-top:14px}
+.p4 .ferr{display:block;color:#A50F17;font-weight:700}
+.p4 input.bad{border:2px solid #A50F17}
+.p4 .hint{display:block;color:#5B6472;font-weight:400;font-size:13px}
+
+/* ============ P5 Journey Rail ============ */
+.p5 .top{height:64px;background:#fff;border-bottom:1px solid #DDE2EA;display:flex;align-items:center;padding:0 20px;gap:16px}
+.p5 .top nav{margin-left:auto;display:flex;gap:16px;font-weight:600;color:#4A6391}
+.p5 .rail{background:#F2F5FA;border-bottom:1px solid #DDE2EA;padding:16px 20px 0}
+.p5 .rail ol{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);position:relative}
+.p5 .rail ol::before{content:"";position:absolute;top:17px;left:12%;right:12%;height:3px;background:#C7D1E3}
+.p5 .rail li{position:relative;text-align:center;padding-bottom:12px}
+.p5 .dot{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;margin:0 auto 6px;font-weight:700;background:#fff;border:2px solid #7A8598;color:#4A6391;position:relative}
+.p5 .done .dot{background:#1B3A6B;border-color:#1B3A6B;color:#fff}
+.p5 .cur .dot{border:3px solid #D0141B;color:#00204E}
+.p5 .rail b{display:block;font-size:15px;color:#00204E}
+.p5 .rail small{font-size:12px;font-weight:600;color:#4A6391}
+.p5 .cur small{color:#D0141B}
+.p5 .sub{display:flex;gap:4px;margin-top:4px}
+.p5 .sub a{padding:10px 14px;text-decoration:none;font-weight:600;color:#4A6391;border-bottom:3px solid transparent}
+.p5 .sub a.on{color:#00204E;border-bottom-color:#D0141B}
+.p5 .body{display:grid;grid-template-columns:1.5fr 1fr;gap:22px;padding:20px}
+.p5 .next{background:#00204E;color:#fff;border-radius:8px;padding:20px}
+.p5 .next p{color:#B3BCCA}
+.p5 .next h1{font-size:26px;line-height:1.2;margin:6px 0 12px}
+.p5 .btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:6px;background:#D0141B;color:#fff;font-weight:600;text-decoration:none}
+.p5 h2{font-size:18px;margin:18px 0 8px}
+.p5 ul.l{list-style:none;border:1px solid #DDE2EA;border-radius:8px}
+.p5 ul.l li{display:flex;justify-content:space-between;gap:8px;padding:11px 14px;border-top:1px solid #DDE2EA}
+.p5 ul.l li:first-child{border-top:0}
+.p5 .hrs{border:1px solid #DDE2EA;border-radius:8px;padding:16px}
+.p5 .hrs strong{font-size:30px;color:#00204E}
+.p5 .seg{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-top:10px}
+.p5 .seg i{height:10px;background:#C7D1E3;border-radius:2px}
+.p5 .seg i.f{background:#1B3A6B}
+.p5 .tagp{font-size:11px;font-weight:700;color:#4A6391;background:#F2F5FA;padding:1px 6px;border-radius:4px;margin-right:6px}
+.p5 .crumb{color:#4A6391;font-weight:600;font-size:13px}
+.p5 .es{border:2px solid #D0141B;border-radius:8px;padding:14px 16px;margin:12px 0}
+.p5 .es a{color:#D0141B;font-weight:600}
+.p5 label.f{display:block;margin-top:14px;font-weight:600}
+.p5 .ferr{display:block;color:#D0141B;font-weight:600}
+.p5 input.bad{border:2px solid #D0141B}
+.p5 .hint{display:block;font-size:13px;color:#5B6472;font-weight:400}
+.p5 .mstep{background:#F2F5FA;padding:12px 16px;border-bottom:1px solid #DDE2EA}
+.p5 .mstep .bars{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px}
+.p5 .mstep .bars i{height:8px;border-radius:4px;background:#C7D1E3}
+.p5 .mstep .bars i.d{background:#1B3A6B}.p5 .mstep .bars i.c{background:#D0141B}
+</style>
+</head>
+<body>
+<div class="doc">
+<header>
+  <h1>Practicum Management System: five UI proposals (2026-12-11)</h1>
+  <p>Mockups for <code>docs/design/2026-12-11-ui-proposals.md</code>. Each tab shows the same two screens: the student dashboard and a form with a validation error. All names, companies and numbers are synthetic samples. The crest is a drawn placeholder, not the school logo. These are proposals, not decisions.</p>
+</header>
+
+<div class="tabs">
+<input type="radio" name="t" id="t1" checked>
+<input type="radio" name="t" id="t2">
+<input type="radio" name="t" id="t3">
+<input type="radio" name="t" id="t4">
+<input type="radio" name="t" id="t5">
+<div class="tabbar" role="group" aria-label="Proposals">
+  <label for="t1">1 Seal, Refined<small>evolution</small></label>
+  <label for="t2">2 Campus Task List<small>phone first</small></label>
+  <label for="t3">3 Coordinator Desk<small>staff queues</small></label>
+  <label for="t4">4 Cardinal Banner<small>bold brand</small></label>
+  <label for="t5">5 Journey Rail<small>phase spine</small></label>
+</div>
+
+<div class="props">
+
+<!-- ================= P1 ================= -->
+<section class="prop p1" aria-label="Proposal 1">
+  <div class="intro"><h2>1 · Seal, Refined</h2><p>Today's shell with its faults fixed: 64 px header, the lead message is the page heading, a phase bar instead of dots, one status style, field borders at 3.73:1, labels 14 px.</p></div>
+  <div class="screens">
+    <div>
+      <p class="cap">Student dashboard · desktop</p>
+      <div class="frame"><div class="shell">
+        <div class="top"><span class="logo"><span class="crest"></span>Mapúa Malayan<br>Colleges Laguna</span><span class="bell" aria-label="Notifications, 2 unread">&#128276;<b>2</b></span></div>
+        <aside>
+          <a class="on" href="#">Home</a>
+          <p class="g">During practicum</p><a href="#">Requirements</a><a href="#">Time &amp; Journal</a>
+          <p class="g">After</p><a href="#">Rate your company</a>
+          <p class="g">Before placement</p><a href="#">Skill Assessment</a><a href="#">Companies</a><a href="#">Endorsements</a>
+          <p class="g">Account</p><a href="#">Profile</a><a href="#">FAQ</a>
+        </aside>
+        <main>
+          <p class="crumb">Home · Juan Dela Cruz (sample)</p>
+          <div class="lead">
+            <div class="l"><p>Deployment · 5 of 12 steps done</p><h1>Re-upload your medical certificate</h1><p>Your coordinator returned it. Fix what the remarks say and upload it again.</p><div style="margin-top:16px;display:flex;gap:10px"><a class="btn red" href="#">Upload documents</a><a class="btn ghost" href="#">See all requirements</a></div></div>
+            <div class="r"><p class="big">186 <span>/ 300 hours (sample)</span></p><div class="meter" role="img" aria-label="62 percent of required hours"><i></i></div><p style="font-size:13px">62% · 8 h waiting for approval</p><p style="margin-top:14px;font-size:13px">Company: Sample Tech Solutions (sample)<br>Adviser: Maria Santos (sample)</p></div>
+          </div>
+          <div class="cols">
+            <section><h2>Your practicum</h2>
+              <div class="phases"><div class="d">Pre-practicum<br>4 of 4</div><div class="c">Deployment<br>1 of 4</div><div>Monitoring<br>0 of 2</div><div>Evaluation<br>0 of 2</div></div>
+              <ul class="sheet"><li class="cur"><span><b>Medical certificate (sample)</b></span><span class="st ret">Returned</span></li><li><span><b>Parents' consent (sample)</b></span><span class="st wait">Waiting for review</span></li><li><span><b>Training plan (sample)</b></span><span class="st you">To submit</span></li><li><span style="color:#5B6472">Orientation (sample)</span><span class="st done">Completed</span></li></ul>
+            </section>
+            <section><h2>From your school</h2>
+              <ul class="sheet"><li><span><b>&#9679; Journal due Friday (sample)</b><br><small style="color:#5B6472">From Maria Santos (sample) · 9 Dec</small></span></li><li><span>Visit schedule posted (sample)<br><small style="color:#5B6472">From the coordinator · 5 Dec</small></span></li></ul>
+            </section>
+          </div>
+        </main>
+      </div></div>
+    </div>
+    <div>
+      <p class="cap">Form with a validation error · daily time record</p>
+      <div class="frame"><div class="form">
+        <div class="es" role="alert"><h3>There is a problem</h3><ul style="margin:6px 0 0 18px"><li><a href="#p1-out">Enter the time you left</a></li></ul></div>
+        <label class="f">Date<input value="10 Dec 2026"></label>
+        <label class="f">Time in<span class="hint">For example, 8:00 AM</span><input value="8:00 AM"></label>
+        <label class="f" id="p1-out">Time out<span class="ferr"><span class="sr">Error: </span>Enter the time you left</span><input class="bad" aria-invalid="true"></label>
+        <div style="margin-top:18px"><button class="btn red">Save time record</button></div>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= P2 ================= -->
+<section class="prop p2" aria-label="Proposal 2">
+  <div class="intro"><h2>2 · Campus Task List</h2><p>Phone first, GOV.UK-like: one column, numbered task list with tags, 16 px minimum, a sticky next-step bar, yellow focus. Shown on a 360 px phone.</p></div>
+  <div class="row2" style="grid-template-columns:1fr 1fr">
+    <div>
+      <p class="cap">Student dashboard · phone</p>
+      <div class="phone">
+        <div class="bar"><span class="lg"><span class="crest" style="display:block;width:20px;height:24px"></span></span><span class="rl">Student Intern</span><button class="menu">Menu</button></div>
+        <div class="body">
+          <h1>Your practicum</h1>
+          <p class="sub">Deployment · 5 of 12 steps done</p>
+          <div class="hrs"><b>186</b> of 300 hours (sample)<div class="m"><i></i></div><small style="display:block;margin-top:6px;color:#505A5F">8 hours waiting for your supervisor</small></div>
+          <h2>2. Deployment</h2>
+          <ol><li><a href="#">Medical certificate (sample)</a><span class="tag r">Returned</span></li><li><a href="#">Parents' consent (sample)</a><span class="tag n">Waiting for review</span></li><li><a href="#">Training plan (sample)</a><span class="tag b">To submit</span></li><li><span>Orientation (sample)</span><span class="tag g">Completed</span></li></ol>
+          <h2>From your school</h2>
+          <div class="notice"><b>New</b> · Journal due Friday (sample)<small>Maria Santos (sample) · 9 Dec</small></div>
+        </div>
+        <div class="sticky"><span>Next: re-upload the medical certificate</span><button class="go">Re-upload</button></div>
+      </div>
+    </div>
+    <div>
+      <p class="cap">Form with a validation error · phone</p>
+      <div class="phone">
+        <div class="bar"><span class="lg"><span class="crest" style="display:block;width:20px;height:24px"></span></span><span class="rl">Time record</span><button class="menu">Menu</button></div>
+        <div class="body">
+          <a href="#" style="color:#1D4F91">&#8249; Back</a>
+          <div class="es" role="alert"><h3>There is a problem</h3><p style="margin-top:6px"><a href="#">Enter the time you left</a></p></div>
+          <h1 style="font-size:27px">Log today's hours</h1>
+          <label class="f">Time in<span class="hint">For example, 8:00 AM</span><input value="8:00 AM" class="focus"></label>
+          <div class="grp"><label class="f" style="margin-top:0">Time out<span class="hint">For example, 5:00 PM</span><span class="ferr"><span class="sr">Error: </span>Enter the time you left</span><input class="bad"></label></div>
+          <p style="margin-top:18px"><button class="go">Save time record</button></p>
+          <p class="note">The "Time in" field shows the yellow focus style.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= P3 ================= -->
+<section class="prop p3" aria-label="Proposal 3">
+  <div class="intro"><h2>3 · Coordinator Desk</h2><p>Dense list-detail for staff. The student dashboard keeps Proposal 1's layout (not repeated here); shown instead: the coordinator's queue, which is what this proposal changes, and a review form with an error inside the detail panel.</p></div>
+  <div class="screens">
+    <div>
+      <p class="cap">Coordinator queue with detail panel · desktop</p>
+      <div class="frame"><div class="shell">
+        <div class="top"><span class="logo"><span class="crest"></span>MCL Practicum</span><span class="term">Term: 1st Sem 2026-27 (sample) &#9662;</span><span class="search">Search students</span><span style="margin-left:auto">&#128276;</span></div>
+        <aside><a href="#">Dashboard</a><a class="on" href="#">Requirements <b>7</b></a><a href="#">Endorsements <b>3</b></a><a href="#">Students</a><a href="#">Sections</a><a href="#">Grade sheet</a><a href="#">Faculty Assignment</a><a href="#">SIP Report</a></aside>
+        <main>
+          <div class="q"><a class="on" href="#"><strong>7</strong><span>Documents to review</span></a><a href="#"><strong>3</strong><span>Endorsement requests</span></a><a href="#"><strong>5</strong><span>Short on hours</span></a><a href="#"><strong>2</strong><span>Without a company</span></a></div>
+          <table><thead><tr><th>Student</th><th>Document</th><th>Uploaded</th><th class="num">Version</th><th>Status</th></tr></thead>
+          <tbody><tr class="sel"><td><b>Juan Dela Cruz (sample)</b></td><td>Medical certificate</td><td>9 Dec</td><td class="num">2</td><td><span class="st you">Needs your review</span></td></tr>
+          <tr><td>Ana Reyes (sample)</td><td>Parents' consent</td><td>9 Dec</td><td class="num">1</td><td><span class="st you">Needs your review</span></td></tr>
+          <tr><td>Carlo Mendoza (sample)</td><td>Training plan</td><td>8 Dec</td><td class="num">1</td><td><span class="st you">Needs your review</span></td></tr>
+          <tr><td>Bea Villanueva (sample)</td><td>Medical certificate</td><td>8 Dec</td><td class="num">1</td><td><span class="st you">Needs your review</span></td></tr>
+          <tr><td>Paolo Garcia (sample)</td><td>Parents' consent</td><td>7 Dec</td><td class="num">3</td><td><span class="st you">Needs your review</span></td></tr></tbody></table>
+          <div class="panel"><h3>Medical certificate · v2</h3><p class="m">Juan Dela Cruz (sample) · BSIT (sample)</p><div class="file">PDF preview (sample)</div><div class="btns"><button class="btn ok">Approve</button><button class="btn no">Return</button><button class="btn">Next &#8250;</button></div></div>
+        </main>
+      </div></div>
+    </div>
+    <div class="row2">
+      <div>
+        <p class="cap">Form with a validation error · return remarks in the panel</p>
+        <div class="frame" style="padding:14px"><div class="p3" style="max-width:420px">
+          <div class="es" role="alert"><b>There is a problem</b><br><a href="#">Enter why you are returning this document</a></div>
+          <h3 style="font-size:16px">Return the medical certificate</h3>
+          <label class="f">Remarks for the student<span class="ferr"><span class="sr">Error: </span>Enter why you are returning this document</span><textarea aria-invalid="true"></textarea></label>
+          <div class="btns"><button class="btn no">Return document</button><button class="btn">Cancel</button></div>
+        </div></div>
+      </div>
+      <div class="note" style="margin-top:22px">Rows are 40 px; numbers are right-aligned with tabular figures. On screens under 1280 px the panel opens as its own page, as today.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= P4 ================= -->
+<section class="prop p4" aria-label="Proposal 4">
+  <div class="intro"><h2>4 · Cardinal Banner</h2><p>The strongest school look: a red banner (#A50F17, white text 7.83:1) carrying one message in 40 px Montserrat 800, the sign-in card's angled stripe, warm paper background, navy for structure.</p></div>
+  <div class="screens">
+    <div>
+      <p class="cap">Student dashboard · desktop</p>
+      <div class="frame"><div class="shell">
+        <div class="top"><span class="logo"><span class="crest"></span>Mapúa Malayan<br>Colleges Laguna</span></div>
+        <aside><a class="on" href="#">Home</a><a href="#">Requirements</a><a href="#">Time &amp; Journal</a><a href="#">Rate your company</a><a href="#">Companies</a><a href="#">Profile</a></aside>
+        <main>
+          <div class="banner">
+            <div class="l"><p>Deployment · 5 of 12 steps done</p><h1>Re-upload your medical certificate</h1><p>Your coordinator returned it. Fix what the remarks say.</p><a class="wbtn" href="#">Upload documents</a></div>
+            <div class="r"><p class="huge">186<span> / 300 h (sample)</span></p><div class="meter" role="img" aria-label="62 percent"><i></i></div><p style="margin-top:10px;font-size:13px">62% · 8 h waiting<br>Sample Tech Solutions (sample)</p></div>
+          </div>
+          <div class="in">
+            <h2>Your practicum</h2>
+            <div class="strip"><div><strong>4/4</strong>Pre-practicum</div><div class="c"><strong>1/4</strong>Deployment</div><div><strong>0/2</strong>Monitoring</div><div><strong>0/2</strong>Evaluation</div></div>
+            <div class="cols">
+              <ul class="card"><li><b>Medical certificate (sample)</b><span class="ic r">&#8634; Returned</span></li><li>Parents' consent (sample)<span class="ic n">&#9719; Waiting for review</span></li><li>Training plan (sample)<span class="ic a">&#8594; To submit</span></li><li style="color:#5B6472">Orientation (sample)<span class="ic g">&#10003; Completed</span></li></ul>
+              <ul class="card"><li><span><span class="date">9<small>DEC</small></span><b>Journal due Friday (sample)</b></span></li><li><span><span class="date">5<small>DEC</small></span>Visit schedule posted (sample)</span></li></ul>
+            </div>
+          </div>
+        </main>
+      </div></div>
+    </div>
+    <div>
+      <p class="cap">Form with a validation error</p>
+      <div class="frame" style="background:#FAF7F2;padding:22px"><div style="max-width:540px">
+        <div class="es" role="alert"><b style="font-size:15px">&#9888; There is a problem</b><p style="margin-top:6px"><a href="#">Enter the time you left</a></p></div>
+        <label class="f">Time in<span class="hint">For example, 8:00 AM</span><input value="8:00 AM"></label>
+        <label class="f">Time out<span class="ferr"><span class="sr">Error: </span>Enter the time you left</span><input class="bad"></label>
+        <p style="margin-top:16px"><a class="wbtn" style="background:#D0141B;color:#fff" href="#">Save time record</a></p>
+        <p class="note">Errors use a white box with a red border and an icon, never a red fill, so they stay distinct from the red banner.</p>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= P5 ================= -->
+<section class="prop p5" aria-label="Proposal 5">
+  <div class="intro"><h2>5 · Journey Rail</h2><p>The four phases (read from data, not hard-coded) become the navigation spine: a rail under the header, sub-tabs per phase, the same rail on staff pages about one student. Right: the compact phone stepper.</p></div>
+  <div class="screens">
+    <div>
+      <p class="cap">Student dashboard · desktop</p>
+      <div class="frame">
+        <div class="top"><span class="logo"><span class="crest"></span>Mapúa Malayan<br>Colleges Laguna</span><nav><span>Home</span><span>Profile</span><span>FAQ</span><span>&#128276; 2</span></nav></div>
+        <div class="rail">
+          <ol aria-label="Practicum phases">
+            <li class="done"><span class="dot">&#10003;</span><b>Pre-practicum</b><small>Done · 4 of 4</small></li>
+            <li class="cur" aria-current="step"><span class="dot">2</span><b>Deployment</b><small>You are here · 1 of 4</small></li>
+            <li><span class="dot">3</span><b>Monitoring</b><small>0 of 2</small></li>
+            <li><span class="dot">4</span><b>Evaluation</b><small>0 of 2</small></li>
+          </ol>
+          <div class="sub"><a class="on" href="#">Overview</a><a href="#">Requirements</a><a href="#">Time record</a><a href="#">Journal</a></div>
+        </div>
+        <div class="body">
+          <div>
+            <div class="next"><p>Next in Deployment</p><h1>Re-upload your medical certificate</h1><a class="btn" href="#">Upload documents</a></div>
+            <h2>Deployment checklist</h2>
+            <ul class="l"><li><b>Medical certificate (sample)</b><span class="st ret">Returned</span></li><li>Parents' consent (sample)<span class="st wait">Waiting for review</span></li><li>Training plan (sample)<span class="st you">To submit</span></li><li style="color:#5B6472">Orientation (sample)<span class="st done">Completed</span></li></ul>
+          </div>
+          <div>
+            <div class="hrs"><strong>186</strong> / 300 hours (sample)<div class="seg" role="img" aria-label="62 percent"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i><i></i></div><p style="font-size:13px;color:#5B6472;margin-top:8px">8 h waiting for approval</p></div>
+            <h2>From your school</h2>
+            <ul class="l"><li><span><span class="tagp">Deployment</span><b>Journal due Friday (sample)</b></span></li><li><span><span class="tagp">All</span>Visit schedule posted (sample)</span></li></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row2">
+      <div>
+        <p class="cap">Form with a validation error · desktop</p>
+        <div class="frame" style="padding:20px"><div style="max-width:520px">
+          <p class="crumb">Deployment / Time record</p>
+          <div class="es" role="alert"><b>There is a problem</b><p style="margin-top:4px"><a href="#">Enter the time you left</a></p></div>
+          <label class="f">Time in<span class="hint">For example, 8:00 AM</span><input value="8:00 AM"></label>
+          <label class="f">Time out<span class="ferr"><span class="sr">Error: </span>Enter the time you left</span><input class="bad"></label>
+          <p style="margin-top:16px"><a class="btn" href="#">Save time record</a></p>
+        </div></div>
+      </div>
+      <div>
+        <p class="cap">Phone stepper</p>
+        <div class="phone" style="width:340px">
+          <div class="mstep"><b style="color:#00204E">Phase 2 of 4: Deployment</b><small style="display:block;color:#4A6391;font-weight:600">1 of 4 steps · tap to see all phases</small><div class="bars"><i class="d"></i><i class="c"></i><i></i><i></i></div></div>
+          <div style="padding:14px"><div class="next" style="padding:16px"><p>Next in Deployment</p><h1 style="font-size:21px">Re-upload your medical certificate</h1><a class="btn" href="#">Upload</a></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div>
+</div>
+<p class="note" style="margin-top:20px">Contrast ratios for every text pair are in the Markdown document. Synthetic data only; no real student, adviser or company appears.</p>
+</div>
+</body>
+</html>

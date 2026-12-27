@@ -21,3 +21,9 @@ npm-debug.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# screenshot tour for /ux-review (tests/e2e/tour.spec.ts)
+/tour-shots/
+
+# Supabase CLI link settings (local to each machine)
+supabase/.temp/

@@ -5,8 +5,8 @@ import { cookies } from "next/headers";
 // and Server Actions. Must be called fresh on every request (cookies() is
 // request-scoped), so do not cache or reuse the returned client across
 // requests.
-export function createClient() {
-  const cookieStore = cookies();
+export async function createClient() {
+  const cookieStore = await cookies();
 
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

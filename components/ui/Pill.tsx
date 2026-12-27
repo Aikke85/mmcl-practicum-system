@@ -1,7 +1,7 @@
 type Tone = "neutral" | "red" | "green" | "amber" | "blue" | "navy";
 
 const TONE_CLASSES: Record<Tone, string> = {
-  neutral: "bg-[#F1F2F4] text-muted",
+  neutral: "bg-track text-muted",
   red: "bg-brand-soft text-brand",
   green: "bg-success-soft text-success",
   amber: "bg-warn-soft text-warn",
