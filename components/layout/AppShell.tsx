@@ -53,18 +53,32 @@ export function AppShell({
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const [moreOpen, setMoreOpen] = useState(false);
-  // Desktop only: the sidebar can fold to the icon rail; the choice is kept in this browser.
+  // Desktop (lg+): the sidebar can fold to the icon rail (persisted in this browser).
+  // Tablet / narrow window (md): starts as the icon rail and can be expanded with the burger button.
   const [collapsed, setCollapsed] = useState(false);
+  const [mdExpanded, setMdExpanded] = useState(false);
+  const [isLg, setIsLg] = useState(true);
   useEffect(() => {
     setCollapsed(localStorage.getItem("sidebar-collapsed") === "1");
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const sync = () => setIsLg(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
   }, []);
-  const toggleSidebar = () =>
-    setCollapsed((c) => {
-      localStorage.setItem("sidebar-collapsed", c ? "0" : "1");
-      return !c;
-    });
-  /** A desktop (lg) class that applies only while the sidebar is open. */
-  const x = (cls: string) => (collapsed ? "" : cls);
+  const isCollapsed = isLg ? collapsed : !mdExpanded;
+  const toggleSidebar = () => {
+    if (isLg) {
+      setCollapsed((c) => {
+        localStorage.setItem("sidebar-collapsed", c ? "0" : "1");
+        return !c;
+      });
+    } else {
+      setMdExpanded((e) => !e);
+    }
+  };
+  const textVis = `${mdExpanded ? "md:opacity-100" : "md:opacity-0"} ${collapsed ? "lg:opacity-0" : "lg:opacity-100"}`;
+  const labelVis = `${mdExpanded ? "md:pointer-events-auto md:opacity-100" : "md:pointer-events-none md:opacity-0"} ${collapsed ? "lg:pointer-events-none lg:opacity-0" : "lg:pointer-events-auto lg:opacity-100"}`;
   const homeHref = items[0]?.href ?? "/";
   const unread = items[0]?.badge ?? 0;
 
@@ -84,7 +98,7 @@ export function AppShell({
       el.removeEventListener("scroll", check);
       window.removeEventListener("resize", check);
     };
-  }, [items.length, collapsed]);
+  }, [items.length, collapsed, mdExpanded]);
 
   useEffect(() => setMoreOpen(false), [pathname]);
   // The "More" sheet is a modal: focus moves into it, Tab stays inside it,
@@ -147,8 +161,21 @@ export function AppShell({
     .filter((it) => pathname === it.href || pathname.startsWith(`${it.href}/`))
     .reduce<string | null>((best, it) => (!best || it.href.length > best.length ? it.href : best), null);
   const isActive = (href: string) => href === activeHref;
-  // On a sub-page (e.g. a student's detail page) the phone top bar shows a back arrow to its section.
-  const parent = items.find((it) => it.href === activeHref && it.href !== pathname);
+  // On a sub-page (e.g. a student's detail page) or /updates, show a back arrow to its section or home.
+  const parent = items.find((it) => it.href === activeHref && it.href !== pathname) ?? (pathname.endsWith("/updates") ? items[0] : undefined);
+  const okParam = new URLSearchParams(searchKey).get("ok");
+  useEffect(() => {
+    if (!okParam) return;
+    try {
+      const prefix = `draft:${pathname}:`;
+      for (let i = sessionStorage.length - 1; i >= 0; i--) {
+        const k = sessionStorage.key(i);
+        if (k?.startsWith(prefix)) sessionStorage.removeItem(k);
+      }
+    } catch {
+      // Storage blocked.
+    }
+  }, [okParam, pathname]);
   const marked = items.filter((it) => it.mobile);
   const tabs = (marked.length ? marked : items).slice(0, 4);
   const moreActive = !tabs.some((it) => isActive(it.href));
@@ -190,19 +217,19 @@ export function AppShell({
             <ArrowLeft size={19} />
           </Link>
         )}
-        {/* Desktop: fold or open the sidebar; its name shows on hover. In the top bar so the sidebar keeps every row. */}
+        {/* Tablet and desktop (md+): fold or open the sidebar; its name shows on hover. In the top bar so the sidebar keeps every row. */}
         <button
           type="button"
           onClick={toggleSidebar}
-          aria-label={collapsed ? "Expand the menu" : "Collapse the menu"}
-          aria-expanded={!collapsed}
-          title={collapsed ? "Expand the menu" : "Collapse the menu"}
-          className="relative -ml-4 mr-3 hidden h-10 w-10 shrink-0 items-center justify-center rounded-md text-navy hover:bg-surface lg:flex"
+          aria-label={isCollapsed ? "Expand the menu" : "Collapse the menu"}
+          aria-expanded={!isCollapsed}
+          title={isCollapsed ? "Expand the menu" : "Collapse the menu"}
+          className="relative -ml-4 mr-3 hidden h-10 w-10 shrink-0 items-center justify-center rounded-md text-navy hover:bg-surface md:flex"
         >
           {/* A burger with an arrow: which way the menu will move. */}
           {/* The burger sits in the button's centre, over the sidebar's icon column; the arrow is tucked at its right. */}
           <Menu size={20} aria-hidden="true" />
-          {collapsed ? <ChevronRight size={11} strokeWidth={3} aria-hidden="true" className="absolute right-0.5" /> : <ChevronLeft size={11} strokeWidth={3} aria-hidden="true" className="absolute right-0.5" />}
+          {isCollapsed ? <ChevronRight size={11} strokeWidth={3} aria-hidden="true" className="absolute right-0.5" /> : <ChevronLeft size={11} strokeWidth={3} aria-hidden="true" className="absolute right-0.5" />}
         </button>
         {/* The logo goes to the role's home. Phones have no logo; their bottom bar has the home item. */}
         <Link href={homeHref} className="hidden shrink-0 rounded-md md:block">
@@ -215,16 +242,16 @@ export function AppShell({
         {bell}
       </header>
 
-      {/* ---- Sidebar: icon rail at md, full grouped menu at lg ---- */}
-      <aside className={`fixed bottom-0 left-0 top-[92px] z-10 hidden print:!hidden w-[72px] flex-col overflow-hidden bg-navy transition-[width] duration-200 ease-out md:flex ${x("lg:w-[248px]")}`}>
+      {/* ---- Sidebar: icon rail by default at md (expandable), full grouped menu by default at lg ---- */}
+      <aside className={`fixed bottom-0 left-0 top-[92px] z-10 hidden print:!hidden w-[72px] flex-col overflow-hidden bg-navy transition-[width] duration-200 ease-out md:flex ${mdExpanded ? "md:w-[248px]" : "md:w-[72px]"} ${collapsed ? "lg:w-[72px]" : "lg:w-[248px]"}`}>
         <div className="relative flex min-h-0 flex-1 flex-col">
           <nav ref={navRef} aria-label="Main" className="sidebar-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-4">
           {groups.map((g, gi) => (
             <div key={g.name ?? gi} className={gi ? "mt-2" : ""}>
               {g.name && (
                 <div className="relative flex h-6 items-center px-[15px]">
-                  <p className={`whitespace-nowrap text-xs font-semibold text-[#8597BA] transition-opacity duration-150 ${collapsed ? "opacity-0" : "opacity-0 lg:opacity-100"}`}>{g.name}</p>
-                  <span aria-hidden="true" className={`pointer-events-none absolute inset-x-[15px] top-1/2 h-px -translate-y-1/2 bg-white/15 transition-opacity duration-150 ${collapsed ? "opacity-100" : "opacity-100 lg:opacity-0"}`} />
+                  <p className={`whitespace-nowrap text-xs font-semibold text-[#8597BA] transition-opacity duration-150 ${textVis}`}>{g.name}</p>
+                  <span aria-hidden="true" className={`pointer-events-none absolute inset-x-[15px] top-1/2 h-px -translate-y-1/2 bg-white/15 transition-opacity duration-150 ${mdExpanded ? "md:opacity-0" : "md:opacity-100"} ${collapsed ? "lg:opacity-100" : "lg:opacity-0"}`} />
                 </div>
               )}
               <div className="space-y-0.5">
@@ -242,10 +269,10 @@ export function AppShell({
                   >
                     <span className="flex min-w-0 flex-1 items-center gap-2.5 overflow-hidden">
                       <it.icon size={17} className="shrink-0" />
-                      <span className={`shrink-0 whitespace-nowrap leading-none transition-opacity duration-150 ${collapsed ? "pointer-events-none opacity-0" : "pointer-events-none opacity-0 lg:pointer-events-auto lg:opacity-100"}`}>{it.label}</span>
+                      <span className={`shrink-0 whitespace-nowrap leading-none transition-opacity duration-150 ${labelVis}`}>{it.label}</span>
                     </span>
                     {Boolean(it.badge) && !it.quietBadge && (
-                      <span className={`absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-action px-1 text-[10px] font-bold text-white ring-2 ring-navy ${x("lg:static")} ${x("lg:ml-auto")} ${x("lg:ring-0")}`}>
+                      <span className={`absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-action px-1 text-[10px] font-bold text-white ring-2 ring-navy ${mdExpanded ? "md:static md:ml-auto md:ring-0" : "md:absolute md:right-1 md:top-1 md:ring-2 md:ring-navy"} ${collapsed ? "lg:absolute lg:right-1 lg:top-1 lg:ring-2 lg:ring-navy" : "lg:static lg:ml-auto lg:ring-0"}`}>
                         {it.badge}
                       </span>
                     )}
@@ -268,14 +295,14 @@ export function AppShell({
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-action text-xs font-bold text-white">
               {initials}
             </div>
-            <div className={`w-[164px] shrink-0 transition-opacity duration-150 ${collapsed ? "pointer-events-none opacity-0" : "pointer-events-none opacity-0 lg:pointer-events-auto lg:opacity-100"}`}>
+            <div className={`w-[164px] shrink-0 transition-opacity duration-150 ${labelVis}`}>
               <p className="truncate whitespace-nowrap text-xs font-semibold leading-snug text-white">{name}</p>
               <p className="truncate whitespace-nowrap text-[11px] leading-snug text-white/60">{sub}</p>
             </div>
           </div>
           {canSwitchRole && (
             <Link href="/account/choose-role" prefetch={false} aria-label="Switch role" className="mt-3 flex h-7 items-center justify-start gap-3 overflow-hidden px-4 text-sm font-medium text-white/65 hover:text-white">
-              <ArrowLeftRight size={16} className="shrink-0" /> <span className={`shrink-0 whitespace-nowrap transition-opacity duration-150 ${collapsed ? "pointer-events-none opacity-0" : "pointer-events-none opacity-0 lg:pointer-events-auto lg:opacity-100"}`}>Switch role</span>
+              <ArrowLeftRight size={16} className="shrink-0" /> <span className={`shrink-0 whitespace-nowrap transition-opacity duration-150 ${labelVis}`}>Switch role</span>
             </Link>
           )}
           <button
@@ -285,19 +312,19 @@ export function AppShell({
             aria-label="Log out"
             className="mt-3 flex h-7 w-full items-center justify-start gap-3 overflow-hidden px-4 text-sm font-medium text-white/65 hover:text-white disabled:cursor-wait disabled:opacity-50"
           >
-            <LogOut size={16} className="shrink-0" /> <span className={`shrink-0 whitespace-nowrap transition-opacity duration-150 ${collapsed ? "pointer-events-none opacity-0" : "pointer-events-none opacity-0 lg:pointer-events-auto lg:opacity-100"}`}>{isLoggingOut ? "Logging out..." : "Log out"}</span>
+            <LogOut size={16} className="shrink-0" /> <span className={`shrink-0 whitespace-nowrap transition-opacity duration-150 ${labelVis}`}>{isLoggingOut ? "Logging out..." : "Log out"}</span>
           </button>
-          {logoutError && <p className={`mt-2 px-4 text-[11px] text-red-200 transition-opacity duration-150 ${collapsed ? "opacity-0" : "opacity-0 lg:opacity-100"}`}>{logoutError}</p>}
+          {logoutError && <p className={`mt-2 px-4 text-[11px] text-red-200 transition-opacity duration-150 ${textVis}`}>{logoutError}</p>}
         </div>
       </aside>
 
       {/* min-h-0: on phones the page area must not grow past the screen, or it can't scroll. */}
-      <div className={`flex min-h-0 min-w-0 flex-1 flex-col pt-14 transition-[margin] duration-200 ease-out md:ml-[72px] md:pt-[92px] ${x("lg:ml-[248px]")} print:!m-0 print:!p-0`}>
+      <div className={`flex min-h-0 min-w-0 flex-1 flex-col pt-14 transition-[margin] duration-200 ease-out md:pt-[92px] ${mdExpanded ? "md:ml-[248px]" : "md:ml-[72px]"} ${collapsed ? "lg:ml-[72px]" : "lg:ml-[248px]"} print:!m-0 print:!p-0`}>
         <main key={searchKey} className="flex-1 space-y-4 overflow-auto p-4 pb-24 sm:p-6 sm:pb-24 md:space-y-6 md:p-8 md:pb-8 print:overflow-visible print:!p-0">
           {/* Tablet and desktop: the page title (and the way back from a detail page) heads the page body. */}
           <div className="hidden md:block print:hidden">
             {parent && (
-              <Link href={parent.href} className="inline-flex items-center gap-1 text-xs font-semibold text-muted hover:text-action">
+              <Link href={parent.href} className="inline-flex min-h-6 items-center gap-1 py-1 text-xs font-semibold text-muted hover:text-action">
                 <ArrowLeft size={14} aria-hidden="true" /> Back to {parent.label}
               </Link>
             )}
@@ -353,7 +380,7 @@ export function AppShell({
                         key={it.label}
                         href={it.href}
                         aria-current={isActive(it.href) ? "page" : undefined}
-                        className={`flex min-w-0 items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium ${
+                        className={`flex min-h-11 min-w-0 items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium ${
                           isActive(it.href) ? "bg-navy-soft font-semibold text-navy" : "text-ink hover:bg-surface"
                         }`}
                       >
@@ -371,7 +398,7 @@ export function AppShell({
             </div>
             <div className="border-t border-border px-4 py-3">
               {canSwitchRole && (
-                <Link href="/account/choose-role" prefetch={false} className="mb-4 flex w-fit items-center gap-2.5 text-sm font-medium text-action">
+                <Link href="/account/choose-role" prefetch={false} className="mb-1 flex min-h-11 w-fit items-center gap-2.5 text-sm font-medium text-action">
                   <ArrowLeftRight size={16} /> Switch role
                 </Link>
               )}
@@ -379,7 +406,7 @@ export function AppShell({
                 type="button"
                 onClick={handleLogout}
                 disabled={isLoggingOut}
-                className="flex items-center gap-2.5 text-sm font-medium text-brand disabled:cursor-wait disabled:opacity-50"
+                className="flex min-h-11 items-center gap-2.5 text-sm font-medium text-brand disabled:cursor-wait disabled:opacity-50"
               >
                 <LogOut size={16} /> {isLoggingOut ? "Logging out..." : "Log out"}
               </button>
